@@ -7,6 +7,7 @@ launchd(com.kimbob.beomdashboard.live)가 1분마다 부른다 (2026-11-19 사�
 - 평일 장 마감 뒤: 장중에 맥이 자서 그날 시세가 하나도 없으면 한 번 받는다 → 그날 신고가(잠정)·홈 (저녁 수급이 오면 정규장 종가로 바뀜)
 - 느린 수집(live.py --slow, 매분 부르되 따로 돌고 아래 간격마다): 1분 갱신을 막지 않게 별도 프로세스·잠금으로 돈다.
     5분  텔레그램 실적 글 → 실적 속보·오늘 발표 종목 분봉 → 실적 발표 덱, @DOC_POOL 리포트 → 리포트 탭
+         → 그중 소비재 리포트 → @beomjun_consumer_bot (Beom's Consumer docpool_alert.py, 새 글 없으면 바로 끝)
     15분 텔레그램 탐방 노트 → 탐방 탭, 컨콜 → Beom's Consumer 다시 빌드, 섹터 뉴스(네이버 검색 API) → Beom's Consumer 뉴스
          (소비재는 2026-11-26 별도 사이트 ~/Beom's Consumer 로 옮겼다. 텔레그램 로그인이 여기 있어 컨콜은 여기서 모으고, 그 폴더의 스크립트를 부른다.
           바뀌면 그 폴더 publish.py 로 그 사이트(beoms-consumer, 암호)만 다시 배포한다 — 범스보드 배포와 따로)
@@ -15,6 +16,8 @@ launchd(com.kimbob.beomdashboard.live)가 1분마다 부른다 (2026-11-19 사�
   텔레그램 수집기들은 같은 로그인 세션 파일(db/tg_user.session)을 직접 열어서 둘이 동시에 돌면 안 된다 → 차례로 돌고,
   daily.py 가 돌고 있으면(같은 수집을 한다) 그동안 쉰다. 탐방·컨콜은 전체 방 검색이라 텔레그램이 속도 제한을 걸 수 있어 15분.
   바뀐 게 있을 때만(DB 행 수·파일 내용) 그 탭을 다시 빌드하고 배포한다.
+  한 단계가 STEP_TIMEOUT(15분)을 넘기면 끊는다 — 2026-11-28 collect_earn.py posts 가 텔레그램 연결에서 3시간 멈춰
+  잠금을 쥔 채 느린 수집(DOC_POOL·채널·뉴스) 전부가 그동안 돌지 못했다.
 - 09:00~ (평일): 맥이 자는 동안 GitHub Actions 가 받아 둔 지수 수급 스냅샷(snap 브랜치)으로 빈 시각을 채운다
 - 맥이 자는 동안에는 GitHub Actions(.github/workflows/cloud-live.yml → cloud_live.py)가 사이트 홈·quotes.json 을
   장중 시세로 1분마다 대신 갱신한다. 맥이 깨어나 배포하면 맥 것이 우선 (gh-pages 를 새로 만들어 덮는다)
@@ -56,6 +59,7 @@ SLOW = (('tg', 300, dtime(6, 0), dtime(23, 59), False),
 PUBLIC = ROOT / 'public'
 CONSUMER = Path.home() / "Beom's Consumer"     # 소비재 사이트 (컨콜 노트가 바뀌면 다시 빌드, 섹터 뉴스 수집)
 STUDY_FILES = ('study.html', 'css/app.css', 'css/study.css', 'js/util.js', 'js/study_chart.js', 'js/study.js')
+STEP_TIMEOUT = 900      # 한 단계(하위 스크립트) 상한 초 — 넘으면 끊고 다음 단계로 (텔레그램 연결이 멈춰 잠금을 쥐고 있는 일을 막는다)
 STUDY_STAMP = LOG_DIR / 'study_publish.stamp'   # Study 사이트에 마지막으로 올린 빌드의 지문
 
 # 새로 들어온 행이 있는지 보는 지문 (행 수·마지막 rowid — INSERT OR REPLACE 도 rowid 가 커진다, 시각 채움은 COUNT(tm))
@@ -195,10 +199,16 @@ def publish_study_if_changed(log):
         STUDY_STAMP.write_text(sig)
 
 
-def run(args, log, cwd=ROOT) -> int:
+def run(args, log, cwd=ROOT, timeout=None) -> int:
     log.write(f'--- {datetime.now():%H:%M:%S} {" ".join(args)}{"" if cwd == ROOT else f" ({cwd.name})"}\n')
     log.flush()
-    return subprocess.run([sys.executable, *args], cwd=cwd, stdout=log, stderr=subprocess.STDOUT).returncode
+    try:
+        return subprocess.run([sys.executable, *args], cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
+                              timeout=timeout or STEP_TIMEOUT).returncode
+    except subprocess.TimeoutExpired:          # subprocess.run 이 그 프로세스를 끝내고 올려 보낸다
+        log.write(f'!!! {datetime.now():%H:%M:%S} {timeout or STEP_TIMEOUT}초가 넘어 끊음: {" ".join(args)}\n')
+        log.flush()
+        return 124
 
 
 def main() -> int:
@@ -322,6 +332,8 @@ def slow_main() -> int:
             pool = lambda: db_fp(ROOT / 'db' / 'docpool.db', ('post',))
             pool0 = pool()
             run(['collect_docpool.py'], log)
+            if CONSUMER.exists():                                 # Beom's Consumer: 새 소비재 리포트 → 봇 (새 글 없으면 바로 끝)
+                run(['docpool_alert.py'], log, cwd=CONSUMER)
             if changed(pool0, pool()):
                 new |= run(['build_docpool.py'], log) == 0
         if 'tgsearch' in due:
