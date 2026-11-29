@@ -300,13 +300,22 @@ const Stock = (() => {
   const etfTot = (r, p) => etfSum(r[EI.cr[p]], r[EI.rb[p]]);
   const lastSum = (xs, p) => { const v = xs.slice(-p).filter(x => x != null); return v.length ? v.reduce((a, x) => a + x, 0) : null; };
 
-  function etfEvTag(r) {
+  // 액티브 ETF 는 PDF 로 적은 매매일과 실제 체결일(투자자별 투신 순매수)이 하루 어긋나는 일이 잦다.
+  // 2026-11 점검: TIME 10억 이상 매매 가운데 투신 순매수와 ±30% 안으로 맞은 건이 장부일 40·다음 거래일 20·전날 9.
+  // 패시브(KODEX·TIGER)는 장부일과 잘 맞는다. 장부 규칙은 그대로 두고 화면에만 알린다.
+  const isActiveEtf = r => /액티브/.test(r[EI.n] || '');
+  const ACTIVE_NOTE = '실제 체결이 다음 거래일인 경우가 꽤 있습니다(PDF 에 다음 날 매매를 미리 반영했거나, 같은 운용사 다른 펀드가 하루 늦게 따라 삼). 투자자별 표와 맞출 때는 다음 거래일 투신도 같이 보세요';
+
+  function etfEvTag(r, days) {
     const ev = r[EI.ev];
     if (!ev) return '';
     const [kind, day, q0, q1, wt, eok] = ev;
     const pct = q0 && q1 ? ` ${((q1 / q0 - 1) * 100).toFixed(1)}%` : '';
-    const tip = `${U.md(day)} 리밸런싱 · 1 CU 당 ${q0.toLocaleString('ko-KR')} → ${q1.toLocaleString('ko-KR')}주${wt != null ? ` · 비중 ${wt.toFixed(2)}%` : ''} · ${U.eok(eok, true)}`;
-    return `<small class="etf-ev ${kind === 'NEW' || kind === 'ADD' ? 'up' : 'dn'}" title="${U.esc(tip)}">${EV_TXT[kind]}${kind === 'ADD' || kind === 'CUT' ? pct : ''} ${U.md(day)}</small>`;
+    const act = isActiveEtf(r);
+    const next = act && days ? days[days.indexOf(day) + 1] : null;     // 장부일 다음 거래일 (마지막 날이면 없음)
+    const tip = `${U.md(day)} 리밸런싱 · 1 CU 당 ${q0.toLocaleString('ko-KR')} → ${q1.toLocaleString('ko-KR')}주${wt != null ? ` · 비중 ${wt.toFixed(2)}%` : ''} · ${U.eok(eok, true)}`
+      + (act ? ` — 액티브 ETF 는 ${ACTIVE_NOTE}${next ? ` (이 건은 ${U.md(day)} 또는 ${U.md(next)})` : ''}` : '');
+    return `<small class="etf-ev ${kind === 'NEW' || kind === 'ADD' ? 'up' : 'dn'}" title="${U.esc(tip)}">${EV_TXT[kind]}${kind === 'ADD' || kind === 'CUT' ? pct : ''} ${U.md(day)}${next ? `<span class="muted">·${U.md(next)}?</span>` : ''}</small>`;
   }
 
   // 지수 정기변경 편입·편출 예정 한 줄 (data/rebal.json → build_etf_by_stock 이 종목 파일에 붙인다)
@@ -355,7 +364,7 @@ const Stock = (() => {
         <thead><tr><th>ETF</th><th class="num">비중</th>${th('held', '보유액')}${th('ret', `등락 ${p}일`)}<th class="num" title="ETF 순설정·환매 × 그날 비중">설정·환매 몫</th>${th('rb', '리밸런싱 몫')}${th('share', '합')}</tr></thead>
         <tbody>${shown.map(r => `<tr>
           <td class="etf-name"><a href="${naverUrl(r[EI.c])}" target="_blank" rel="noopener" title="${U.esc(r[EI.base] || '')}">${U.esc(r[EI.n] || r[EI.c])}</a>
-            ${etfEvTag(r)}${r[EI.stale] ? `<small class="muted" title="운용사 PDF 가 ${r[EI.asof]} 이후 안 들어와 그때 비중을 씁니다">비중 ${U.md(r[EI.asof])}</small>` : ''}</td>
+            ${etfEvTag(r, d.days)}${r[EI.stale] ? `<small class="muted" title="운용사 PDF 가 ${r[EI.asof]} 이후 안 들어와 그때 비중을 씁니다">비중 ${U.md(r[EI.asof])}</small>` : ''}</td>
           <td class="num">${r[EI.wt] ? `${r[EI.wt].toFixed(2)}%` : '<span class="muted">편출</span>'}</td>
           <td class="num">${U.eok(r[EI.held])}</td>
           <td class="num">${pctH(r[EI.r[p]])}</td>
@@ -369,6 +378,7 @@ const Stock = (() => {
         <b>리밸런싱 몫</b> = 1 CU 당 수량 변화 × 좌수(상장좌수 ÷ CU) × 주가 — 설정·환매 없이 운용사가 바스켓을 바꾼 매매(지수 변경·비중 조정·액티브 교체,
         그리고 레버리지 ETF 가 배수를 맞추는 일일 조정 — 값이 내리면 팔고 오르면 산다).
         PDF 날짜의 바스켓은 직전 거래일 장 마감 뒤 것이라, 수량 변화는 그 직전 거래일 매매로 적습니다.${rbLate ? ' * 마지막 거래일 리밸런싱은 다음 거래일 PDF 가 와야 압니다.' : ''}
+        ${d.rows.some(isActiveEtf) ? `<b>액티브 ETF</b>는 이 날짜가 하루 이를 수 있습니다 — ${ACTIVE_NOTE}. 편입·편출 표시 옆 '·날짜?' 가 그 다음 거래일입니다.` : ''}
         PDF 가 빈 날 뒤 첫 PDF 는 그 사이 변화를 한 날에 몰아 적습니다(구간 합).
         운용사 PDF 를 받는 ETF(KODEX·TIGER·RISE·ACE·SOL·HANARO·PLUS·KoAct·TIMEFOLIO·KIWOOM·1Q, 레버리지는 현물을 담는 몫만)만 들어가서 합계는 하한이고,
         인버스와 레버리지의 선물·스왑 노출은 빠집니다.${nStale ? ` 비중이 ${U.md(d.d)}보다 7일 넘게 묵은 ETF ${nStale}개는 날짜를 함께 적었습니다.` : ''}</p>
