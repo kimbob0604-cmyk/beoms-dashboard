@@ -117,6 +117,37 @@ class KrxHealTest(unittest.TestCase):
         self.assertEqual([d.isoformat() for d in fixed], called)
 
 
+class HistorySyncTest(unittest.TestCase):
+    """history.db 복사: 마지막 확정일 뒤뿐 아니라 최근 30일 안에서 비어 있던 날(그때 임시 종가라 건너뛴 날)도 채운다"""
+
+    def test_sync_fills_recent_gap_but_not_old_ones(self):
+        import sqlite3
+        from pathlib import Path
+        from unittest import mock
+        import collect_history as H
+        hist = sqlite3.connect(':memory:')
+        hist.executescript(H.SCHEMA)
+        src = sqlite3.connect(':memory:')
+        src.executescript((Path(P.__file__).parent / 'db' / 'schema.sql').read_text(encoding='utf-8'))
+        all_days = ['2026-10-01', '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']
+        for d in all_days:
+            src.execute('INSERT INTO price_daily (date, code, close, change_pct, mcap) VALUES (?, ?, 100, 1, 10)', (d, '000001'))
+            src.execute('INSERT INTO ohlc_daily (date, code, open, close, chg) VALUES (?, ?, 99, 100, 1)', (d, '000001'))
+        for d in ('2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25'):      # 11-20·10-01 은 비어 있음
+            hist.execute("INSERT INTO hp (date, code, open, close) VALUES (?, '000001', 99, 100)", (d,))
+            hist.execute('INSERT INTO hday VALUES (?, 1)', (d,))
+
+        class Today(date):
+            @classmethod
+            def today(cls):
+                return date(2026, 11, 28)
+
+        with mock.patch('db.connect', return_value=src), mock.patch.object(H, 'date', Today):
+            H.sync(hist)
+        got = [r[0] for r in hist.execute('SELECT date FROM hp ORDER BY date')]
+        self.assertEqual(got, ['2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'])
+
+
 class Base52Test(unittest.TestCase):
     def test_base_price_from_signed_diff(self):
         from collectors import naver
