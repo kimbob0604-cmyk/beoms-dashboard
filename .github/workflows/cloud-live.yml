@@ -2,6 +2,9 @@
 #  - 1분마다: 지수 투자자별 누적 순매수 스냅샷 → snap 브랜치 (index_snap.py take). 맥은 깨어난 뒤 merge 로 빈 시각을 채운다.
 #  - 1분마다: 공개 사이트 홈·quotes.json·신고가(data/high)를 장중 시세로 다시 계산해 gh-pages 에 올리고 배포 워크플로(pages.yml)를 부른다
 #    (cloud_live.py site). 맥이 최근 4분 안에 배포했으면 건너뛴다 — 맥이 깨어 있으면 맥 것이 우선.
+#  - 장중 외국인·기관 잠정 수급(10:00·11:20·13:20·14:30 입력분): 맥이 입력 3분 뒤 보내지 않았으면 9분 뒤부터 여기서 받아
+#    수급 탭(data/flowi.json)과 @beomjun_stock_bot 으로 보낸다(flow_intraday.py run --cloud, 코드는 CODE_REF 브랜치).
+#    맥·여기 중 flowi 브랜치에 '보냄' 표식을 먼저 올린 쪽만 보낸다. 비밀값 KIS_APP_KEY·KIS_APP_SECRET·STOCK_TG_TOKEN·STOCK_TG_CHAT 이 없으면 건너뜀.
 #  - 2026-11-19 사용자 요청으로 5·10분 → 1분. 한 바퀴가 1분을 넘으면 기다리지 않고 바로 다음 바퀴.
 #
 # GitHub 예약 실행은 몇 분~몇 시간 늦거나 아예 빠진다(2026-11-18 오전에는 5분 간격 예약이 한 번도 안 돌았다).
@@ -33,6 +36,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TZ: Asia/Seoul
+      CODE_REF: feat/study              # 장중 잠정 수급 코드(flow_intraday.py)는 맥이 쓰는 브랜치에서 받는다 (cloud-data 와 같음)
+      KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+      KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+      STOCK_TG_TOKEN: ${{ secrets.STOCK_TG_TOKEN }}
+      STOCK_TG_CHAT: ${{ secrets.STOCK_TG_CHAT }}
     steps:
       - name: 이미 도는 실행이 있으면 끝
         id: dup
@@ -64,7 +72,15 @@ jobs:
           git clone -q --depth 1 --branch gh-pages --filter=blob:none --sparse \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
           git -C site sparse-checkout set --no-cone /data/home.json /data/quotes.json /data/live_base.json \
-            /data/live_high.json /data/high/
+            /data/live_high.json /data/high/ /data/flowi.json
+          # 장중 잠정 수급: 맥 브랜치 코드 + flowi 브랜치 작업 폴더(맥과 '보냄' 표식을 나눠 쓴다 — flow_intraday.Store 가 받아 맞춘다)
+          if [ -n "$KIS_APP_KEY" ] && git fetch -q origin "$CODE_REF"; then
+            git worktree add -q --detach code FETCH_HEAD
+            git worktree add -q --detach flowidir HEAD
+            pip install -q requests || true
+          else
+            echo "::warning::장중 잠정 수급 건너뜀 (KIS 비밀값 없음 또는 $CODE_REF 를 못 받음)"
+          fi
 
       - name: 장 마감까지 반복
         if: steps.dup.outputs.skip == '0'
@@ -96,6 +112,15 @@ jobs:
                 gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main || echo "배포 워크플로 호출 실패"
               else
                 echo "gh-pages 올리기 실패 (그새 맥이 배포했을 수 있음 — 다음 차례에)"
+              fi
+            fi
+            # 장중 잠정 수급: 새 입력분을 맥이 아직 안 보냈으면 받아서 보낸다 (할 일 없으면 종료 코드 10 — git fetch 한 번)
+            if [ -f code/flow_intraday.py ] && [ "$hm" -ge 1009 ] && [ "$hm" -lt 1540 ]; then
+              rc=0; python3 code/flow_intraday.py run --cloud --store flowidir --quotes site/data/quotes.json --out site/data/flowi.json || rc=$?
+              if [ "$rc" -eq 0 ] && [ -f site/data/flowi.json ]; then
+                ( cd site && git add data/flowi.json && git commit -qm "장중 수급 잠정(Actions) $(date +%H:%M)" \
+                  && git push -q origin HEAD:gh-pages && gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main ) \
+                  || echo "flowi.json 올리기 실패 (다음 차례에)"
               fi
             fi
             n=$((n + 1))
