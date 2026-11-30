@@ -180,6 +180,13 @@ class SummaryTest(unittest.TestCase):
                 N.add(conn, '7:1', '너무 짧음', path)
             N.add(conn, '7:1', '증설로 내년 생산 능력이 1.5배가 되고, 회사는 내년 영업이익 600억을 목표로 한다.', path)
             self.assertEqual(N.pending(conn, N.load(path)), [])
+            C.save(conn, [{'chat_id': 7, 'id': 3, 'chat': '방', 'date': '2026-11-03T09:00:00', 'text': NOTE + ' 영상'}])
+            self.assertEqual([t['id'] for t in N.pending(conn, N.load(path))], ['7:3'])
+            self.assertEqual(N.pending(conn, N.load(path), skip={'7:3'}), [])          # 관련 글로 묶인 글은 빼고
+            view = Path(tmp) / 'visits.json'
+            view.write_text('{"cos": [{"notes": [{"id": "7:1", "rel": [{"id": "7:3"}]}]}], "etc": []}', encoding='utf-8')
+            self.assertEqual(N.rel_ids(view), {'7:3'})
+            self.assertEqual(N.rel_ids(Path(tmp) / '없음.json'), set())
 
 
 class BuildTest(unittest.TestCase):
