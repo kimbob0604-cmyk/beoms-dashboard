@@ -400,7 +400,8 @@
   function companyLinks(e) {
     const out = [];
     if (e.code) out.push(DASH || typeof Stock === 'undefined' ? `<a${ext} href="${DASH}#${e.code}">${esc(e.name)} 종목 상세 (대시보드)</a>` : Stock.link({ c: e.code, n: `${e.name} 종목 상세` }));
-    if (e.bio) out.push(`<a${ext} href="${DASH}bio.html?m=${e.bio.m}&c=${encodeURIComponent(e.bio.c)}">바이오 탭 자산 카드</a>`);
+    // 옛 바이오 탭은 2026-11-30 Beom's Bio(이 컴퓨터 전용 8780) '감시 종목'으로 옮김 — 배포본에서는 열 수 없어 빼고 보여 준다
+    if (e.bio && !DASH) out.push(`<a target="_blank" rel="noopener" href="http://127.0.0.1:8780/watch.html?m=${e.bio.m}&c=${encodeURIComponent(e.bio.c)}">범스 바이오 감시 종목</a>`);
     if (e.ticker) out.push(`<span class="muted">${esc(e.ticker)}</span>`);
     (e.semi_cells || []).forEach(x => out.push(`<a${ext} href="${DASH}semi.html?cell=${encodeURIComponent(x.id)}">반도체 탭 · ${esc(x.name)}</a>`));
     if (e.listed === false) out.push('<span class="muted">비상장</span>');

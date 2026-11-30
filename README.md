@@ -301,7 +301,7 @@ python3 build_dart.py
 - 리포트 탭(`public/report.html`, `js/report.js`, 데이터 `data/digest/{작성일}.json` — build_digest.py, 3초): 그날 나온 증권사 종목 리포트를 종목별 카드로. 리포트마다 증권사·의견(직전 대비 변경)·목표가(같은 증권사 직전 대비)·상승여력·소제목·요약·키워드. 그날 리포트들이 유난히 많이 쓴 말(최근 90일 대비)을 칩으로 보여 주고 누르면 걸러진다. '소외주 첫 리포트' = 최근 90일 리포트가 없던 종목. '글로 복사'로 종목별 정리 글. 장중 새 리포트가 들어오면 live.py 가 다시 빌드한다.
   - 보기: 일별 / 날짜별 한눈에(최근 30거래일 날짜 카드: 건수·상향·하향·많이 쓴 말·많이 다룬 종목·목표가 변화 큰 리포트, `data/digest_index.json`) / 주간 핵심 리포트(주마다 같은 증권사 직전 대비 목표가 변경률 상향·하향 Top 10, 종목당 한 건, `data/digest_weekly.json`). 과거 컨센서스 기록이 11/3부터라 주간 순위는 목표가 변경률로 매기고, 종목의 지금 컨센서스 리비전(1주·1개월)을 카드에 함께 보인다.
 - 카드덱: 신고가·컨센 리비전·수급·공시 탭의 `<main class="deck">` — 종목(공시) 하나가 카드 하나, 시장·종류별 덱으로 나눠 쌓는다. CSS 만 바꿨다(app.css '카드덱' 블록).
-- 공개 보류: `publish_hold.txt` 에 적은 경로는 배포에서 빠지고 다른 화면의 탭 링크도 지워진다(지금은 바이오 탭, 사용자 승인 대기).
+- 공개 보류: `publish_hold.txt` 에 적은 경로는 배포에서 빠지고 다른 화면의 탭 링크도 지워진다(바이오 탭은 2026-11-30 Beom's Bio 로 옮겨 이 사이트에서 빠짐).
 
 ## 14단계: 수급 NXT 합산 · 이벤트 기업 리스트 (2026-11-10)
 
@@ -439,17 +439,16 @@ python3 build_visits.py && python3 collect_visits_chart.py  # 탐방 탭에 반�
 `live.py --slow` 의 컨콜 바뀌면 다시 빌드·섹터 뉴스, `earn_alert.py` 관심 종목(그 폴더 `consumer_assets.json`·`export_watch.json`).
 그 사이트는 이 폴더의 `config`·`db`·`build_naver`·`visits`·`tg_notify` 모듈과 DB·`public/` 파일을 읽기만 한다(`dash.py`). 이 사이트의 GitHub Pages 에서는 소비재가 빠졌다.
 
-### 프록시·가정을 바꾸면 다시 계산 — 바이오 (2026-11-10 밤)
+## 바이오 → Beom's Bio 로 옮김 (2026-11-30)
 
-화면에서 가정을 바꾸면 브라우저가 서버와 같은 식으로 다시 계산한다(소비재의 같은 기능은 Beom's Consumer 로 갔다). 고친 값은 종목별로 그 브라우저의 localStorage 에만 남고(`bioCalc`),
-'내 설정' 표시가 붙으며 '처음 값으로'를 누르면 지워진다. 설정 파일(`bio_assets.json`)은 건드리지 않는다.
+바이오 탭(관심 종목 40개: 미장 24·국장 16 — 시장 TAM→SOM·트리거 Bear/Base/Bull·rNPV/옵션/DCF·'내 가정으로 다시 계산')은
+별도 로컬 사이트 `~/Beom's Bio`(http://127.0.0.1:8780)의 **감시 종목**(`watch.html`, 코드 `watch/`)으로 옮겼다. 회사 하나를 깊게 정리한 화면(디앤디파마텍 등)도 그 사이트에 있다.
+빌드는 그 폴더 launchd(`com.kimbob.beomsbio.daily`, 평일 21:10·월~토 07:40)가 이 폴더 daily 수집 뒤에 한다.
 
-- **바이오** (`bio.js` 의 `calcHtml`·`bcCompute`): 종목 상세의 '내 가정으로 다시 계산'에서
-  - 자산마다 ① 피크매출의 프록시(대상 환자 × 침투율 × 순가격 — 시장 가정이 환자 수 꼴인 자산 9개, 나머지는 금액 직접 입력), 마진, 단계별 성공확률, 그리고 WACC 를 바꾼다.
-  - ② 출시 가치 → ③ 단계별(비용의 현재가치·그 단계 뒤의 가치·손익분기 성공확률) → ④ 자산 가치 → ⑤ 주주가치 → ⑥ 주당 가치를 숫자와 함께 보여 준다.
-    `bio_valuation.py` 의 `launch_value`·`rnpv_tree`·`option_value` 를 그대로 옮겼고, 기본 가정에서는 서버 값과 12종목 모두 일치한다.
-  - 그동안 화면에 안 쓰던 값(단계의 `pv_x`·`cont`·`breakeven`, 영업현금흐름·매출·베타, 목표가 중앙값)을 여기에 붙였다. 계산 입력(`valuation.assets[].inp`, `valuation.g`)은 `build_bio.py` 가 싣는다.
-  - 상업 DCF 와 현금 소진은 서버 값을 그대로 쓴다(WACC 를 바꿔도 상업 DCF 는 안 바뀐다).
+이 폴더에 남은 연결: `live.py` 장중에 그 폴더 `watch/build_watch.py --live`(국장 종목 가격만 `quote_live` 로 덧입힘, 네트워크 없음),
+Study 기업 색인의 `bio` 링크(로컬에서만 그 사이트로). 그 사이트는 이 폴더의 `config`·`db` 모듈과 DB(`price_daily`·`quote_live`·`dart_event`·`dart_filing`·`research`·컨센서스)·
+`public/` 의 `util.js`·`app.css`·`data/quotes.json` 을 읽기만 한다(`watch/dash.py`, `serve.py`). 전략 리포트 수집이 쓰던 PDF 글자 뽑기는 `pdftext.py` 로 남겼다.
+이 사이트의 GitHub Pages 에서는 바이오가 빠졌다. 화면에서 고친 가정(localStorage `bioCalc`)은 주소(포트)가 달라져 새 사이트로 따라가지 않는다.
 
 ### 수급 기관 세부 (2026-11-12)
 
@@ -566,7 +565,7 @@ python3 build_study.py --check    # 검증만
   위키미디어 이미지 서버는 스크립트 요청을 자주 429로 막는다 → 요청 사이 2분 이상 간격(Retry-After)을 둔다.
 - **설명 그림**: `study/diagrams/<이름>.svg` 를 직접 그리고 카드 `{"t": "dia", "dia": "<이름>"}` 로 넣는다. 색은 `dg-*` 클래스(study.css)라 다크 모드를 따라간다.
 - 차트 색은 dataviz 기본 팔레트(라이트·다크 검증 통과)를 고정 순서로 쓴다. 모달리티는 항상 같은 색(단일항체 파랑, 저분자 주황, ADC 초록 …), 대조군은 회색.
-- 기업 색인에 `code`가 있으면 종목 상세 패널, `bio`가 있으면 바이오 탭(`bio.html?m=kr&c=…`)으로 이어진다.
+- 기업 색인에 `code`가 있으면 종목 상세 패널, `bio`가 있으면 Beom's Bio 감시 종목(`http://127.0.0.1:8780/watch.html?m=kr&c=…`, 로컬에서만)으로 이어진다.
 - **여러 리포트 종합(섹터 스터디)**: 같은 섹터 리포트 여러 건을 주제별로 합쳐 한 문서로 만든다(`source.kind: "multi"`). 2차전지·에너지가 첫 사례(`docs/study-energy-plan.md`).
   ```bash
   python3 study_tg_fetch.py report_figure_by_offset 14662 14636 …   # 채널 글 번호로 PDF 받기 → study_src/pdf/rg-<글번호>.pdf (본인 텔레그램 세션)

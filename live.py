@@ -58,6 +58,7 @@ SLOW = (('tg', 300, dtime(6, 0), dtime(23, 59), False),
         ('strategy', 1800, dtime(7, 0), dtime(20, 0), True))
 PUBLIC = ROOT / 'public'
 CONSUMER = Path.home() / "Beom's Consumer"     # 소비재 사이트 (컨콜 노트가 바뀌면 다시 빌드, 섹터 뉴스 수집)
+BIO = Path.home() / "Beom's Bio"               # 바이오 사이트 (옛 바이오 탭 = 감시 종목 watch/, 2026-11-30 옮김)
 STUDY_FILES = ('study.html', 'css/app.css', 'css/study.css', 'js/util.js', 'js/study_chart.js', 'js/study.js')
 STEP_TIMEOUT = 900      # 한 단계(하위 스크립트) 상한 초 — 넘으면 끊고 다음 단계로 (텔레그램 연결이 멈춰 잠금을 쥐고 있는 일을 막는다)
 STUDY_STAMP = LOG_DIR / 'study_publish.stamp'   # Study 사이트에 마지막으로 올린 빌드의 지문
@@ -292,7 +293,8 @@ def main() -> int:
             log.write(f'{datetime.now():%H:%M:%S} 새로 받은 것 없음, 배포 건너뜀\n')
         else:
             if market:
-                run(['build_bio.py', '--live'], log)   # 바이오 탭 국장 종목도 장중 가격으로 (네트워크 없음)
+                if (BIO / 'watch' / 'build_watch.py').exists():   # Beom's Bio 감시 종목: 국장 종목도 장중 가격으로 (네트워크 없음, 이 폴더 quote_live 를 읽음)
+                    run(['build_watch.py', '--live'], log, cwd=BIO / 'watch')
             if run(['build_home.py'], log) != 0 or run(['publish.py'], log) != 0:
                 rc = 1
         publish_study_if_changed(log)   # publish.py 가 방금 올렸으면 '바뀐 파일 없음'으로 끝난다 (3초)

@@ -2,7 +2,7 @@
 전략 트래커 수집: 증권사 전략 리포트(네이버 리서치 '투자전략')와 텔레그램 공개 채널 글 → db/strategy.db
 
 - 네이버: m.stock.naver.com/api/research/invest 목록에서 추적 시리즈(SERIES)만 골라 담고, 상세의 attachUrl(PDF) 본문을
-  .cache/reports/ 에 글자로 남긴다 (bio_reports.pdf_text 재사용).
+  .cache/reports/ 에 글자로 남긴다 (pdftext.pdf_text).
 - 텔레그램: t.me/s/{채널} 공개 미리보기(로그인 없음). 한 페이지 20건, ?before=글번호 로 과거로 넘어간다.
   글 원문은 tgpost 에 그대로 두고(화면에는 싣지 않는다), 주간 리포트 글은 링크된 다올 홈페이지 PDF 를 읽는다.
 - 추출: strategy_parse 의 시리즈별 파서로 종목·방향·비중을 pick 에 넣는다.
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import requests
 
-from bio_reports import pdf_text
+from pdftext import pdf_text
 import strategy_parse as sp
 
 ROOT = Path(__file__).resolve().parent

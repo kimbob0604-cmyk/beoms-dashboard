@@ -171,10 +171,9 @@ def main() -> int:
         # 종목별 ETF 편입(종목 패널): 담은 ETF·비중·등락률, 설정·환매 몫과 리밸런싱 몫, 정기변경 예정(위 rebal.json). KBJ 컨테이너가 꺼져 있으면 4로 건너뛴다
         if run('종목별 ETF 편입', ['build_etf_by_stock.py'], log) not in (0, 4):
             problems.append('종목별 ETF 편입 JSON 빌드 실패')
-        # 바이오 탭: 미국 종목(yfinance·ClinicalTrials.gov)이라 위 한국 데이터와 독립. 실패해도 직전 값이 남는다
-        if run('바이오 빌드', ['build_bio.py'], log) != 0:
-            problems.append('바이오 JSON 빌드 실패')
-        # 홈은 위 두 빌드의 결과 JSON 을 모으므로 마지막에
+        # 바이오(옛 바이오 탭)는 2026-11-30 Beom's Bio(~/Beom's Bio 감시 종목 watch/)로 옮김 — 그 폴더 launchd(com.kimbob.beomsbio.daily,
+        # 평일 21:10·월~토 07:40)가 이 수집 뒤에 이 폴더 DB(KRX 종가·DART 공시·리포트)를 읽어 빌드한다
+        # 홈은 위 빌드들의 결과 JSON 을 모으므로 마지막에
         if run('홈 빌드', ['build_home.py'], log) != 0:
             problems.append('홈 JSON 빌드 실패')
         if run('차트 빌드', ['build_charts.py'], log) != 0:
