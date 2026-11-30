@@ -7,6 +7,7 @@
 
 import hashlib
 import re
+from datetime import date
 from typing import Dict, List, Optional, Tuple
 
 KEYWORD = '탐방'
@@ -213,3 +214,44 @@ def group_dupes(msgs: List[Dict]) -> List[Dict]:
         else:
             by[k] = {**m, 'rooms': [m['chat']]}
     return sorted(by.values(), key=lambda x: x['date'], reverse=True)
+
+
+SAME_CO_DAYS = 7       # 같은 방·같은 종목 글을 이 날수 안에서 하나로 묶는다 (2026-11-30)
+REL_KEYS = ('id', 'd', 'tm', 't', 'k', 'link', 'x', 'pub', 'dm', 'sum')
+
+
+def _rep_score(n: Dict):
+    """묶음의 대표 글: 탐방 노트(제목 구역) > 요약 있음 > 핵심 줄 많음 > 본문 긺 > 최신"""
+    return (n.get('k') == 'note', bool(n.get('sum')), len(n.get('lines') or []), len(n.get('x') or ''), n['d'], n.get('tm') or '')
+
+
+def group_same_co(items: List[Dict], days: int = SAME_CO_DAYS) -> List[Dict]:
+    """
+    한 종목의 화면 글 목록에서, 같은 방(rooms[0])에 며칠(days) 안에 올라온 글을 한 건으로 묶는다.
+    한 방이 탐방 하나를 노트·보고서·영상·LIVE 예고로 여러 번 올리거나, 같은 회사의 리포트 여러 건을 하루이틀 새 옮겨 올 때
+    종목 카드가 그 방 글로 덮이지 않게 하려는 것. 묶음의 첫 글 날짜부터 days 안이면 같은 묶음이다(사슬로 늘어나지 않는다).
+    대표 글(_rep_score)만 남기고, 나머지는 대표 글의 'rel'(최신순)에 제목·날짜·링크·원문을 붙인다.
+    증권사 자료(src='doc')는 묶지 않는다. 돌려주는 목록은 날짜(같은 날이면 시각) 최신순.
+    """
+    out, by_room = [], {}
+    for n in items:
+        if n.get('src') == 'doc' or not n.get('rooms'):
+            out.append(n)
+        else:
+            by_room.setdefault(n['rooms'][0], []).append(n)
+    for ns in by_room.values():
+        groups = []
+        for n in sorted(ns, key=lambda n: (n['d'], n.get('tm') or '')):
+            if groups and (_day(n['d']) - _day(groups[-1][0]['d'])) <= days:
+                groups[-1].append(n)
+            else:
+                groups.append([n])
+        for g in groups:
+            rep = max(g, key=_rep_score)
+            rel = [{k: m.get(k) for k in REL_KEYS} for m in g if m is not rep]
+            out.append({**rep, 'rel': sorted(rel, key=lambda m: (m['d'], m['tm'] or ''), reverse=True)} if rel else rep)
+    return sorted(out, key=lambda n: (n['d'], n.get('tm') or ''), reverse=True)
+
+
+def _day(s: str) -> int:
+    return date.fromisoformat(s[:10]).toordinal()

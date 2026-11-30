@@ -45,6 +45,20 @@ class NoteTest(unittest.TestCase):
         self.assertFalse(V.is_note(ir))                                            # 본문에만 NDR = IR 개최 공시
         self.assertTrue(V.is_note(ir.replace('NDR', '탐방')))                     # '탐방'은 본문 어디든 (기존 그대로)
 
+    def test_group_same_co(self):
+        def it(i, d, room='방A', k='note', lines=0, x='', src=None):
+            return {'id': str(i), 'd': d, 'tm': '09:00', 't': f'글{i}', 'k': k, 'rooms': [room], 'lines': ['l'] * lines,
+                    'x': x, 'link': None, 'src': src}
+        items = [it(1, '2026-11-19', k='mention'), it(2, '2026-11-19', lines=4), it(3, '2026-11-24', lines=1),
+                 it(4, '2026-11-27'),                         # 묶음 첫 글(11-19)에서 8일 → 새 묶음 (사슬로 안 늘어남)
+                 it(5, '2026-11-20', room='방B'),             # 다른 방은 따로
+                 it(6, '2026-11-18', src='doc')]              # 증권사 자료는 묶지 않는다
+        out = V.group_same_co(items)
+        self.assertEqual([n['id'] for n in out], ['4', '5', '2', '6'])
+        rep = out[2]
+        self.assertEqual([r['id'] for r in rep['rel']], ['3', '1'])   # 대표 = 핵심 줄 많은 탐방 노트, 나머지는 최신순
+        self.assertNotIn('rel', out[0])
+
     def test_collect_save_keeps_ndr(self):
         conn = sqlite3.connect(':memory:')
         conn.executescript(C.SCHEMA)

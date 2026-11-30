@@ -2,6 +2,7 @@
 //   + 받은 증권사 자료(콥데이 기업별 노트 PDF → 회사별 글, visit_docs.py — 글의 src = 'doc')
 // - 종목 카드: 시총(주가 아님), POR = 시총 ÷ 영업이익 표(전년 실적~내후년 추정), 탐방 당시 시총 → 지금 시총
 // - 글: 직접 쓴 요약(visit_notes.json)이 있으면 요약, 그 아래 숫자가 든 핵심 줄, 원문은 접어 둔다
+// - 같은 방이 같은 종목 글을 7일 안에 여러 번 올리면 한 건으로 묶여 오고(n.rel), '같은 방 관련 글 N건'으로 접어 둔다 (2026-11-30)
 // - 차트: data/vchart/{code}.json (collect_visits_chart.py — 네이버 일봉 500거래일). 축은 시총(주가 × 지금 주식 수),
 //   탐방 노트가 올라온 날에 세로 점선과 점. 점을 누르면 그 노트로 간다. 카드가 화면에 들어올 때 받아 그린다
 // 글 원문이 들어가므로 공개 배포에서는 빠진다(publish_hold.txt). 데이터가 없으면 준비 방법을 보여 준다.
@@ -41,7 +42,7 @@
     if (from && n.d < from) return false;
     if (st.kind === 'note' && n.k !== 'note') return false;
     if (st.room && !n.rooms.includes(st.room)) return false;
-    if (q && !name.includes(q) && !n.t.toLowerCase().includes(q) && !(n.x || '').toLowerCase().includes(q)) return false;
+    if (q && !name.includes(q) && ![n, ...(n.rel || [])].some(m => m.t.toLowerCase().includes(q) || (m.x || '').toLowerCase().includes(q))) return false;
     return true;
   }
 
@@ -70,7 +71,7 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('per', PERS)}
-        ${pg.seg('kind', [['note', '탐방 노트만', '제목(처음 세 줄)에 탐방이 있는 글'], ['all', '언급 글 포함', '본문에서 탐방을 한 줄 언급한 글(신고가 알림·뉴스·리포트 목록)까지']])}
+        ${pg.seg('kind', [['note', '탐방 노트만', '제목(처음 세 줄)에 탐방·NDR 이 있는 글'], ['all', '언급 글 포함', '본문에서 탐방을 한 줄 언급한 글(신고가 알림·뉴스·리포트 목록)까지']])}
         ${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}
       </div>
       <div class="frow">
@@ -83,6 +84,17 @@
   }
 
   const chg = v => (v == null ? '' : `<b class="${U.cls(v)}">${U.pct(v)}</b>`);
+
+  // 같은 방·같은 종목 7일 안 글 (build_visits → visits.group_same_co). 제목·날짜·링크, 원문이 있으면 접어서
+  function relHtml(n) {
+    if (!n.rel?.length) return '';
+    return `<details class="vs-rel"><summary>같은 방 관련 글 ${n.rel.length}건 (7일 안)</summary><ul>${n.rel.map(r => `<li>
+      <span class="muted">${U.md(r.d)}${r.tm ? ` ${r.tm}` : ''}</span>${r.k === 'mention' ? ' <span class="pill">언급</span>' : ''} ${U.esc(r.t)}
+      ${r.link ? ` <a href="${U.esc(r.link)}" target="_blank" rel="noopener">열기 ↗</a>` : ''}
+      ${r.sum ? `<p class="vs-sum">${U.num(r.sum)}</p>` : ''}
+      ${r.x ? `<details><summary>원문 (${r.x.length.toLocaleString('ko-KR')}자)</summary><pre class="vs-text">${U.esc(r.x)}</pre></details>` : ''}
+    </li>`).join('')}</ul></details>`;
+  }
 
   function noteHtml(n, c) {
     const s = c ? since(c, n) : null;
@@ -99,6 +111,7 @@
       ${n.x ? `<details><summary>${doc ? '회사별 노트 전문' : '원문'} 보기 (${n.x.length.toLocaleString('ko-KR')}자)</summary><pre class="vs-text">${U.esc(n.x)}</pre>${doc && n.file ? `<p class="vs-also">자료: ${U.esc(n.file)}</p>` : ''}</details>`
         : doc ? '<p class="vs-also">증권사 자료라 공개판에는 요약만 싣습니다. 전문은 전체판에서 볼 수 있습니다.</p>'
         : n.lim ? `<p class="vs-also">공개 채널 글이라 제목만 싣습니다${n.link ? ` · <a href="${U.esc(n.link)}" target="_blank" rel="noopener">원문은 채널에서 ↗</a>` : ''}</p>` : ''}
+      ${relHtml(n)}
     </li>`;
   }
 
@@ -198,6 +211,7 @@
     lastCos = cos;
     const nNotes = cos.reduce((a, c) => a + c.shown.length, 0) + etc.length;
     $('meta').innerHTML = `<span><b>${cos.length}</b>종목 · 탐방 노트 <b>${nNotes}</b>건</span>
+      ${data.n_rel ? `<span title="같은 방이 같은 종목 글을 7일 안에 여러 번 올린 것은 한 건으로 묶고 나머지를 관련 글로 접어 둡니다">같은 방 관련 글 ${data.n_rel}건 묶음</span>` : ''}
       <span>${data.rooms.length}개 방 · ${data.since ? `${data.since.slice(2, 4)}년 ${U.dateLabel(data.since)}부터` : ''}</span>
       <span>수집 ${data.collected_at ? U.timeLabel(data.collected_at) : '–'} · 시총 ${U.dateLabel(data.date)} 기준</span>`;
     $('list').innerHTML = cos.map(coHtml).join('')
@@ -217,7 +231,8 @@
     $('foot').innerHTML = `<p><b>읽는 법</b> · POR = 시총 ÷ 영업이익(FnGuide 컨센서스, 내년 열 강조). 시총은 우선주를 더한 회사 시총입니다.
       '당시 시총'은 글이 올라온 날(휴일이면 그 전 거래일)의 시총이라, 그 뒤 증자가 있었다면 변화율에 함께 들어갑니다.
       핵심 줄은 숫자와 실적·수주·증설 같은 말이 함께 있는 줄을 기계적으로 고른 것이고, 요약은 글을 읽고 따로 쓴 것입니다.
-      '증권사 자료'는 받은 콥데이 기업별 노트(PDF)를 회사별로 나눈 글로, 날짜는 행사일입니다.</p>
+      '증권사 자료'는 받은 콥데이 기업별 노트(PDF)를 회사별로 나눈 글로, 날짜는 행사일입니다.
+      같은 방이 같은 종목 글을 7일 안에 여러 번 올리면(노트·보고서·영상·LIVE 예고, 같은 회사 리포트 여러 건) 가장 충실한 글 하나만 세고 나머지는 '같은 방 관련 글'로 접어 둡니다.</p>
       <p class="muted">${data.public
         ? '글은 각 방 작성자의 것입니다. 공개 채널의 글은 제목과 링크만 싣고, 원문은 작성자의 허락을 받은 방의 글만 싣습니다. 1:1 대화는 싣지 않습니다. 증권사 자료는 요약만 싣습니다.'
         : '글 원문은 각 방 작성자의 것입니다. 이 컴퓨터에서는 받은 글을 모두 보여 주고, 공개 사이트에는 줄인 사본(공개 채널은 제목·링크만, 증권사 자료는 요약만, 1:1 대화 제외)을 올립니다.'}</p>`;

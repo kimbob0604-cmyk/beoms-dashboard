@@ -985,6 +985,9 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
 .vs-note summary:hover { color: var(--text); }
 .vs-text { margin: 8px 0 0; padding: 12px 14px; background: var(--hover); border-radius: 10px; font: inherit; font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; }
 .vs-also { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.vs-rel ul { margin: 6px 0 0; padding: 0 0 0 12px; list-style: none; border-left: 2px solid var(--line); }
+.vs-rel li { padding: 4px 0; font-size: 13px; color: var(--sub); line-height: 1.55; }
+.vs-rel li a { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .vs-more { display: block; width: 100%; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: none; cursor: pointer; font-size: 12px; color: var(--muted); }
 .vs-more:hover { color: var(--text); }
 .vs-setup { padding: 20px 22px; line-height: 1.7; font-size: 14px; }

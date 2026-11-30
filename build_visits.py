@@ -3,6 +3,8 @@
 
 - 탐방 노트로 볼 만한 글만 고르고(visits.is_note), 여러 방에 전달된 같은 글은 하나로 묶는다.
 - 글마다 종목을 찾아(visits.Matcher) 종목별로 모은다. 종목을 못 정한 글은 '기타'로 둔다.
+- 같은 방이 같은 종목 글을 7일 안에 여러 번 올리면(탐방 노트·보고서·영상·LIVE 예고, 같은 회사 리포트 여러 건) 한 건으로 묶고
+  나머지는 그 글의 'rel'(관련 글)로 붙인다 (visits.group_same_co, 2026-11-30).
 - 종목에는 지금 시총과 영업이익(전년 실적·올해·내년·내후년 추정) → POR = 시총 ÷ 영업이익 을 붙이고,
   글에는 그날의 시총(탐방 당시 시총)을 붙여 '탐방 뒤 시총이 얼마나 변했나'를 보여 준다. 주가가 아니라 시총 기준이다.
 - 요약(visit_notes.json)이 있으면 붙인다:  python3 visit_notes.py pending / add
@@ -141,9 +143,9 @@ def build(conn, vconn, hist=None, summaries=None, names=None, docs=None) -> dict
             then *= company[c] / common_now
         item['mc0'] = round(then) if then else None
         by_code[c].append(item)
-    if doc_notes:          # 자료 글이 섞이면 날짜(같은 날이면 시각) 최신순으로 다시 줄 세운다
-        for items in by_code.values():
-            items.sort(key=lambda n: (n['d'], n['tm']), reverse=True)
+    for c in by_code:      # 같은 방·같은 종목 7일 안 글 묶기 + 날짜(같은 날이면 시각) 최신순
+        by_code[c] = V.group_same_co(by_code[c])
+    if doc_notes:
         etc.sort(key=lambda n: (n['d'], n['tm']), reverse=True)
 
     cos = []
@@ -155,14 +157,16 @@ def build(conn, vconn, hist=None, summaries=None, names=None, docs=None) -> dict
     cos.sort(key=lambda x: x['last'], reverse=True)
 
     rooms = defaultdict(int)
-    for m in notes + doc_notes:
+    shown = [n for items in by_code.values() for n in items] + etc
+    for m in shown:
         for r in m['rooms']:
             rooms[r] += 1
     collected = vconn.execute("SELECT v FROM meta WHERE k = 'collected_at'").fetchone()
     return {
         'date': d, 'built_at': datetime.now().isoformat(timespec='seconds'),
         'collected_at': collected[0] if collected else None,
-        'n_raw': len(raw), 'n_notes': len(notes) + len(doc_notes), 'n_docs': len(doc_notes),
+        'n_raw': len(raw), 'n_notes': len(shown), 'n_docs': len(doc_notes),
+        'n_rel': sum(len(n.get('rel') or []) for n in shown),     # 묶여서 관련 글로 들어간 글 수
         'since': notes[-1]['date'][:10] if notes else None,
         'rooms': sorted(([k, v] for k, v in rooms.items()), key=lambda x: -x[1]),
         'cos': cos, 'etc': etc,
@@ -174,6 +178,8 @@ def public_view(data: dict) -> dict:
     비공개 방 글은 그대로 두되 전달 출처(fwd — 개인 이름일 수 있다)는 지운다."""
     def slim(n):
         n = {**{k: v for k, v in n.items() if k != 'rp'}, 'rooms': n.get('rp', n['rooms']), 'fwd': None}
+        if n.get('rel'):   # 관련 글도 같은 규칙: 공개 채널 글은 원문을 빼고, 1:1 글은 싣지 않는다
+            n['rel'] = [{**r, 'x': ''} if r.get('pub') else r for r in n['rel'] if not r.get('dm')]
         return {**n, 'x': '', 'lines': [], 'lim': True} if n.get('pub') else n
 
     cos = []
@@ -188,7 +194,8 @@ def public_view(data: dict) -> dict:
         for r in n['rooms']:
             rooms[r] += 1
     n_notes = sum(len(c['notes']) for c in cos) + len(etc)
-    return {**data, 'public': True, 'cos': cos, 'etc': etc, 'n_notes': n_notes, 'n_raw': None,
+    n_rel = sum(len(n.get('rel') or []) for n in [n for c in cos for n in c['notes']] + etc)
+    return {**data, 'public': True, 'cos': cos, 'etc': etc, 'n_notes': n_notes, 'n_rel': n_rel, 'n_raw': None,
             'rooms': sorted(([k, v] for k, v in rooms.items()), key=lambda x: -x[1])}
 
 
@@ -210,7 +217,7 @@ def main() -> int:
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     pub = public_view(data)
     out.with_name(out.stem + '_pub.json').write_text(json.dumps(pub, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f"visits.json: 글 {data['n_raw']}건 → 탐방 노트 {data['n_notes']}건(증권사 자료 {data['n_docs']}건 포함), {len(data['cos'])}종목 + 기타 {len(data['etc'])}건"
+    print(f"visits.json: 글 {data['n_raw']}건 → 탐방 노트 {data['n_notes']}건(증권사 자료 {data['n_docs']}건 포함, 관련 글로 묶은 {data['n_rel']}건 별도), {len(data['cos'])}종목 + 기타 {len(data['etc'])}건"
           f" · 공개용 {pub['n_notes']}건({len(pub['cos'])}종목, 원문 포함 {sum(1 for c in pub['cos'] for n in c['notes'] if n['x']) + sum(1 for n in pub['etc'] if n['x'])}건)")
     return 0
 
