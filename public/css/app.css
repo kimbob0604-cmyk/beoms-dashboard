@@ -1281,3 +1281,11 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
   font-size: 10.5px; border: 2px solid var(--card); box-sizing: content-box;
 }
 @media (max-width: 640px) { .lg-wrap, .lg-wrap .logo { width: 36px; height: 36px; } }
+
+/* 수급 탭 장중 잠정 칸 (js/flowi.js) */
+.fi-box .fm-ctl { padding: 14px 20px 6px; flex-wrap: wrap; gap: 6px; }
+.fi-spark { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; vertical-align: middle; }
+.fi-spark i { display: block; width: 6px; border-radius: 1px; background: var(--line); }
+.fi-spark i.up { background: var(--up, #e5484d); }
+.fi-spark i.down { background: var(--down, #3e63dd); }
+.fi-spark i.na { opacity: .4; }

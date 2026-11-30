@@ -18,6 +18,8 @@ launchd(com.kimbob.beomdashboard.live)가 1분마다 부른다 (2026-11-19 사�
   바뀐 게 있을 때만(DB 행 수·파일 내용) 그 탭을 다시 빌드하고 배포한다.
   한 단계가 STEP_TIMEOUT(15분)을 넘기면 끊는다 — 2026-11-28 collect_earn.py posts 가 텔레그램 연결에서 3시간 멈춰
   잠금을 쥔 채 느린 수집(DOC_POOL·채널·뉴스) 전부가 그동안 돌지 못했다.
+- 10:00~15:40 (평일, 매분 띄움): 장중 외국인·기관 잠정 수급 입력분(10:00·11:20·13:20·14:30) → 수급 탭·@beomjun_stock_bot (flow_intraday.py).
+  저녁에 그날 확정 수급이 들어오면 확정판 한 번. 맥이 자면 cloud-live 가 대신 보낸다(flowi 브랜치 표식으로 한 번만)
 - 09:00~ (평일): 맥이 자는 동안 GitHub Actions 가 받아 둔 지수 수급 스냅샷(snap 브랜치)으로 빈 시각을 채운다
 - 맥이 자는 동안에는 GitHub Actions(.github/workflows/cloud-live.yml → cloud_live.py)가 사이트 홈·quotes.json 을
   장중 시세로 1분마다 대신 갱신한다. 맥이 깨어나 배포하면 맥 것이 우선 (gh-pages 를 새로 만들어 덮는다)
@@ -47,6 +49,7 @@ EARN_DB = ROOT / 'db' / 'earn.db'
 START, END = dtime(9, 0), dtime(15, 50)
 DART_START, DART_END = dtime(7, 0), dtime(19, 30)
 FLOW_START = dtime(6, 0)
+FLOWI_START, FLOWI_END = dtime(10, 0), dtime(15, 40)   # 장중 잠정 수급 (flow_intraday.py)
 AFTER_STAMP = LOG_DIR / 'live_after_close.stamp'   # 장 마감 뒤 시세를 한 번 받은 날
 # 클라우드(cloud-data 워크플로)에 '맥 깨어 있음' 신호(5분)와 DB 사본(6시간)을 보낸다 — cloud_sync.py
 BEAT_EVERY, SNAP_EVERY = 300, 6 * 3600
@@ -235,6 +238,10 @@ def main() -> int:
     if stamp_age('cloud_snapshot.stamp') >= SNAP_EVERY and stamp_age('cloud_snapshot.try') >= 1800:   # DB 사본 (실패하면 30분 뒤 다시)
         (LOG_DIR / 'cloud_snapshot.try').touch()
         spawn('cloud_sync.py', 'snapshot')
+    if t.weekday() < 5 and FLOWI_START <= t.time() < FLOWI_END:
+        # 장중 외국인·기관 잠정 수급(10:00·11:20·13:20·14:30 입력분) → 수급 탭·@beomjun_stock_bot. 새 입력분이 없으면 바로 끝나고,
+        # 받는 동안(4분 남짓)은 자기 잠금으로 다음 분 것이 건너뛴다. 클라우드(cloud-live)와는 flowi 브랜치 표식으로 한 번만 보낸다
+        spawn('flow_intraday.py', 'run')
     with open(LOG_DIR / f'live_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
         if daily_running():
             log.write(f'--- {datetime.now():%H:%M:%S} 정기 실행(daily.py)이 도는 중 — 장중 갱신은 그대로 진행\n')
@@ -245,6 +252,8 @@ def main() -> int:
             # 기관 세부(KIS): 네이버 수급이 올라온 거래일을 아직 안 받았을 때만 호출한다 (받았으면 API 호출 없이 10)
             new_det = got(run(['collect_kis_flow.py'], log))
             ok |= new_flow or new_det
+            if new_flow or new_det:   # 그날 확정 수급 → 마지막 장중 잠정과 나란히 확정판 한 번 (flow_intraday.py final, 이미 보냈으면 바로 끝)
+                spawn('flow_intraday.py', 'final')
             if new_flow or new_det:   # 기관 세부(KIS)는 클라우드가 못 받는다 → 받은 직후 DB 사본을 다시 올려, 맥이 자도 클라우드 빌드가 옛것으로 돌아가지 않게
                 (LOG_DIR / 'cloud_snapshot.try').touch()
                 spawn('cloud_sync.py', 'snapshot')
