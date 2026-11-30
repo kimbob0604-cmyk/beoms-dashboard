@@ -30,6 +30,29 @@ class NoteTest(unittest.TestCase):
         self.assertFalse(V.is_note(NOTE.replace('탐방', '방문')))                  # 키워드 없음
         self.assertFalse(V.is_note('탐방 ' + '가' * 300))                          # 길지만 한 줄
 
+    def test_ndr_keyword(self):
+        ndr = NOTE.replace('[탐방]', '[NDR]').replace('2분기 탐방 노트', '2분기 NDR 후기')
+        self.assertNotIn('탐방', ndr)
+        self.assertTrue(V.is_note(ndr))
+        self.assertEqual(V.kind(ndr), 'note')
+        for t in ('ndr 후기', 'Ndr후기', '가나전자 NDR에서', '(NDR)', 'Non-Deal Roadshow 정리', '논딜 로드쇼'):
+            self.assertTrue(V.has_keyword(t), t)
+        for t in ('laundry', 'Sandra', 'NDRC 발표', 'ANDROID', 'NDR2'):            # 다른 낱말 속 우연한 일치
+            self.assertFalse(V.has_keyword(t), t)
+        self.assertTrue(V.has_keyword('컨콜 정리', ('컨콜',)))                     # 낱말 목록(컨슈머 컨콜)도 그대로
+        self.assertFalse(V.has_keyword('NDR 정리', ('컨콜',)))
+        ir = '2026.11.25 16:48\n기업명: 가나전자 A111110\n보고서명: 기업설명회(IR)개최\n개최일자 : 2026-11-26\n*IR 목적\nNDR\n*IR 내용\n주요 경영현황 설명 및 Q&A ' + '가' * 100
+        self.assertFalse(V.is_note(ir))                                            # 본문에만 NDR = IR 개최 공시
+        self.assertTrue(V.is_note(ir.replace('NDR', '탐방')))                     # '탐방'은 본문 어디든 (기존 그대로)
+
+    def test_collect_save_keeps_ndr(self):
+        conn = sqlite3.connect(':memory:')
+        conn.executescript(C.SCHEMA)
+        base = {'chat_id': -1, 'chat': '방A', 'date': '2026-11-30T09:00:00'}
+        rows = [{**base, 'id': 1, 'text': '가나전자 NDR 후기'}, {**base, 'id': 2, 'text': 'laundry list'},
+                {**base, 'id': 3, 'text': '가나전자 탐방'}]
+        self.assertEqual(C.save(conn, rows), 2)
+
     def test_title_and_key_lines(self):
         self.assertEqual(V.title(NOTE), '[탐방] 가나전자 (111110) 2분기 탐방 노트')
         self.assertEqual(V.clean_line('1) ▶ 2공장 증설'), '2공장 증설')

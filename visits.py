@@ -10,6 +10,14 @@ import re
 from typing import Dict, List, Optional, Tuple
 
 KEYWORD = '탐방'
+# 탐방 탭이 고르는 글: '탐방' 또는 NDR(Non-Deal Roadshow, 상장사가 기관을 찾아가는 IR — 탐방과 같은 성격의 자리).
+# NDR 은 대소문자를 가리지 않고, 앞뒤에 영문·숫자가 붙은 경우(laundry·Sandra·NDRC 같은 다른 낱말)는 뺀다.
+# 한글이 바로 붙는 'NDR후기'·'NDR에서' 는 잡는다. (2026-11-30 추가)
+# NDR 은 제목 구역(처음 세 줄)에 있을 때만 탐방 글로 친다: 본문에만 있는 NDR 은 거의 IR 개최 공시('IR 목적: NDR')나
+# 신고가 알림의 리포트 목록 한 줄이라, 받으면 한 해에 천 건 넘게 쌓여 탭을 덮는다.
+_NDR = r'(?<![0-9A-Za-z])NDR(?![0-9A-Za-z])|non[\s-]?deal\s*road\s*show|논딜\s*로드쇼'
+NDR_RX = re.compile(_NDR, re.I)
+VISIT_RX = re.compile('탐방|' + _NDR, re.I)
 MIN_LEN = 150          # 이보다 짧으면 잡담("탐방 다녀오신 분?")으로 본다
 MIN_LINES = 3
 TITLE_LINES = 3        # 제목 구역: 비어 있지 않은 처음 몇 줄
@@ -36,9 +44,21 @@ _TOPIC = re.compile(
 _BULLET = re.compile(r'^\s*(?:[\-–—•·▶▷►■□●○◆◇*#>✅✔☑📌🔹🔸▪➡→\ufe0f]+\s*|\d{1,2}[.)]\s+)+')   # 머리 기호·번호 (본문 숫자는 남긴다)
 
 
-def is_note(text: str, keywords=(KEYWORD,)) -> bool:
-    """노트로 볼 만한 글인가: 키워드(기본 '탐방')가 있고, 잡담이 아닐 만큼 길다"""
-    if not text or not any(k in text for k in keywords):
+def has_keyword(text: str, keywords=VISIT_RX) -> bool:
+    """keywords: 정규식(기본 VISIT_RX — 탐방·NDR) 또는 낱말 목록(부분 일치, 예: 컨슈머의 컨콜 낱말)"""
+    if not text:
+        return False
+    if hasattr(keywords, 'search'):
+        return keywords.search(text) is not None
+    return any(k in text for k in keywords)
+
+
+def is_note(text: str, keywords=VISIT_RX) -> bool:
+    """노트로 볼 만한 글인가: 키워드(기본 '탐방'·NDR)가 있고, 잡담이 아닐 만큼 길다.
+    기본 키워드일 때 NDR 은 제목 구역에 있어야 한다 ('탐방'은 본문 어디든 — 기존 그대로)"""
+    if not text or not has_keyword(text, keywords):
+        return False
+    if keywords is VISIT_RX and KEYWORD not in text and not NDR_RX.search('\n'.join(head_lines(text))):
         return False
     lines = [ln for ln in text.splitlines() if ln.strip()]
     return len(text.strip()) >= MIN_LEN and len(lines) >= MIN_LINES
@@ -52,17 +72,17 @@ def head_lines(text: str) -> List[str]:
     return [ln for ln in text.splitlines() if ln.strip()][:TITLE_LINES]
 
 
-def kind(text: str, keywords=(KEYWORD,)) -> str:
-    """'note' = 제목 구역(처음 세 줄)에 '탐방'이 있는 글 (탐방 노트·후기 자체),
+def kind(text: str, keywords=VISIT_RX) -> str:
+    """'note' = 제목 구역(처음 세 줄)에 '탐방'(또는 NDR)이 있는 글 (탐방·NDR 노트·후기 자체),
     'mention' = 본문 어딘가에서 탐방을 언급만 한 글 (신고가 알림의 '탐방노트: …' 한 줄, 뉴스, 리포트 목록)"""
     head = '\n'.join(head_lines(text))
-    return 'note' if any(k in head for k in keywords) else 'mention'
+    return 'note' if has_keyword(head, keywords) else 'mention'
 
 
-def keyword_line(text: str, keywords=(KEYWORD,)) -> str:
+def keyword_line(text: str, keywords=VISIT_RX) -> str:
     """키워드가 처음 나오는 줄 (언급 글에서 보여 줄 한 줄)"""
     for ln in text.splitlines():
-        if any(k in ln for k in keywords):
+        if has_keyword(ln, keywords):
             t = clean_line(ln)
             return t if len(t) <= 160 else t[:159] + '…'
     return ''

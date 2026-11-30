@@ -1,5 +1,5 @@
 """
-탐방 노트 수집: 내 텔레그램 계정이 들어가 있는 방에서 '탐방'이 들어간 글 → db/visits.db
+탐방 노트 수집: 내 텔레그램 계정이 들어가 있는 방에서 '탐방' 또는 'NDR'(Non-Deal Roadshow)이 들어간 글 → db/visits.db
 
 공개 미리보기(t.me/s/)로는 비공개 방을 읽을 수 없어서, 본인 계정으로 로그인한 클라이언트(Telethon)를 쓴다.
 읽기만 한다 (검색·글 읽기). 글을 보내거나 읽음 표시를 바꾸지 않는다.
@@ -20,7 +20,7 @@
   python3 collect_visits.py --topic concall    # 같은 방식으로 컨콜(실적 발표 컨퍼런스콜) 노트 → db/concall.db (Beom's Consumer 가 읽는다)
 
 텔레그램 검색은 낱말 앞부분으로 찾는다. '탐방'은 '탐방노트'는 찾지만 '기업탐방'은 못 찾으므로 KEYWORDS 를 여러 개 둔다.
-담을 때는 본문에 '탐방'이 실제로 있는 글만 남긴다.
+담을 때는 본문에 '탐방' 또는 NDR(대소문자 무관, 앞뒤에 영문·숫자가 붙은 다른 낱말은 제외 — visits.VISIT_RX)이 실제로 있는 글만 남긴다.
 """
 
 import argparse
@@ -33,13 +33,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import config  # noqa: F401  (.env → 환경변수)
+import visits
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / 'db' / 'visits.db'
 SESSION = ROOT / 'db' / 'tg_user.session'
 KST = timezone(timedelta(hours=9))
-KEYWORDS = [k.strip() for k in os.environ.get('TG_KEYWORDS', '탐방,기업탐방,탐방노트,탐방후기,회사탐방').split(',') if k.strip()]
-MUST = ('탐방',)       # 본문에 이 가운데 하나는 있어야 담는다
+KEYWORDS = [k.strip() for k in os.environ.get('TG_KEYWORDS', '탐방,기업탐방,탐방노트,탐방후기,회사탐방,NDR,Non-Deal,논딜').split(',') if k.strip()]
+MUST = visits.VISIT_RX   # 본문에 '탐방' 또는 NDR 이 있어야 담는다 (정규식, 2026-11-30 NDR 추가)
 # 주제별 설정: 검색어(텔레그램은 낱말 앞부분으로 찾는다) · 본문 필수 낱말 · 저장 DB
 TOPICS = {
     'visit': {'keywords': KEYWORDS, 'must': MUST, 'db': DB},
@@ -72,7 +73,7 @@ def save(conn, rows, must=MUST) -> int:
     now = datetime.now().isoformat(timespec='seconds')
     added = 0
     for r in rows:
-        if not r.get('text') or not any(m in r['text'] for m in must):
+        if not visits.has_keyword(r.get('text'), must):        # must: 정규식 또는 낱말 목록
             continue
         cur = conn.execute('INSERT OR IGNORE INTO msg VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                            (r['chat_id'], r['id'], r.get('chat') or '', r.get('chat_user') or '', r['date'],
@@ -238,7 +239,7 @@ async def do_scan(room: str, days) -> int:
             if m.date < cutoff:
                 break
             seen += 1
-            if m.message and MUST in m.message:
+            if visits.has_keyword(m.message, MUST):
                 batch.append(row_of(m))
             if len(batch) >= 100:
                 added += save(conn, batch)
