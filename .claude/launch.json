@@ -42,9 +42,19 @@
       "name": "china",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "/Users/beomjun/Beom's China/serve.py"
+        "/Users/beomjun/Beom's China/serve.py",
+        "8785"
       ],
-      "port": 8780
+      "port": 8785
+    },
+    {
+      "name": "ipo",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's IPO/serve.py",
+        "8800"
+      ],
+      "port": 8800
     }
   ]
 }
