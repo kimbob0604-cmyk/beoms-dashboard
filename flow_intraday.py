@@ -659,17 +659,27 @@ def compose_final(day: dict, targets: dict, fin: Dict[str, dict]) -> List[str]:
     return [msg] if len(msg) <= 4000 else [msg[:3990] + '\n…']
 
 
-def final_rows(conn, date: str) -> Dict[str, dict]:
-    """flow_daily(수량·종가) + flow_detail(기관 세부, 백만원) → {종목: {n, c, mc, f, o, sub}}"""
+def final_rows(conn, date: str, extra=()) -> Dict[str, dict]:
+    """flow_daily(수량·종가) + flow_detail(기관 세부, 백만원) → {종목: {n, c, mc, f, o, sub}}
+    시총 = 그날 종가 × 주식 수(price_daily 마지막 날). price_daily 는 다음 날 아침에야 그날 치가 들어와서(2026-12-01 확인)
+    같은 날짜로 붙이면 저녁 확정판이 0종목이 된다. 등락률은 직전 거래일 종가 대비. 장중과 같은 1,000억 컷(+ extra)"""
     out = {}
+    extra = set(extra)
     det = {r[0]: r for r in conn.execute(
         f"SELECT code, frgn, org, {', '.join(k for k, _ in SUB_DB)} FROM flow_detail WHERE date = ?", (date,))}
-    for code, f, o, close, name, mcap, chg in conn.execute(
-            """SELECT d.code, d.frgn, d.org, d.close, p.name, p.mcap, p.change_pct FROM flow_daily d
-               JOIN price_daily p ON p.code = d.code AND p.date = d.date WHERE d.date = ?""", (date,)):
-        if not close or not mcap:
+    pd = conn.execute('SELECT MAX(date) FROM price_daily').fetchone()[0]
+    meta = {c: (n, sh) for c, n, sh in conn.execute('SELECT code, name, shares FROM price_daily WHERE date = ?', (pd,))}
+    prev_d = conn.execute('SELECT MAX(date) FROM flow_daily WHERE date < ?', (date,)).fetchone()[0]
+    prev = dict(conn.execute('SELECT code, close FROM flow_daily WHERE date = ?', (prev_d,))) if prev_d else {}
+    for code, f, o, close in conn.execute('SELECT code, frgn, org, close FROM flow_daily WHERE date = ?', (date,)):
+        name, shares = meta.get(code, (None, None))
+        if not close or not shares or not name:
             continue
-        r = {'n': name, 'c': chg or 0, 'mc': mcap, 'f': (f or 0) * close / 1e8, 'o': (o or 0) * close / 1e8}
+        mcap = close * shares / 1e8
+        if mcap < MIN_MCAP and code not in extra:
+            continue
+        chg = (close / prev[code] - 1) * 100 if prev.get(code) else 0.0
+        r = {'n': name, 'c': round(chg, 2), 'mc': mcap, 'f': (f or 0) * close / 1e8, 'o': (o or 0) * close / 1e8}
         if code in det:
             dd = det[code]
             if dd[1] is not None:
@@ -705,10 +715,14 @@ def final(force: bool = False) -> int:
         if not store.sync():
             return 1
         name = f'{date}.json'
+        newer = [p.stem for p in store.path.glob('20*.json') if p.stem > date and (store.read(p.name).get('sent'))]
+        if newer:   # 다음 거래일 장중이 이미 나갔으면 지난 날짜 확정판은 보내지 않는다 (뒤늦게 들어온 확정치)
+            log.info('%s 확정치는 늦게 들어옴 — %s 장중이 이미 나가 건너뜀', date, newer[0])
+            return NO_WORK
         day = store.read(name)
         if not day.get('sent') or (day.get('final') and not force):
             return NO_WORK
-        fin = final_rows(conn, date)
+        fin = final_rows(conn, date, store.read('targets.json').get('extra') or ())
     finally:
         conn.close()
     if len(fin) < 100:

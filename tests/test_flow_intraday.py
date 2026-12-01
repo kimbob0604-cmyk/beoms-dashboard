@@ -116,6 +116,26 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(F.streaks(conn, ['A', 'B'], DAY), {'A': [2, -2], 'B': [0, 0]})
 
 
+class FinalTest(unittest.TestCase):
+    def test_final_rows_without_same_day_price(self):
+        """price_daily 에 그날 치가 아직 없어도 flow_daily 종가 × 주식 수로 확정판을 만든다"""
+        conn = sqlite3.connect(':memory:')
+        conn.execute('CREATE TABLE flow_daily (date TEXT, code TEXT, frgn REAL, org REAL, ind REAL, close REAL, frgn_ratio REAL)')
+        conn.execute(f"CREATE TABLE flow_detail (date TEXT, code TEXT, frgn REAL, org REAL, {', '.join(k + ' REAL' for k, _ in F.SUB_DB)})")
+        conn.execute('CREATE TABLE price_daily (date TEXT, code TEXT, name TEXT, shares REAL)')
+        conn.executemany('INSERT INTO price_daily VALUES (?,?,?,?)', [('2026-11-27', 'A', '큰회사', 10_000_000), ('2026-11-27', 'B', '작은회사', 1_000_000)])
+        conn.executemany('INSERT INTO flow_daily VALUES (?,?,?,?,?,?,?)', [
+            ('2026-11-30', 'A', 0, 0, 0, 10_000, 0), ('2026-12-01', 'A', 100_000, -50_000, 0, 11_000, 0),
+            ('2026-12-01', 'B', 1_000, 0, 0, 11_000, 0)])
+        conn.execute(f"INSERT INTO flow_detail VALUES ('2026-12-01', 'A', 1200, -600, {', '.join(['0'] * len(F.SUB_DB))})")
+        rows = F.final_rows(conn, '2026-12-01')
+        self.assertEqual(set(rows), {'A'})                      # B 는 시총 110억이라 빠진다
+        self.assertAlmostEqual(rows['A']['mc'], 1100)            # 11,000원 × 1,000만 주
+        self.assertAlmostEqual(rows['A']['c'], 10.0)             # 직전 종가 10,000 대비
+        self.assertEqual((rows['A']['f'], rows['A']['o']), (12.0, -6.0))   # KIS 세부 금액(백만원)이 있으면 그것
+        self.assertIn('B', F.final_rows(conn, '2026-12-01', extra=['B']))
+
+
 class MergeTest(unittest.TestCase):
     def test_merge_keeps_first_sender_and_fills(self):
         mine = {'date': DAY, 'series': {'A': {'f': [1, 2, None, None, None], 'o': [0, 1, None, None, None]}},
