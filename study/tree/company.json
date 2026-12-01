@@ -174,6 +174,44 @@
       {
        "id": "dnd-pharmatech",
        "name": "디앤디파마텍 (347850)"
+      },
+      {
+       "id": "hlb-innovation",
+       "name": "HLB이노베이션 (024850)"
+      },
+      {
+       "id": "gi-innovation",
+       "name": "지아이이노베이션 (358570)"
+      }
+     ]
+    },
+    {
+     "id": "tools",
+     "name": "AI·연구 도구·의료 AI",
+     "children": [
+      {
+       "id": "lunit",
+       "name": "루닛 (328130)"
+      },
+      {
+       "id": "proteina",
+       "name": "프로티나 (468530)"
+      },
+      {
+       "id": "tomocube",
+       "name": "토모큐브 (475960)"
+      },
+      {
+       "id": "qurioxbio",
+       "name": "큐리옥스바이오시스템즈 (445680)"
+      },
+      {
+       "id": "curiosis",
+       "name": "큐리오시스 (494120)"
+      },
+      {
+       "id": "geninus",
+       "name": "지니너스 (389030)"
       }
      ]
     }
@@ -431,6 +469,10 @@
       {
        "id": "cosmecca",
        "name": "코스메카코리아 (241710)"
+      },
+      {
+       "id": "pumtec",
+       "name": "펌텍코리아 (251970)"
       },
       {
        "id": "silicon2",
@@ -730,6 +772,14 @@
       {
        "id": "samhyun",
        "name": "삼현 (437730)"
+      },
+      {
+       "id": "spg",
+       "name": "에스피지 (058610)"
+      },
+      {
+       "id": "hiegen",
+       "name": "하이젠알앤엠 (160190)"
       }
      ]
     }
@@ -866,6 +916,38 @@
       {
        "id": "esr-kendall",
        "name": "ESR켄달스퀘어리츠 (365550)"
+      },
+      {
+       "id": "hdc",
+       "name": "HDC (012630)"
+      },
+      {
+       "id": "sebo-mec",
+       "name": "세보엠이씨 (011560)"
+      },
+      {
+       "id": "hl-dni",
+       "name": "HL D&I (014790)"
+      },
+      {
+       "id": "dongbu-enc",
+       "name": "동부건설 (005960)"
+      },
+      {
+       "id": "kcc-glass",
+       "name": "KCC글라스 (344820)"
+      },
+      {
+       "id": "heerim",
+       "name": "희림 (037440)"
+      },
+      {
+       "id": "sk-reit",
+       "name": "SK리츠 (395400)"
+      },
+      {
+       "id": "hanwha-reit",
+       "name": "한화리츠 (451800)"
       }
      ]
     },
@@ -1136,6 +1218,18 @@
       {
        "id": "sam-cns",
        "name": "샘씨엔에스 (252990)"
+      },
+      {
+       "id": "intekplus",
+       "name": "인텍플러스 (064290)"
+      },
+      {
+       "id": "tfe",
+       "name": "티에프이 (425420)"
+      },
+      {
+       "id": "duksan-hightmetal",
+       "name": "덕산하이메탈 (077360)"
       }
      ]
     },
@@ -1158,6 +1252,16 @@
       {
        "id": "gc-genome",
        "name": "지씨지놈 (340450)"
+      }
+     ]
+    },
+    {
+     "id": "medtech",
+     "name": "의료기기",
+     "children": [
+      {
+       "id": "livsmed",
+       "name": "리브스메드 (491000)"
       }
      ]
     }

@@ -711,5 +711,72 @@
   "name": "in vivo CAR-T",
   "en": "In vivo CAR-T",
   "desc": "환자 세포를 꺼내 가공하지 않고 지질 나노입자(mRNA)나 렌티바이러스로 CAR 유전자를 몸 안 T세포에 바로 넣는 방식. 대기 시간·제조 비용이 줄지만 증식 정도를 미리 통제하기 어렵다(iM). 2025~26년 아스트라제네카·애브비·길리어드·릴리가 플랫폼을 인수."
+ },
+ "c:lst": {
+  "name": "생명과학 연구도구 (LST)",
+  "en": "Life science tools",
+  "desc": "신약 연구에 쓰는 장비·시약·분석 서비스. 대신은 AI가 설계를 빠르게 할수록 실험(제작·측정) 수요가 늘어 이쪽 매출이 먼저 확인된다고 본다. 트위스트·레비티·깅코가 해외 대표."
+ },
+ "c:lab-in-loop": {
+  "name": "랩 인 더 루프",
+  "en": "Lab-in-the-loop",
+  "desc": "AI가 후보를 설계 → 직접 만들고 시험 → 결과를 다시 학습 → 다음 설계. 제넨텍은 4회 반복으로 4개 표적 항체의 결합력을 3~100배 높였다(대신 p.37)."
+ },
+ "c:organoid": {
+  "name": "오가노이드",
+  "en": "Organoid",
+  "desc": "사람 세포로 만든 작은 입체 장기 모형. FDA 동물실험 축소 방침 뒤 연구가 늘어, 오래 배양·반복 관찰하는 장비(토모큐브·큐리오시스) 수요가 생긴다."
+ },
+ "c:companion-dx": {
+  "name": "동반진단 (CDx)",
+  "en": "Companion diagnostic",
+  "desc": "약을 쓸 환자를 고르는 검사. 허가받으면 검사 건수만큼 사용료가 생겨 루닛 SCOPE가 노리는 구조(대신: 첫 허가 2027년 말~2028년 상반기 예상)."
+ },
+ "co:twist": {
+  "name": "트위스트 바이오사이언스",
+  "en": "Twist Bioscience",
+  "desc": "DNA 합성·항체 제작·분석. FY26 AI 신약개발 고객 매출 5,910만 달러(+175%), FY27 1억 달러 전망(대신 p.15)."
+ },
+ "co:proteina": {
+  "name": "프로티나",
+  "en": "Proteina",
+  "code": "468530",
+  "desc": "단백질 결합 측정(SPID). 트위스트와 AI 설계 항체 검증 PoC. 대신 Top Pick(Not Rated)."
+ },
+ "co:tomocube": {
+  "name": "토모큐브",
+  "en": "Tomocube",
+  "code": "475960",
+  "desc": "염색 없이 세포·오가노이드를 3D로 찍는 홀로토모그래피 장비. 대신 Not Rated."
+ },
+ "co:qurioxbio": {
+  "name": "큐리옥스바이오시스템즈",
+  "en": "Qurious Biosystems",
+  "code": "445680",
+  "desc": "세포 세척·전처리 자동화(Pluto). 대신 Not Rated."
+ },
+ "co:curiosis": {
+  "name": "큐리오시스",
+  "en": "Curiosis",
+  "code": "494120",
+  "desc": "라이브셀 이미징(Celloger)·콜로니 피커. 레비티·글로벌 M사 ODM. 대신 관심종목(Not Rated)."
+ },
+ "co:geninus": {
+  "name": "지니너스",
+  "en": "Geninus",
+  "code": "389030",
+  "desc": "암 조직 분석 용역과 신규 항암 표적 발굴(IntelliRVL). 대신 관심종목(Not Rated)."
+ },
+ "co:hlb-innovation": {
+  "name": "HLB이노베이션",
+  "en": "HLB Innovation",
+  "code": "024850",
+  "desc": "KIR-CAR(NK세포 신호 모방 다중사슬 CAR-T) 혈액암 SynKIR-310·고형암 SynKIR-110 1상. 미래에셋 관심종목(Not Rated)."
+ },
+ "co:gi-innovation": {
+  "name": "지아이이노베이션",
+  "en": "GI Innovation",
+  "code": "358570",
+  "desc": "CD80/IL-2 이중융합단백질 GI-101A·GI-102(면역항암)와 알레르기 GI-301(유한양행). 미래에셋 관심종목(Not Rated)."
  }
 }
