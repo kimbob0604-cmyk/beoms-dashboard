@@ -58,6 +58,20 @@ class SlotTest(unittest.TestCase):
         p = F.parse_estimate([est(5, 738_000, -140_000), {'bsop_hour_gb': '9'}])
         self.assertEqual(p, {5: (738_000.0, -140_000.0)})
 
+    def test_scan_codes_cut_by_live_mcap(self):
+        t = {'date': DAY, 'v': F.TARGETS_V, 'extra': ['333333'], 'codes': {
+            '111111': ['하나에어로', 'KOSDAQ', 17_730_000, 0, 0],    # 어제 970억 → 오늘 6,940원이면 1,230억: 들어간다
+            '222222': ['내린회사', 'KOSDAQ', 10_000_000, 0, 0],      # 9,000원 → 900억: 빠진다
+            '333333': ['리포트종목', 'KOSDAQ', 1_000_000, 0, 0],     # 시총은 작아도 extra 라 들어간다
+            '444444': ['시세없음', 'KOSDAQ', 50_000_000, 0, 0]}}
+        prices = {'111111': [6_940, 30.0], '222222': [9_000, -5.0], '333333': [5_000, 1.0]}
+        self.assertEqual(F.scan_codes(t, prices), ['111111', '333333'])
+        self.assertEqual(F.scan_codes(TARGETS, {}), list(TARGETS['codes']))   # 옛 형식은 그대로
+
+    def test_min_mcap_matches_flow_tab(self):
+        from collect_naver import FLOW_MIN_MCAP
+        self.assertEqual(F.MIN_MCAP, FLOW_MIN_MCAP)
+
     def test_parse_sub_drops_small(self):
         s = F.parse_sub([{'mksc_shrn_iscd': '039490', 'fund_ntby_tr_pbmn': '12000', 'insu_ntby_tr_pbmn': '30'}])
         self.assertEqual(s, {'039490': {'연기금': 120.0}})
@@ -125,7 +139,7 @@ class StoreTest(unittest.TestCase):
         self.mac, self.cloud = F.Store(base / 'mac', str(self.remote)), F.Store(base / 'cloud', str(self.remote))
         for s in (self.mac, self.cloud):
             s.sync()
-            s.write('targets.json', TARGETS)
+            s.write('targets.json', {**TARGETS, 'v': F.TARGETS_V, 'extra': list(TARGETS['codes'])})   # 새 형식이면 맥이 DB 로 다시 만들지 않는다
         self.sent = []
         self._send, F.tg_send = F.tg_send, lambda texts: self.sent.append(texts) or True
         self._local, F.mark_local = F.mark_local, lambda *a: None

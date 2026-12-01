@@ -9,7 +9,8 @@
 - 국내기관_외국인 매매종목가집계(FHPTJ04400000): 금액 상위 30 순위. 기관 안의 투신·연기금·보험·은행 등 금액이 있어
   상위 종목의 세부 주체 꼬리표에만 쓴다.
 금액은 수량 × 현재가(억원)다 — 가집계 순위 API 도 같은 식으로 금액을 낸다(SK하이닉스 738,000주 × 1,209,000원 = 8,922억 확인).
-대상은 수급 탭과 같다(collect_naver.flow_targets: 시총 1,000억 이상 보통주 + 컨센서스·리포트 종목).
+대상: 실행할 때의 현재가로 잰 시총 1,000억 이상 보통주 + 컨센서스·리포트 종목(collect_naver.flow_targets 의 덧붙이는 몫).
+(2026-12-01: 직전 종가 시총으로 자르면 그날 급등해 1,000억을 넘은 종목 — 하나에어로 970억→1,230억 — 이 빠졌다)
 
 맥·클라우드 나눠 맡기:
 - 맥(live.py 가 장중 매분 띄움): 시점 입력 3분 뒤부터 받는다. 클라우드(cloud-live.yml, 맥이 자도 돎)는 9분 뒤부터.
@@ -56,6 +57,8 @@ MIN_EOK = 3.0                        # 이보다 작은 금액(억)은 순위에
 GAP = 0.11                           # KIS 초당 한도 20회 — 같은 키를 쓰는 다른 프로그램 몫을 남긴다
 PROBE = '005930'
 NO_WORK, NO_KEY = 10, 4
+MIN_MCAP = 1000                      # 억원 — 현재가 시총이 이 이상인 보통주 (collect_naver.FLOW_MIN_MCAP 과 같게)
+TARGETS_V = 2                        # targets.json 형식 (2: 상장 보통주 전부 + extra)
 
 EST_TR, EST_PATH = 'HHPTJ04160200', '/uapi/domestic-stock/v1/quotations/investor-trend-estimate'
 RANK_TR, RANK_PATH = 'FHPTJ04400000', '/uapi/domestic-stock/v1/quotations/foreign-institution-total'
@@ -212,21 +215,32 @@ def streaks(conn, codes, upto: str) -> Dict[str, list]:
 
 
 def mac_targets(day: str) -> dict:
-    """맥 DB → {'date', 'codes': {종목: [이름, 시장, 주식 수, 외국인 연속, 기관 연속]}}"""
+    """맥 DB → {'date', 'v', 'codes': {종목: [이름, 시장, 주식 수, 외국인 연속, 기관 연속]}, 'extra': [시총과 상관없이 받는 종목]}
+    codes 는 상장 보통주 전부다 — 시총 1,000억 컷은 실행할 때 현재가로 자른다(scan_codes). 클라우드는 DB 가 없어 이 파일을 쓴다"""
     import sqlite3
     import config  # noqa: F401
-    from collect_naver import flow_targets
+    from collect_naver import FLOW_MIN_MCAP, flow_targets, is_common
     conn = sqlite3.connect(DB, timeout=30)
     conn.row_factory = sqlite3.Row
     try:
-        codes = flow_targets(conn)
         d = conn.execute('SELECT MAX(date) FROM price_daily').fetchone()[0]
-        meta = {r['code']: r for r in conn.execute('SELECT code, name, market, shares FROM price_daily WHERE date = ?', (d,))}
-        st = streaks(conn, codes, day)
+        meta = {r['code']: r for r in conn.execute('SELECT code, name, market, shares, mcap FROM price_daily WHERE date = ?', (d,))
+                if r['shares'] and is_common(r['code'])}
+        extra = sorted(c for c in flow_targets(conn) if c in meta and (meta[c]['mcap'] or 0) < FLOW_MIN_MCAP)
+        st = streaks(conn, list(meta), day)
     finally:
         conn.close()
-    return {'date': day, 'codes': {c: [meta[c]['name'], meta[c]['market'], meta[c]['shares'] or 0, *st.get(c, [0, 0])]
-                                   for c in codes if c in meta}}
+    return {'date': day, 'v': TARGETS_V, 'extra': extra,
+            'codes': {c: [m['name'], m['market'], m['shares'], *st.get(c, [0, 0])] for c, m in meta.items()}}
+
+
+def scan_codes(targets: dict, prices: Dict[str, list]) -> List[str]:
+    """받을 종목: 현재가 시총 1,000억 이상 + extra. 옛 형식(v 없음)은 codes 가 이미 걸러진 목록이라 그대로"""
+    codes = targets.get('codes') or {}
+    if targets.get('v') != TARGETS_V:
+        return list(codes)
+    extra = set(targets.get('extra') or [])
+    return [c for c, m in codes.items() if c in extra or (prices.get(c) and prices[c][0] * m[2] / 1e8 >= MIN_MCAP)]
 
 
 def mac_quotes() -> Dict[str, list]:
@@ -555,7 +569,7 @@ def run(cloud: bool, store_dir: Optional[str], quotes: Optional[str], out: Optio
     name = f'{day}.json'
     have = store.read(name)
     targets = store.read('targets.json')
-    if not cloud and targets.get('date') != day:
+    if not cloud and (targets.get('date') != day or targets.get('v') != TARGETS_V):
         targets = mac_targets(day)
         store.write('targets.json', targets)
     if not targets.get('codes'):
@@ -579,7 +593,7 @@ def run(cloud: bool, store_dir: Optional[str], quotes: Optional[str], out: Optio
         log.info('%s 입력분이 아직 없음 (지금 %s까지)', SLOTS[gb], SLOTS.get(max(probe)) if probe else '없음')
         return NO_WORK
     t0 = time.time()
-    series = scan(api, list(targets['codes']))
+    series = scan(api, scan_codes(targets, prices))
     sub = scan_sub(api)
     log.info('%s 입력분: %d종목 %.0f초', SLOTS[gb], len(series), time.time() - t0)
     mine = {'date': day, 'at': now.strftime('%H:%M'), 'series': series, 'sub': {str(gb): sub},
