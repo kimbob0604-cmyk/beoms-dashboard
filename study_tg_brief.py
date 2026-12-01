@@ -16,7 +16,7 @@ import html
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -74,15 +74,20 @@ def build(day):
     rows = load(p)
     reports = {k: v for k, v in load(ROOT / 'study' / 'reports.json').items() if not k.startswith('_')}
     doc_sec, order = sectors()
-    groups, skipped, waiting = {}, [], []
+    names = {s['id']: s['name'] for s in load(ROOT / 'study' / 'tree.json')['sectors']}
+    groups, skipped, waiting = {}, [], 0
     for row in rows:
+        if row.get('dup'):                # 이미 받은 리포트 — 요약에 다시 넣지 않는다
+            continue
         house, an, title = who(row, reports)
         label = f'{house} {an}'.strip()
         if row.get('skip'):
             skipped.append(f'{label} 「{title}」 — {row["skip"]}')
             continue
-        if not row.get('done'):
-            waiting.append(f'{label} 「{title}」')
+        if not row.get('done'):           # 아직 Study 에 못 넣은 줄 — 수집 때 짐작한 섹터로 묶고 제목만
+            sid = row.get('sector') or 'etc'
+            groups.setdefault((sid, names.get(sid, '기타')), []).append((row, label, title, []))
+            waiting += 1
             continue
         txt = str(row['done'])            # 'semi-2027·companies-semi' 또는 '1~2장 → power-2027, 3~4장 → energy-2027' 같은 문장
         docs = sorted((d for d in doc_sec if re.search(rf'(?<![\w-]){re.escape(d)}(?![\w-])', txt)), key=lambda d: txt.find(d))
@@ -106,9 +111,11 @@ def build(day):
                 line += f'\n  <i>{html.escape(row["call"])}</i>'
             if also:
                 line += f'\n  <i>(함께 넣은 섹터: {html.escape(", ".join(also))})</i>'
+            if not row.get('done') and not row.get('brief'):
+                line += ' <i>(정리 전)</i>'
             L.append(line)
     if waiting:
-        L += ['', f'<i>아직 정리 전 {len(waiting)}건: ' + html.escape(' · '.join(waiting)) + '</i>']
+        L += ['', f'<i>Study 에 아직 못 넣은 {waiting}건은 수집 때 짐작한 섹터로 묶었다. 정리되면 Study 에 반영된다.</i>']
     if skipped:
         L += ['', f'<i>건너뜀 {len(skipped)}건: ' + html.escape(' · '.join(skipped)) + '</i>']
     return L
@@ -127,20 +134,23 @@ def chunks(lines, limit=3900):
     return out
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    day = args[0] if args else date.today().isoformat()
-    dry = '--dry' in sys.argv
+def send_day(day, dry=False, force=False):
     p = INBOX / f'{day}.json'
     if not p.exists():
         print(f'study_tg_brief: {p.name} 없음 — 보낼 것 없음')
         return 0
-    msgs = chunks(build(day))
+    if not [r for r in load(p) if not r.get('dup')]:
+        print(f'study_tg_brief: {day} 새 리포트 없음(전부 이미 받은 것) — 보내지 않음')
+        return 0
+    L = build(day)
+    if day < date.today().isoformat():
+        L[0] += ' <i>(늦게 보냄)</i>'
+    msgs = chunks(L)
     if dry:
         print('\n\n----- 다음 메시지 -----\n\n'.join(msgs))
         return 0
     sent_mark = INBOX / f'.sent-{day}'
-    if sent_mark.exists() and '--force' not in sys.argv:
+    if sent_mark.exists() and not force:
         print(f'study_tg_brief: {day} 는 이미 보냄 (--force 로 다시)')
         return 0
     token, chat = key('STUDY_TG_TOKEN'), key('STUDY_TG_CHAT')
@@ -156,6 +166,20 @@ def main():
     sent_mark.write_text(date.today().isoformat(), encoding='utf-8')
     print(f'study_tg_brief: {day} {len(msgs)}개 메시지 보냄')
     return 0
+
+
+def main():
+    """--catchup [N]: 최근 N일(기본 3) 받은 편지함 중 아직 안 보낸 날짜를 모두 보낸다 — 맥 예약(22:00)이 매일 부른다.
+    18시 정리 세션이 늦어지거나 멈춰도(사용량 한도 등) 그날 요약은 그날 밤에 나간다. 정리 전 줄은 제목만."""
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    dry, force = '--dry' in sys.argv, '--force' in sys.argv
+    if '--catchup' in sys.argv:
+        n = int(args[0]) if args else 3
+        days = sorted(p.stem for p in INBOX.glob('2*.json')
+                      if p.stem >= (date.today() - timedelta(days=n)).isoformat() and not (INBOX / f'.sent-{p.stem}').exists())
+        print(f'study_tg_brief: 안 보낸 날짜 {days or "없음"}')
+        return max([send_day(d, dry) for d in days] or [0])
+    return send_day(args[0] if args else date.today().isoformat(), dry, force)
 
 
 if __name__ == '__main__':
