@@ -290,14 +290,14 @@
  },
  "co:nano-new": {
   "name": "나노신소재",
-  "en": "Nano New Material",
-  "desc": "CNT 도전재. 유안타 소재 최선호.",
+  "en": "Nano New Material (Nanosinso)",
+  "desc": "CNT 도전재·분산액(실리콘 음극·카본블랙 대체)과 태양전지용 TCO 타겟·실버 페이스트. 유안타 소재 최선호(11/05), 상상인 북미 ESS·BBU 원통형 고출력 수혜 후보(11/26), iM Buy 11.5만원(12/01, SpaceX HJT향 TCO).",
   "code": "121600"
  },
  "co:daejoo": {
   "name": "대주전자재료",
   "en": "Daejoo Electronic Materials",
-  "desc": "실리콘 음극재.",
+  "desc": "실리콘 음극재(Tesla향·삼성SDI 원형·46시리즈), MLCC 전도성 페이스트, 태양전지 실버 페이스트(실버 분말 내재화).",
   "code": "078600"
  },
  "co:hanjung": {
@@ -433,16 +433,40 @@
   "en": "Server BBU cell market",
   "desc": "AI 서버 랙 안의 백업 배터리(BBU)에 들어가는 셀 시장. 서버 출하 × 서버당 배터리(kWh) × 채택률 × 셀 단가로 센다."
  },
- "co:nanosinso": {
-  "name": "나노신소재",
-  "en": "Nano Sinsozae",
-  "desc": "CNT 도전재·분산액 업체(121600). 북미 ESS용 LFP·BBU 원통형 전지 고출력 요구의 수혜 후보.",
-  "code": "121600"
- },
  "co:sangsin-edp": {
   "name": "상신이디피",
   "en": "Sangsin EDP",
   "desc": "2차전지 캔(원통형·각형) 업체(091580). 말레이시아 원통형 캔, 북미 ESS 각형 캔 라인.",
   "code": "091580"
+ },
+ "c:space-dc": {
+  "name": "우주 데이터센터",
+  "en": "Space (orbital) data center",
+  "desc": "궤도의 태양광으로 전기를 만들어 위성 안에서 AI 연산을 하고 결과만 지상으로 보내는 데이터센터. 지상의 계통 접속·부지·냉각수 제약을 피하는 대신 발사비·위성 제조·통신 용량이 제약이다. SpaceX 스타마인드(AI1 위성 평균 175kW), Google 썬캐처(iM 12/01)."
+ },
+ "c:launch-cost": {
+  "name": "발사비 (달러/kg)",
+  "en": "Launch cost per kg",
+  "desc": "물건 1kg을 궤도에 올리는 비용. 우주 데이터센터 초기 투자비의 가장 큰 항목(iM 기준 시나리오 41%). 스타십 완전 재사용·발사 빈도로 2026년 약 1,000달러 → 2027년 약 358달러 → 2028년 약 100달러/kg(ARK 전망). 약 500달러 아래면 우주가 지상보다 싸질 수 있다(Starcloud)."
+ },
+ "c:hjt": {
+  "name": "HJT 태양전지 (이종접합)",
+  "en": "Heterojunction solar cell",
+  "desc": "결정질 실리콘 위아래에 얇은 비정질 실리콘 층과 투명 전극(TCO)을 입힌 셀. 효율이 높고 얇고 가벼워 위성용에 맞다(SpaceX 기가셋, Singulus 장비). 은(Ag) 전극 + TCO가 모두 필요하다."
+ },
+ "c:topcon": {
+  "name": "TOPCon 태양전지",
+  "en": "Tunnel Oxide Passivated Contact solar cell",
+  "desc": "얇은 산화막과 도핑 폴리실리콘으로 뒷면 손실을 줄인 셀. 지상 발전용 주류 기술(Tesla 크리스탈썬 예상). 은 전극은 쓰지만 TCO는 쓰지 않는다."
+ },
+ "c:tco-target": {
+  "name": "TCO 타겟",
+  "en": "Transparent conductive oxide sputtering target",
+  "desc": "빛은 통과시키고 전류는 흐르게 하는 투명 전극막(ITO 등)을 증착할 때 쓰는 원료 판. HJT 셀에만 쓰인다. iM은 SpaceX 2035년 연 약 1,250t·약 1.0조원(기준 시나리오)으로 보고 국내 후보로 나노신소재를 든다."
+ },
+ "c:silver-paste": {
+  "name": "실버 페이스트 (전극 페이스트)",
+  "en": "Silver paste",
+  "desc": "태양전지에서 만든 전류를 모아 밖으로 보내는 은 전극을 인쇄하는 페이스트. HJT·TOPCon 모두 쓴다(조성·공정은 다름). iM은 SpaceX 2035년 연 약 767t·약 1.8조원으로 보고 국내 후보로 대주전자재료·나노신소재를 든다."
  }
 }

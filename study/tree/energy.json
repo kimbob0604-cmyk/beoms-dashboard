@@ -38,6 +38,11 @@
    "desc": "에너지밀도, 46시리즈·BBU, 전고체, 나트륨"
   },
   {
+   "id": "space-solar",
+   "name": "우주 데이터센터·태양전지 (iM)",
+   "desc": "iM만의 시각: 지상 전력 제약 → 우주 데이터센터(SpaceX 스타마인드), 지상 vs 우주 투자비·발사비, FCC 승인, 태양전지(HJT·TOPCon)와 전극 페이스트·TCO 소재"
+  },
+  {
    "id": "valuation-picks",
    "name": "기업·밸류에이션",
    "desc": "투자의견·목표주가, 시총과 POR(AMPC 포함·제외), 멀티플 논쟁"
