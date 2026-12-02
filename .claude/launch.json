@@ -55,6 +55,34 @@
         "8800"
       ],
       "port": 8800
+    },
+    {
+      "name": "enki",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8811",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/beomjun/취업/enki_tracker/docs"
+      ],
+      "port": 8811
+    },
+    {
+      "name": "charchat",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8812",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/beomjun/취업/charchat_tracker/docs"
+      ],
+      "port": 8812
     }
   ]
 }
