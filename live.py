@@ -3,6 +3,7 @@
 
 launchd(com.kimbob.beomdashboard.live)가 1분마다 부른다 (2026-11-19 사용자 요청으로 10분 → 1분).
 - 09:00~15:50 (평일, 매분): 지수·전 종목 시세 → 신고가 탭(장중 잠정)·홈 → 배포
+  그중 10~15시 매시 첫 10분: Beom's Consumer 소비재 시세 글 → @beomjun_consumer_bot (consumer_bot.py hourly, 그 시각 한 번 — 2026-12-02)
 - 07:00~19:30 (평일, 매분): DART 새 공시·KIND 공시 시각·새 증권사 리포트. 새로 들어온 행이 있을 때만 공시·리포트를 다시 빌드한다
 - 평일 장 마감 뒤: 장중에 맥이 자서 그날 시세가 하나도 없으면 한 번 받는다 → 그날 신고가(잠정)·홈 (저녁 수급이 오면 정규장 종가로 바뀜)
 - 느린 수집(live.py --slow, 매분 부르되 따로 돌고 아래 간격마다): 1분 갱신을 막지 않게 별도 프로세스·잠금으로 돈다.
@@ -50,6 +51,7 @@ START, END = dtime(9, 0), dtime(15, 50)
 DART_START, DART_END = dtime(7, 0), dtime(19, 30)
 FLOW_START = dtime(6, 0)
 FLOWI_START, FLOWI_END = dtime(10, 0), dtime(15, 40)   # 장중 잠정 수급 (flow_intraday.py)
+HOURLY_START, HOURLY_END = 10, 15                      # Beom's Consumer 매시 소비재 시세 글 (consumer_bot.py hourly)
 AFTER_STAMP = LOG_DIR / 'live_after_close.stamp'   # 장 마감 뒤 시세를 한 번 받은 날
 # 클라우드(cloud-data 워크플로)에 '맥 깨어 있음' 신호(5분)와 DB 사본(6시간)을 보낸다 — cloud_sync.py
 BEAT_EVERY, SNAP_EVERY = 300, 6 * 3600
@@ -263,6 +265,9 @@ def main() -> int:
             new_quotes = got(run(['collect_naver.py', 'quotes'], log))
             ok |= new_quotes
             high_only |= new_quotes       # 신고가 탭은 이 시세로 다시 계산한다 (build_naver --high — 장중에는 잠정 판정)
+            if CONSUMER.exists() and HOURLY_START <= t.hour <= HOURLY_END and t.minute < 10:
+                # 소비재 매시 시세 글(10~15시): 방금 받은 시세로 그 시각 첫 실행에서 한 번 (이미 보냈으면 consumer_bot 이 바로 끝낸다)
+                run(['consumer_bot.py', 'hourly'], log, cwd=CONSUMER, timeout=120)
         if not market and t.weekday() < 5 and t.time() > END:
             # 장중에 맥이 자서 오늘 시세가 하나도 없으면 한 번 받는다 → 오늘 신고가(잠정)·홈. 휴장일에 매분 다시 받지 않게 하루 한 번
             today = t.strftime('%Y-%m-%d')
