@@ -6,10 +6,14 @@ KRX Open API 일별매매정보 (시장별 1회 호출로 전 종목 시가·고
 basDd 로 과거 날짜 조회 가능. 당일 데이터는 다음 날 아침에 열린다.
 """
 
+import time
 from typing import Dict, List, Optional
+
+import requests
 
 BASE = 'https://data-dbg.krx.co.kr/svc/apis'
 ENDPOINTS = {'KOSPI': 'sto/stk_bydd_trd', 'KOSDAQ': 'sto/ksq_bydd_trd'}
+RETRY_WAITS = (5, 20)   # 연결 실패·시간 초과면 이만큼(초) 쉬고 다시 (처음 포함 3번). 전에는 한 번 끊기면 가격 단계 전체가 죽었다
 
 
 def _num(v) -> Optional[float]:
@@ -51,7 +55,14 @@ def parse_daily(payload: Dict, market: str) -> List[Dict]:
 
 def fetch_daily(session, key: str, bas_dd: str, market: str, timeout: float = 30) -> List[Dict]:
     """bas_dd: YYYYMMDD. 휴장일/미공개면 빈 리스트."""
-    r = session.get(f'{BASE}/{ENDPOINTS[market]}', params={'basDd': bas_dd},
-                    headers={'AUTH_KEY': key}, timeout=timeout)
+    for wait in (*RETRY_WAITS, None):
+        try:
+            r = session.get(f'{BASE}/{ENDPOINTS[market]}', params={'basDd': bas_dd},
+                            headers={'AUTH_KEY': key}, timeout=timeout)
+            break
+        except (requests.ConnectionError, requests.Timeout):   # SSLError 는 ConnectionError 의 하위
+            if wait is None:
+                raise
+            time.sleep(wait)
     r.raise_for_status()
     return parse_daily(r.json(), market)
