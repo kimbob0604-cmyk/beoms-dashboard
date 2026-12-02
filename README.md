@@ -640,3 +640,21 @@ python3 build_docpool.py stats -v       # 월별 건수 · 증권사/종목을 �
   올라온 달 기준 8월(17일~) 446 · 9월 1,820 · 10월 4,985 · 11월(~17일) 3,559건. 제목 99.7%, 증권사 97.0%, 국내 종목 42.7%(4,617건 — 나머지는 산업·전략·시황·해외 종목·IR),
   목표주가 줄이 있는 글 4,185건 가운데 종목을 가려낸 것 88.9%. 종목 글 가운데 2,663건은 네이버 수집분에도 있고 1,954건은 네이버에 없다.
   사명이 바뀐 종목(엔씨소프트 → NC 등)은 `build_docpool.ALIASES` 에 손으로 더한다.
+
+## 해외 실적·컨콜 자동 요약 봇 (2026-12-01) — 계획 `docs/us-earnings-bot-plan.md`
+
+텔레그램 **@beomjun_US_Coporate_bot** 으로 미국 실적을 사용자가 받던 '해외 실적·컨콜 요약' 양식(📬 요약 → 📊 회사별)으로 보낸다. 본체 `us_earn.py`.
+
+- 출처: 나스닥 실적 캘린더(종목·시총·장전/장후) · SA 종목 RSS(공개 피드 제목만 — 실제치 vs 컨센 한 줄, 컨센 = 실제 ∓ 차이) ·
+  SEC 8-K item 2.02 / 6-K EX-99 보도자료(이번 분기 + 직전 분기 앞부분 — 증가율 가속·둔화 비교) · yfinance(시간외·장전 5분봉, 공식 종가, 다음 분기·연간 애널 추정) ·
+  Motley Fool 녹취록(3~4일 늦음 → 따로 '🎙 컨콜 보강'). 나스닥 캘린더 EPS 예상은 GAAP 기준일 때가 있어 판정에 쓰지 않는다.
+- 고르기: 관심 종목(`semi_assets.json` 해외 종목 + `us_earn_watch.json`) / 시총 $50B 이상 / 시총 $10B 이상이면서 반응 ±7% 이상. 한 번에 10곳까지.
+- 글: 맥 `claude -p`(CLAUDE_CODE_OAUTH_TOKEN — 이 폴더 .env, 없으면 ~/Beom's China/.env). 자료에 없는 숫자는 로그에 '못 찾은 숫자'로 남긴다.
+- 예약: `launchd/com.kimbob.beomdashboard.usearn.plist` → `us_earn_run.sh` → `us_earn.py auto` (07:40 화~토 전날 미국 발표분, 22:20 월~금 그날 장전 대형주). 로그 `logs/us_earn.log`, 미리보기 `logs/us_earn_preview/`, 보낸 기록 `db/us_earn.db`.
+
+```bash
+python3 us_earn.py setup --test                     # 처음 한 번: .env 에 US_TG_TOKEN 을 넣고 봇에게 /start 보낸 뒤
+python3 us_earn.py am --date 2026-11-30 --dry        # 보내지 않고 미리보기
+python3 us_earn.py calls --dry                       # 녹취록 보강만
+US_EARN_REUSE=1 python3 us_earn.py am --date 2026-11-30 --dry   # 양식만 고칠 때 저장해 둔 claude 글 재사용
+```
