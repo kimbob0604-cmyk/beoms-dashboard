@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전력계통 예시 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+  .pw { --t1:#c2410c; --t2:#b45309; --t3:#0f766e; --t4:#7c3aed; --t5:#2563eb; --t6:#0e7490; }
+  :root[data-theme="dark"] .pw { --t1:#fb923c; --t2:#fbbf24; --t3:#2dd4bf; --t4:#a78bfa; --t5:#60a5fa; --t6:#22d3ee; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pw { --t1:#fb923c; --t2:#fbbf24; --t3:#2dd4bf; --t4:#a78bfa; --t5:#60a5fa; --t6:#22d3ee; } }
+  .pw-mock { display:inline-block; font-size:11px; font-weight:700; color:var(--up); border:1px solid var(--up); border-radius:6px; padding:1px 6px; margin-left:8px; vertical-align:middle; }
+  .pw-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+  .pw-kpi { padding:14px 18px; }
+  .pw-kpi .l { font-size:12px; color:var(--sub); }
+  .pw-kpi .v { font-size:22px; font-weight:800; margin:4px 0 2px; letter-spacing:-.3px; }
+  .pw-kpi .v small { font-size:13px; font-weight:600; color:var(--sub); }
+  .pw-kpi .s { font-size:11px; color:var(--muted); }
+  .pw-main { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+  @media (max-width: 1240px) { .pw-main { grid-template-columns:1fr; } .pw-side { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .pw-side .card { margin:0; } }
+  .pw-flow { padding:18px 20px 12px; }
+  .pw-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 0 12px; }
+  .pw-h h3 { margin:0; font-size:16px; }
+  .pw-h span { font-size:11px; color:var(--muted); }
+  .pw-colhead { display:grid; grid-template-columns:150px minmax(230px,1fr) 220px 100px; gap:14px; font-size:11px; color:var(--muted); padding:0 0 6px 34px; border-bottom:1px solid var(--line); }
+  .pw-tier { display:grid; grid-template-columns:150px minmax(230px,1fr) 220px 100px; gap:14px; align-items:start; padding:12px 0 12px 34px; position:relative; }
+  .pw-tier::before { content:""; position:absolute; left:9px; top:14px; width:14px; height:14px; border-radius:50%; background:var(--c); }
+  .pw-tier .nm { font-size:15px; font-weight:800; color:var(--c); }
+  .pw-tier .eq { font-size:11.5px; color:var(--sub); margin-top:3px; line-height:1.45; }
+  .pw-tier .dc { display:inline-block; margin-top:6px; font-size:10.5px; padding:1px 6px; border-radius:5px; background:var(--chip); color:var(--sub); }
+  .pw-tier .dc.only { background:color-mix(in srgb, var(--c) 14%, var(--card)); color:var(--c); font-weight:700; }
+  .pw-tam .big { font-size:18px; font-weight:800; }
+  .pw-tam .big em { font-style:normal; font-size:12px; color:var(--sub); font-weight:600; margin-left:4px; }
+  .pw-tam .cagr { font-size:12px; font-weight:700; color:var(--up); margin-left:6px; }
+  .pw-bar { position:relative; height:10px; margin:6px 0 4px; background:var(--chip); border-radius:5px; overflow:hidden; }
+  .pw-bar i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; }
+  .pw-bar i.b30 { background:color-mix(in srgb, var(--c) 30%, var(--card)); }
+  .pw-bar i.b25 { background:var(--c); }
+  .pw-tam .rng { font-size:10.5px; color:var(--muted); }
+  .pw-tam .lines { font-size:11.5px; color:var(--sub); margin-top:4px; line-height:1.5; }
+  .pw-gauge { display:flex; gap:6px; align-items:center; font-size:11px; color:var(--sub); margin-top:5px; }
+  .pw-gauge .g { flex:1; height:10px; border-radius:5px; background:var(--chip); position:relative; overflow:hidden; }
+  .pw-gauge .g i { position:absolute; left:0; top:0; bottom:0; }
+  .pw-names { font-size:12px; line-height:1.9; }
+  .pw-names .k { font-size:10.5px; color:var(--muted); margin-right:4px; }
+  .pw-names b { font-weight:600; padding:1px 6px; border-radius:6px; background:var(--chip); margin-right:3px; white-space:nowrap; cursor:pointer; }
+  .pw-names b:hover { background:var(--chip-on); outline:1px solid var(--c); }
+  .pw-names .os { color:var(--sub); font-weight:500; }
+  .pw-lead { font-size:11.5px; font-weight:700; color:var(--c); }
+  .pw-lead small { display:block; font-weight:500; color:var(--muted); font-size:10.5px; margin-top:2px; }
+  .pw-volt { display:flex; align-items:center; gap:8px; padding-left:34px; position:relative; height:24px; }
+  .pw-volt::before { content:""; position:absolute; left:15px; top:-10px; bottom:-10px; width:2px; background:linear-gradient(var(--a), var(--b)); }
+  .pw-volt span { font-size:11px; font-weight:700; color:var(--text); background:var(--chip); border-radius:999px; padding:2px 10px; }
+  .pw-volt em { font-style:normal; font-size:11px; color:var(--muted); }
+  .pw-chip { margin-top:6px; padding:10px 14px 10px 34px; position:relative; border:1px dashed var(--line); border-radius:12px; font-size:13px; font-weight:700; }
+  .pw-chip::before { content:""; position:absolute; left:9px; top:13px; width:14px; height:14px; border-radius:3px; background:var(--text); }
+  .pw-chip span { font-weight:500; color:var(--sub); font-size:12px; margin-left:6px; }
+  .pw-side .card { padding:16px 18px; margin-bottom:16px; }
+  .pw-side h4 { margin:0 0 4px; font-size:14px; }
+  .pw-side .sub { font-size:11px; color:var(--muted); margin-bottom:10px; }
+  .pw-stack { display:flex; height:28px; border-radius:8px; overflow:hidden; }
+  .pw-stack div { display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; }
+  .pw-leg { margin:10px 0 0; padding:0; list-style:none; font-size:12px; }
+  .pw-leg li { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid var(--line); }
+  .pw-leg li:last-child { border-bottom:0; }
+  .pw-leg i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
+  .pw-leg .hl { font-weight:800; color:var(--t3); }
+  .pw-tl { position:relative; }
+  .pw-tl .row { display:grid; grid-template-columns:62px 1fr; gap:6px; align-items:center; height:22px; font-size:11px; }
+  .pw-tl .trk { position:relative; height:12px; }
+  .pw-tl .trk i { position:absolute; top:0; bottom:0; border-radius:3px; }
+  .pw-tl .trk i.o { border:1.5px dashed var(--c); background:transparent; }
+  .pw-tl .trk i.r { background:var(--c); }
+  .pw-tl .ax { display:grid; grid-template-columns:62px 1fr; gap:6px; font-size:10px; color:var(--muted); margin-top:4px; }
+  .pw-tl .ax div:last-child { display:flex; justify-content:space-between; }
+  .pw-tl .key { font-size:10.5px; color:var(--muted); margin-top:8px; }
+  .pw-tl .key i { display:inline-block; width:14px; height:8px; border-radius:2px; vertical-align:middle; margin:0 3px 0 8px; }
+  .pw-src { font-size:11px; color:var(--muted); line-height:1.7; padding:14px 20px; }
+  .pw-src a { color:var(--sub); }
+  @media (max-width: 860px) {
+    .pw-colhead { display:none; }
+    .pw-tier { grid-template-columns:1fr 1fr; gap:8px 14px; }
+    .pw-side { grid-template-columns:1fr; }
+  }
+  @media (max-width: 560px) { .pw-tier { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs"><a class="tab on" href="semi.html">반도체</a></nav>
+  <div class="top-right"><button id="theme" class="icon-btn" aria-label="다크 모드 전환" onclick="(()=>{const r=document.documentElement;const d=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=d;try{localStorage.setItem('theme',d)}catch(e){}})()">◐</button></div>
+</header>
+
+<main class="pw">
+  <div class="page-head"><h1>AI 데이터센터 전력계통 <span class="pw-mock">예시 그림 · 숫자 원문 대조 전</span></h1>
+    <p>발전소에서 GPU까지 전기가 지나가는 여섯 칸. 칸마다 세계 시장 규모(TAM), 돈이 들어오는 시점, 국내·해외 대표 종목을 같이 봅니다.</p></div>
+
+  <section class="pw-kpis">
+    <div class="card pw-kpi"><div class="l">세계 데이터센터 전력 사용량</div><div class="v">485 → 950<small> TWh</small></div><div class="s">2025 → 2030 · 거의 두 배 · IEA</div></div>
+    <div class="card pw-kpi"><div class="l">데이터센터 전력·냉각 인프라 시장</div><div class="v">1,200<small>억 달러 (2030)</small></div><div class="s">2025~30 연 22% · Dell'Oro</div></div>
+    <div class="card pw-kpi"><div class="l">가스터빈 수주 vs 생산 능력 (2025)</div><div class="v">110 <small>vs</small> 60~70<small> GW</small></div><div class="s">주문이 생산의 1.6~1.8배 · Wood Mackenzie</div></div>
+    <div class="card pw-kpi"><div class="l">국내 전력기기 3사 수주잔고</div><div class="v">약 38<small>조 원 (3Q26)</small></div><div class="s">효성 18.9조 · HD현대일렉 12.2조 · LS 7.0조 · 보도</div></div>
+  </section>
+
+  <div class="pw-main">
+    <section class="card pw-flow">
+      <div class="pw-h"><h3>전기가 흐르는 순서</h3><span>막대 = 세계 TAM, 같은 축(최대 1,400억 달러) · 진한 부분 2025, 옅은 부분 2030</span></div>
+      <div class="pw-colhead"><div>칸 · 주요 장비</div><div>세계 TAM (2025 → 2030)</div><div>대표 종목</div><div>돈 들어오는 때</div></div>
+
+      <div class="pw-tier" style="--c:var(--t1)">
+        <div><div class="nm">① 전원</div><div class="eq">가스·스팀터빈, 원전·SMR, 연료전지, 발전 엔진</div><span class="dc">전체 시장</span></div>
+        <div class="pw-tam">
+          <div class="big">100~110<em>GW 수주 (2025)</em></div>
+          <div class="pw-gauge">생산 능력 <div class="g"><i style="width:59%;background:var(--c)"></i><i style="left:59%;width:41%;background:color-mix(in srgb,var(--c) 30%,var(--card))"></i></div> 60~70GW</div>
+          <div class="lines">미국 대형 터빈 51GW · 수주잔고 GE 버노바 83 · 지멘스 69 · 미쓰비시 35GW<br>PJM 용량 가격 333.44달러/MW-일 (상한, 2년째)</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>두산에너빌리티</b><b>비에이치아이</b><b>한전기술</b><br><span class="k">해외</span><b class="os">GE 버노바</b><b class="os">지멘스 에너지</b><b class="os">미쓰비시중공업</b><b class="os">블룸에너지</b></div>
+        <div class="pw-lead">수주 즉시 · 매출 3~4년<small>두산 26-03 수주 7기 → 29-05부터 인도</small></div>
+      </div>
+      <div class="pw-volt" style="--a:var(--t1);--b:var(--t2)"><span>345 · 765 kV 교류 / HVDC</span><em>발전소 → 전력망</em></div>
+
+      <div class="pw-tier" style="--c:var(--t2)">
+        <div><div class="nm">② 송전·변전</div><div class="eq">초고압 변압기, GIS·차단기, HVDC, 초고압·해저 케이블</div><span class="dc">전체 시장</span></div>
+        <div class="pw-tam">
+          <div class="big">304 → 416<em>억 달러 · 전력 변압기</em><span class="cagr">연 6.5%</span></div>
+          <div class="pw-bar"><i class="b30" style="width:29.7%"></i><i class="b25" style="width:21.7%"></i></div>
+          <div class="rng">범위 248~304억 (출처별)</div>
+          <div class="lines">HVDC 156 → 221억 (연 7.2%) · 고압 케이블 378~464억 (2025)</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>HD현대일렉트릭</b><b>효성중공업</b><b>일진전기</b><b>LS(LS전선)</b><b>대한전선</b><br><span class="k">해외</span><b class="os">히타치</b><b class="os">프리즈미안</b><b class="os">퀀타 서비스</b></div>
+        <div class="pw-lead">수주잔고 먼저 · 매출 2~4년<small>초고압 변압기 납기가 길다</small></div>
+      </div>
+      <div class="pw-volt" style="--a:var(--t2);--b:var(--t3)"><span>154 → 22.9 kV</span><em>데이터센터 수전 변전소 (미국 138 → 34.5kV)</em></div>
+
+      <div class="pw-tier" style="--c:var(--t3)">
+        <div><div class="nm">③ 구내 배전</div><div class="eq">중압 수배전반, 배전 변압기, 스위치기어, 버스웨이</div><span class="dc">전체 시장</span></div>
+        <div class="pw-tam">
+          <div class="big">1,037 → 1,367<em>억 달러 · 스위치기어</em><span class="cagr">연 5.7%</span></div>
+          <div class="pw-bar"><i class="b30" style="width:97.6%"></i><i class="b25" style="width:74.1%"></i></div>
+          <div class="rng">범위 1,000~1,230억 · 공장·빌딩 포함, 데이터센터 몫은 일부</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>LS ELECTRIC</b><b>산일전기</b><b>제룡전기</b><b>서전기전</b><b>광명전기</b><br><span class="k">해외</span><b class="os">이튼</b><b class="os">슈나이더</b><b class="os">ABB</b><b class="os">르그랑</b></div>
+        <div class="pw-lead">착공 후 6~18개월<small>데이터센터 착공을 따라간다</small></div>
+      </div>
+      <div class="pw-volt" style="--a:var(--t3);--b:var(--t4)"><span>480 V 교류</span><em>건물 안 배전</em></div>
+
+      <div class="pw-tier" style="--c:var(--t4)">
+        <div><div class="nm">④ 백업·품질</div><div class="eq">UPS, ESS, 비상 발전기, BBU·슈퍼커패시터</div><span class="dc only">데이터센터 전용</span></div>
+        <div class="pw-tam">
+          <div class="big">88 → 125<em>억 달러 · 데이터센터 UPS</em><span class="cagr">연 7.3%</span></div>
+          <div class="pw-bar"><i class="b30" style="width:8.9%"></i><i class="b25" style="width:6.3%"></i></div>
+          <div class="rng">범위 41~88억 (출처별)</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>지엔씨에너지</b><b>비나텍</b><b>삼성SDI</b><b>LG에너지솔루션</b><br><span class="k">해외</span><b class="os">버티브</b><b class="os">플루언스</b></div>
+        <div class="pw-lead">준공 직전 분기<small>AI 부하의 순간 피크 대응</small></div>
+      </div>
+      <div class="pw-volt" style="--a:var(--t4);--b:var(--t5)"><span>54 V 직류 → 800 V 직류 (2027~)</span><em>랙으로</em></div>
+
+      <div class="pw-tier" style="--c:var(--t5)">
+        <div><div class="nm">⑤ 랙 전원</div><div class="eq">전원 선반(PSU), 800V 변환·고체 변압기, BBU</div><span class="dc only">데이터센터 전용</span></div>
+        <div class="pw-tam">
+          <div class="big">70 → 140<em>억 달러 · 데이터센터 PSU</em><span class="cagr">두 배</span></div>
+          <div class="pw-bar"><i class="b30" style="width:10%"></i><i class="b25" style="width:5%"></i></div>
+          <div class="rng">델타·라이트온·화웨이·AE 합계 60%+</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>삼성전기</b> <span class="k">(MLCC, 보조)</span><br><span class="k">해외</span><b class="os">델타</b><b class="os">라이트온</b><b class="os">나비타스</b><b class="os">인피니언</b></div>
+        <div class="pw-lead">GPU 출하와 같은 분기<small>세대마다 랙 전력 상승</small></div>
+      </div>
+      <div class="pw-volt" style="--a:var(--t5);--b:var(--t6)"><span>54 / 12 V → 1 V 미만</span><em>보드 위 전압 변환</em></div>
+
+      <div class="pw-tier" style="--c:var(--t6)">
+        <div><div class="nm">⑥ 보드 전원</div><div class="eq">VRM·PMIC, MLCC·인덕터, GaN·SiC 전력반도체</div><span class="dc only">데이터센터 전용</span></div>
+        <div class="pw-tam">
+          <div class="big">44<em>억 달러 (2025) · 데이터센터 IVR</em><span class="cagr">2032년 107억</span></div>
+          <div class="pw-bar"><i class="b30" style="width:7.6%"></i><i class="b25" style="width:3.1%"></i></div>
+          <div class="rng">정의가 업체마다 달라 범위 넓음</div>
+        </div>
+        <div class="pw-names"><span class="k">국내</span><b>삼성전기</b><br><span class="k">해외</span><b class="os">MPS</b><b class="os">바이코</b><b class="os">인피니언</b><b class="os">TI</b></div>
+        <div class="pw-lead">GPU 출하와 같은 분기</div>
+      </div>
+      <div class="pw-chip">GPU · HBM<span>반도체 밸류체인으로 이어짐</span></div>
+    </section>
+
+    <aside class="pw-side">
+      <div class="card">
+        <h4>1GW 데이터센터에 드는 돈</h4>
+        <div class="sub">텍사스 애빌린 1GW 약 300억 달러 · Bloomberg(Cushman &amp; Wakefield 자료)</div>
+        <div class="pw-stack">
+          <div style="width:56.7%;background:#5b7083">칩 57%</div>
+          <div style="width:10%;background:var(--t3)">10%</div>
+          <div style="width:8%;background:#a8a29e">8%</div>
+          <div style="width:25.3%;background:#cbd5e1;color:#334155">25%</div>
+        </div>
+        <ul class="pw-leg">
+          <li><span><i style="background:#5b7083"></i>칩·서버</span><b>170억</b></li>
+          <li class="hl"><span><i style="background:var(--t3)"></i>전력 인프라</span><b>30억</b></li>
+          <li><span><i style="background:#a8a29e"></i>건물·공사</span><b>24억</b></li>
+          <li><span><i style="background:#cbd5e1"></i>그 밖 (네트워크·냉각 등)</span><b>76억</b></li>
+        </ul>
+        <div class="sub" style="margin:8px 0 0">발전소를 따로 지으면 GW당 20~30억 달러 더 (람다 CTO 어림)</div>
+      </div>
+
+      <div class="card">
+        <h4>투자 결정 뒤 매출이 잡히는 때</h4>
+        <div class="sub">관행·보도 기준 어림 · 구현 때 실적으로 시차 상관을 다시 잰다</div>
+        <div class="pw-tl">
+          <div class="row" style="--c:var(--t5)"><span>⑤⑥ 랙·보드</span><div class="trk"><i class="r" style="left:0;width:7%"></i></div></div>
+          <div class="row" style="--c:var(--t3)"><span>③ 구내 배전</span><div class="trk"><i class="o" style="left:0;width:12%"></i><i class="r" style="left:12%;width:25%"></i></div></div>
+          <div class="row" style="--c:var(--t4)"><span>④ 백업</span><div class="trk"><i class="o" style="left:0;width:19%"></i><i class="r" style="left:19%;width:19%"></i></div></div>
+          <div class="row" style="--c:var(--t2)"><span>② 송전·변전</span><div class="trk"><i class="o" style="left:0;width:50%"></i><i class="r" style="left:50%;width:50%"></i></div></div>
+          <div class="row" style="--c:var(--t1)"><span>① 전원</span><div class="trk"><i class="o" style="left:0;width:75%"></i><i class="r" style="left:75%;width:25%"></i></div></div>
+          <div class="ax"><div></div><div><span>0</span><span>1년</span><span>2년</span><span>3년</span><span>4년</span></div></div>
+          <div class="key"><i style="border:1.5px dashed var(--muted)"></i>수주잔고로만 보임<i style="background:var(--muted)"></i>매출</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card pw-src">
+    출처(예시 단계, 원문 대조 전): IEA <a href="https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary">Key Questions on Energy and AI</a> ·
+    Dell'Oro <a href="https://www.telecomtv.com/content/next-gen-telco-infra/datacentre-physical-infrastructure-market-forecast-to-reach-120bn-by-2030-delloro-group-56106/">DCPI 2030</a> ·
+    가스터빈 <a href="https://www.spglobal.com/energy/en/news-research/blog/electric-power/082526-global-gas-turbine-demand-enters-new-growth-cycle">S&amp;P Global</a>, <a href="https://oilprice.com/Latest-Energy-News/World-News/Global-Gas-Turbine-Orders-Hit-Record-High-as-Power-Demand-Surges.html">Oilprice(WoodMac)</a> ·
+    PJM <a href="https://www.pjm.com/-/media/DotCom/about-pjm/newsroom/2025-releases/20251217-pjm-auction-procures-134479-mw-of-generation-resources.pdf">2027/28 BRA</a> ·
+    변압기·HVDC·스위치기어·UPS·IVR MarketsandMarkets(시장조사 업체 추정) · 고압 케이블 IMARC · PSU <a href="https://www.yolegroup.com/product/report/power-electronics-for-datacenters-2025/">Yole</a> ·
+    1GW 비용 <a href="https://aiweekly.co/alerts/bloomberg-pegs-abilene-1gw-ai-data-center-at-30b-17b-on-chips">Bloomberg 인용</a> ·
+    3사 수주잔고 <a href="https://news.bizwatch.co.kr/article/industry/2026/11/04/0040">비즈워치 2026-11-04</a> · 두산 <a href="https://www.smarttoday.co.kr/ko-kr/articles/105182">스마트투데이</a>
+  </section>
+</main>
+</body>
+</html>

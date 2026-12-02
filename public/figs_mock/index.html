@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밸류체인 기술 그림 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../css/app.css">
+<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+  .fg {
+    --fg:#1d2733; --fg2:#4e5968; --fg3:#aab2bd; --bg:#ffffff;
+    --m-si:#9fb3c8; --m-cu:#c8773a; --m-sol:#b9bec6; --m-mold:#55665f; --m-sub:#6f9a6a; --m-ox:#cfe6f5;
+    --m-metal:#d4d8dd; --m-cool:#2f7fd1; --m-hv:#cf3a35; --m-lv:#e08a1e; --m-hl:#7c4dce;
+  }
+  :root[data-theme="dark"] .fg {
+    --fg:#e6e9ed; --fg2:#b0b8c1; --fg3:#4b525c; --bg:#191c22;
+    --m-si:#5d7690; --m-cu:#d98b4c; --m-sol:#8a9099; --m-mold:#7d9088; --m-sub:#5f8a5a; --m-ox:#2f5168;
+    --m-metal:#5a6069; --m-cool:#5aa1ea; --m-hv:#f0625c; --m-lv:#f2a33f; --m-hl:#a77cf0;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fg {
+    --fg:#e6e9ed; --fg2:#b0b8c1; --fg3:#4b525c; --bg:#191c22;
+    --m-si:#5d7690; --m-cu:#d98b4c; --m-sol:#8a9099; --m-mold:#7d9088; --m-sub:#5f8a5a; --m-ox:#2f5168;
+    --m-metal:#5a6069; --m-cool:#5aa1ea; --m-hv:#f0625c; --m-lv:#f2a33f; --m-hl:#a77cf0; } }
+  .fg-mock { display:inline-block; font-size:11px; font-weight:700; color:var(--up); border:1px solid var(--up); border-radius:6px; padding:1px 6px; margin-left:8px; vertical-align:middle; }
+  .fg-nav { position:sticky; top:56px; z-index:5; display:flex; gap:6px; flex-wrap:wrap; padding:10px 0; background:var(--bg); }
+  .fg-nav a { font-size:13px; font-weight:600; padding:6px 12px; border-radius:999px; background:var(--chip); color:var(--sub); text-decoration:none; }
+  .fg-nav a:hover { color:var(--text); }
+  .fg-nav a .no { color:var(--muted); margin-right:4px; }
+  .fg-nav .arr { color:var(--muted); align-self:center; font-size:12px; }
+  .fg-sec { margin-bottom:22px; padding:18px 20px; scroll-margin-top:110px; }
+  .fg-sec h2 { margin:0; font-size:18px; }
+  .fg-sec .meta { font-size:12px; color:var(--muted); margin:2px 0 12px; }
+  .fg-fig { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px; overflow-x:auto; }
+  .fg-fig svg { display:block; width:100%; min-width:900px; height:auto; font-family:inherit; }
+  .fg-tbl { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:12px; }
+  .fg-tbl th { text-align:left; font-size:11.5px; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .fg-tbl td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.5; }
+  .fg-tbl td.n span { display:inline-flex; width:20px; height:20px; border-radius:50%; border:1.2px solid var(--text); align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+  .fg-tbl td.nm { font-weight:700; min-width:110px; }
+  .fg-tbl .kr b { font-weight:600; background:var(--chip); border-radius:5px; padding:0 5px; margin:0 3px 3px 0; display:inline-block; }
+  .fg-tbl .os { color:var(--sub); }
+  .fg-tbl .tools { color:var(--sub); font-size:12px; }
+  .fg-tbl .tam { font-size:12px; min-width:150px; }
+  .fg-tbl .tam a { color:var(--muted); font-size:11px; }
+  .fg-tbl .none { color:var(--muted); }
+  .fg-mks { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:12px; }
+  .fg-mk { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .fg-mk .l { font-size:11.5px; color:var(--sub); }
+  .fg-mk .v { font-size:14px; font-weight:800; margin:3px 0; }
+  .fg-mk a { font-size:11px; color:var(--muted); }
+  .fg-types td { font-size:12px; min-width:90px; }
+  .fg-types td.nm { min-width:130px; }
+  .fg-notes { font-size:11.5px; color:var(--muted); margin:8px 0 0; padding-left:16px; }
+  .fg-wait { color:var(--muted); font-size:13px; padding:40px; text-align:center; }
+  @media (max-width: 760px) { .fg-tbl .tools, .fg-tbl th.tools { display:none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs"><a class="tab on" href="../semi.html">반도체</a></nav>
+  <div class="top-right"><button class="icon-btn" aria-label="다크 모드 전환" onclick="(()=>{const r=document.documentElement;const d=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=d;try{localStorage.setItem('theme',d)}catch(e){}})()">◐</button></div>
+</header>
+<main class="fg">
+  <div class="page-head"><h1>밸류체인 기술 그림 <span class="fg-mock">예시 · 숫자 원문 대조 전</span></h1>
+    <p>웨이퍼 위 DRAM 셀부터 HBM, 가속기 패키지, 서버 트레이, 랙, 데이터센터, 발전소까지 실제 구조를 단계마다 한 장씩 그렸습니다. 그림의 번호가 아래 표의 부품이고, 부품마다 국내·해외 공급사, 만드는 데 쓰이는 장비·소재, 시장 규모를 붙였습니다.</p></div>
+  <nav class="fg-nav" id="nav"></nav>
+  <div id="figs"></div>
+</main>
+<script>
+const FIGS = [
+  ['dram', '팹·전공정', '1'], ['hbm', '메모리', '2'], ['pkg', '패키지', '3'], ['tray', '서버', '4'],
+  ['rack', '랙', '5'], ['dc', '데이터센터 — 온그리드 캠퍼스', '6-1'], ['dcgrid', '데이터센터 — 전력 연결 방식 3종', '6-2'],
+  ['fdc', '데이터센터 — 해상 부유식(FDC)·해저', '6-3'], ['space', '데이터센터 — 우주(궤도)', '6-4'], ['sld', '전력계통', '7'],
+];
+const TYPE_COLS = [['type', '종류'], ['power', '전력원'], ['cooling', '냉각'], ['pue', 'PUE'], ['scale', '규모'], ['timeline', '시점'],
+  ['os', '대표 사업자'], ['kr', '국내 종목'], ['invest', '투자 규모'], ['risk', '리스크']];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('nav').innerHTML = FIGS.map(([id, nm, no], i) =>
+  `${i && !no.includes('-') || no === '6-1' ? '<span class="arr">→</span>' : ''}<a href="#f-${id}"><span class="no">${no}</span>${nm.replace('데이터센터 — ', '')}</a>`).join('');
+const box = document.getElementById('figs');
+const TYPES_SEC = `<section class="card fg-sec" id="f-types"><h2>6. 데이터센터 종류 비교</h2><div class="meta">6-1~6-4 그림의 종류를 한 표로 · 숫자는 출처가 있는 것만</div><div id="types" class="fg-wait">그리는 중…</div></section>`;
+box.innerHTML = FIGS.map(([id, nm, no]) => (id === 'dc' ? TYPES_SEC : '') + `<section class="card fg-sec" id="f-${id}"><h2>${no}. ${nm}</h2><div class="meta" id="m-${id}"></div>
+  <div class="fg-fig" id="s-${id}"><div class="fg-wait">그리는 중…</div></div><div id="t-${id}"></div></section>`).join('');
+// 종류 비교표: 각 그림 JSON 의 types 를 모은다
+const typeRows = {};
+function drawTypes() {
+  const rows = ['dc', 'dcgrid', 'fdc', 'space'].flatMap(k => typeRows[k] || []);
+  if (!rows.length) return;
+  const cell = (r, k) => Array.isArray(r[k]) ? (k === 'kr' ? r[k].map(x => `<b>${esc(x)}</b>`).join('') : esc(r[k].join(', '))) : esc(r[k] ?? '—');
+  document.getElementById('types').className = '';
+  document.getElementById('types').innerHTML = `<div style="overflow-x:auto"><table class="fg-tbl fg-types"><thead><tr>${TYPE_COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr>${TYPE_COLS.map(([k]) => `<td class="${k === 'kr' ? 'kr' : k === 'type' ? 'nm' : ''}">${
+      k === 'invest' && r.invest ? esc(r.invest) + (r.src ? `<br><a href="${esc(r.url || '#')}" target="_blank" rel="noopener">${esc(r.src)}</a>` : '') : cell(r, k)}</td>`).join('')}</tr>`).join('')
+  }</tbody></table></div>`;
+}
+// 6-1 온그리드 캠퍼스 행은 6-2(dcgrid) 의 '온그리드' 행이 대신한다
+const list = a => (a || []).map(x => `<b>${esc(x)}</b>`).join('');
+FIGS.forEach(async ([id]) => {
+  try {
+    const [svg, js] = await Promise.all([
+      fetch(`${id}.svg?v=${Date.now()}`).then(r => r.ok ? r.text() : Promise.reject(r.status)),
+      fetch(`${id}.json?v=${Date.now()}`).then(r => r.ok ? r.json() : Promise.reject(r.status)),
+    ]);
+    document.getElementById('s-' + id).innerHTML = svg;
+    if (js.types) { typeRows[id] = js.types; }
+    drawTypes();
+    document.getElementById('m-' + id).textContent = [js.title, js.view, js.basis].filter(Boolean).join(' · ');
+    const mk = (js.market || []).map(m => `<div class="fg-mk"><div class="l">${esc(m.name)}</div><div class="v">${esc(m.tam)}</div><a href="${esc(m.url || '#')}" target="_blank" rel="noopener">${esc(m.src || '')}</a></div>`).join('');
+    document.getElementById('t-' + id).innerHTML = (mk ? `<div class="fg-mks">${mk}</div>` : '') + `<table class="fg-tbl"><thead><tr><th>#</th><th>부품</th><th>역할</th><th>국내</th><th>해외</th><th class="tools">장비·소재 (국내 공급사)</th><th>시장 규모</th></tr></thead><tbody>${
+      (js.parts || []).map(p => `<tr><td class="n"><span>${p.n}</span></td><td class="nm">${esc(p.name)}</td><td>${esc(p.role)}</td>
+        <td class="kr">${list(p.kr) || '<span class="none">—</span>'}</td><td class="os">${esc((p.os || []).join(', ')) || '—'}</td>
+        <td class="tools">${esc((p.tools || []).join(' · '))}</td>
+        <td class="tam">${p.tam ? esc(p.tam) + (p.src ? `<br><a href="${esc(p.url || '#')}" target="_blank" rel="noopener">${esc(p.src)}</a>` : '') : '<span class="none">조사 중</span>'}</td></tr>`).join('')
+    }</tbody></table>${(js.notes || []).length ? `<ul class="fg-notes">${js.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+  } catch (e) {
+    document.getElementById('s-' + id).innerHTML = '<div class="fg-wait">아직 그리는 중</div>';
+  }
+  if (location.hash === '#f-' + id) document.getElementById('f-' + id).scrollIntoView();
+});
+</script>
+</body>
+</html>
