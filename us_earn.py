@@ -7,6 +7,7 @@
   python3 us_earn.py pm [--date ...] [--dry] [--force]
                                              그날 장전 발표 대형주(시총 $50B 이상·관심 종목)만 먼저
   python3 us_earn.py calls [--dry] [--force] 최근 보낸 회사 중 Motley Fool 녹취록이 새로 올라온 것만 '컨콜 보강'
+  python3 us_earn.py upcoming [--date ...] [--dry] [--force]  18:00 그날(미국) 발표 예정 — 오늘 밤 장전·내일 새벽 장후 (2026-12-03)
 
   --dry: 보내지 않고 화면과 logs/us_earn_preview/ 에만 남긴다. --force: 이미 보낸 것도 다시 만든다.
 
@@ -47,6 +48,7 @@ UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 
 # 고르는 규칙 — 개별 글: 관심 종목 / 시총 BIG 이상 / 시총 MID 이상이면서 반응 ±MOVE 이상. 참고 칸은 시총 MINOR 이상
 BIG, MID, MOVE, MINOR = 50e9, 10e9, 0.07, 2e9
+UPCOMING_MIN = 1e9           # 18시 발표 예정 알림: 이 시총 이상이면 전부 한 줄씩 (2026-12-03 사용자 요청 $10B → $1B)
 MAX_FULL = 10                 # 한 번에 개별 글 최대 수 (시총 순)
 MAX_DOC = 90_000              # 보도자료 본문 글자 수 상한 (claude 입력)
 MAX_CALL = 120_000            # 녹취록 글자 수 상한
@@ -85,7 +87,7 @@ def money(s):
 
 def fmt_cap(v) -> str:
     if v is None:
-        return '확인 불가'
+        return '-'
     if v >= 1e12:
         return f'${v / 1e12:.2f}T'
     if v >= 1e9:
@@ -94,7 +96,7 @@ def fmt_cap(v) -> str:
 
 
 def pct(v, nd=1) -> str:
-    return '확인 불가' if v is None else f'{v * 100:+.{nd}f}%'
+    return '-' if v is None else f'{v * 100:+.{nd}f}%'
 
 
 def esc(s: str) -> str:
@@ -105,6 +107,8 @@ def connect():
     DB.parent.mkdir(exist_ok=True)
     c = sqlite3.connect(DB)
     c.execute('CREATE TABLE IF NOT EXISTS sent (key TEXT PRIMARY KEY, kind TEXT, d TEXT, sym TEXT, at TEXT, body TEXT, meta TEXT)')
+    # 발표 전 스냅샷 (18시 upcoming 이 찍는다): 섹터·주가·분기 EPS(GAAP·조정)·Trailing PER. 발표 뒤 멀티플 변화의 '전' 값
+    c.execute('CREATE TABLE IF NOT EXISTS pre (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
     return c
 
 
@@ -594,42 +598,33 @@ def yf_extra(sym: str, sa_parsed):
 
 # ───────────────────────── 글 (claude) ─────────────────────────
 
-STYLE = """너는 한국어로 미국 상장사 실적을 텔레그램용으로 정리하는 애널리스트다.
+STYLE = """너는 한국어로 미국 상장사 실적을 텔레그램용으로 짧게 정리하는 애널리스트다.
 규칙
-1) 숫자는 DATA 에 있는 것만 쓴다. 차이·성장률·마진처럼 DATA 숫자로 직접 계산한 값만 더할 수 있고, 그 값 옆에 (계산치)를 붙인다.
-2) 원인·해석·전망은 보도자료(press_release)·SA 제목·녹취록 같은 DATA 에 근거가 있을 때만 쓴다. 없으면 '확인 불가'. 애널리스트 조사·외부 뉴스·업계 상식으로 이유를 지어내지 않는다.
-   글에는 'DATA' 라는 말을 쓰지 않는다 — '보도자료상', '자료상 확인 불가' 처럼 쓴다.
-   직전 분기 보도자료가 있으면 핵심 KPI 증가율이 빨라졌는지 느려졌는지를 숫자로 붙인다 (예: 순신규 구독 ARR +25%(직전 분기 +35%)). 시장 반응의 근거 후보로 가장 먼저 본다.
-3) 컨센서스 숫자 옆에는 출처를 적는다: SA 헤드라인 역산 → (SA), yfinance 추정 → (yfinance). 컨센이 없으면 '확인 불가'.
-4) 문체: 명사형으로 끝나는 짧은 문장('~로 둔화', '~ 상향', '~ 확대'). 마크다운 기호(**, #, ```)는 쓰지 않는다. 금액 단위는 $M 기본, 큰 회사는 $B.
-5) 응답은 JSON 객체 하나만. 앞뒤 설명 없이."""
+1) 숫자는 DATA 에 있는 것만 쓴다. 차이·성장률·마진처럼 DATA 숫자로 직접 계산한 값만 더할 수 있고, 그 값 옆에 (계산치)를 붙인다 (화면에선 코드가 지운다).
+2) 원인·해석·전망은 보도자료(press_release)·SA 제목·녹취록 같은 DATA 에 근거가 있을 때만 쓴다. 근거가 없으면 그 줄을 아예 쓰지 않는다.
+   '확인 불가', '자료상', '확인되지 않음', '알 수 없음' 같은 말은 쓰지 않는다. 'DATA' 라는 말도 쓰지 않는다.
+   애널리스트 조사·외부 뉴스·업계 상식으로 이유를 지어내지 않는다.
+   직전 분기 보도자료가 있으면 핵심 KPI 증가율을 직전 분기와 비교한다 — 시장 반응의 근거 후보로 가장 먼저 본다.
+3) 문체: 명사형으로 끝나는 아주 짧은 줄('~로 둔화', '~ 상향'). 한 줄에 사실 하나. 마크다운 기호(**, #, ```)는 쓰지 않는다. 금액 $M 기본, 큰 회사는 $B.
+4) 응답은 JSON 객체 하나만. 앞뒤 설명 없이."""
 
-REPORT_FMT = """report 칸의 양식 (이 순서·머리 그대로, 머리 줄의 이모지 포함):
-📮 기업/이벤트 개요
-(3~5문장: 컨센 대비 beat/miss, 이익이 바뀐 이유(보도자료 근거), 핵심 선행지표 변화, 회사가 내세운 성장축)
-주가: (DATA.price_line 을 글자 그대로)
-
-📊 핵심 실적 및 컨센서스 비교
-단위: $M, EPS는 달러   (회사 통화가 달러가 아니면 그 통화로)
-항목 | 실제 | 컨센서스 | 차이
-매출 | … | …(SA) | +x.x%
-(조정/GAAP EPS, 회사 핵심 KPI 3~6줄, 다음 분기·연간 가이던스 줄. 컨센이 없으면 '확인 불가', 그때 차이 칸에는 YoY 나 전년 값)
-- (보조 줄 2~4개: 일회성 제외 성장, 마진, 현금흐름, 현금 등)
-
-📊 사업부별 주요 내용 (사업부가 하나면 '(단일 사업부 — KPI별 정리)')
-1. 사업부 또는 KPI 묶음
-- …
-
-🔥 향후 전망 및 가이던스
-- 다음 분기: …
-- 연간: (보도자료에 이전 가이던스가 있으면 '기존 → 신규')
-- (경영진 코멘트는 보도자료 인용 근거가 있을 때만)
-
-🟢 긍정적/서프라이즈 포인트
-- [짧은 태그] …
-
-🚨 모니터링 요인
-- [짧은 태그] …"""
+REPORT_FMT = """JSON 칸 (칸마다 줄 수 상한을 지킨다. 쓸 게 없으면 빈 배열):
+- name_short: 회사 짧은 영문 이름 (예: MongoDB)
+- period_ko: 예 'FY27 3분기' / period_tag: 예 'FQ3\'27'
+- gaap_eps: 이번 분기 GAAP 희석 주당순이익 숫자 하나 (적자면 음수, 보도자료에 없으면 null)
+- tagline: 요약 글에 들어갈 한 줄, 40자 안팎 (결과 + 주가 반응을 설명할 근거. 예: '연간 상향에도 성장·수주·고객 순증 감속')
+- headline: 2줄 이내 (줄바꿈 \\n). 1줄 = 컨센 대비 결과·가이던스, 2줄 = 시장 반응과 그 근거
+- kpis: 핵심 성장 지표 4~7개. [{"name": "Atlas 매출", "now": "+29%", "prev": "+29%", "dir": "up|down|flat|null"}]
+        now = 이번 분기 YoY (또는 수치), prev = 직전 분기 같은 지표 (없으면 null), dir = 직전 분기 대비 가속 up / 둔화 down / 비슷 flat
+- guide: 회사가 이번에 준 가이던스 숫자 (매출·EPS 우선, 최대 6개).
+        [{"label": "4Q", "span": "q|y", "metric": "rev|eps|other", "name": "매출", "period_end": "2027-01", "low": 814, "high": 819, "unit": "M|B|$|%",
+          "prior_low": null, "prior_high": null, "note": "YoY +17~18%"}]
+        span = 분기 가이던스 q / 연간 가이던스 y. period_end = 그 가이던스 기간이 끝나는 해-월.
+        metric: rev 는 '전사 총매출' 가이던스일 때만, eps 는 '주당순이익' 가이던스일 때만 (컨센과 바로 비교한다). 제품 매출·사업부 매출·마진 등은 other. rev 는 unit M(백만)·B(십억), eps 는 unit $. 이전 가이던스가 보도자료에 있으면 prior_low/high
+- margin: 마진·현금 2~3줄 (예: '영업이익률 20.6% (전년 19.6%, 직전 분기 24%)')
+- segments: 사업부·제품군 한 줄씩 최대 5개 (예: '데이터센터 $2,650M · 비중 84% · +75% (직전 +46%)'). 사업부가 하나면 배포 형태·제품 구분으로
+- good: 좋았던 점 3~4줄, watch: 볼 것 3~4줄 — '짧은 태그: 내용' 꼴 (예: '수주 감속: cRPO +73% → +52%')
+- product: 제품·M&A 0~2줄"""
 
 
 def claude_token() -> str:
@@ -700,12 +695,9 @@ def company_data(r: dict, d: date) -> dict:
 
 def write_report(r: dict, d: date) -> dict:
     data = company_data(r, d)
-    prompt = (f'아래 DATA 로 {r["sym"]} 실적 글을 쓴다.\n\n{REPORT_FMT}\n\n'
-              'JSON 칸: name_short(회사 짧은 영문 이름, 예: Rubrik), period_ko(예: FY27 3분기), period_tag(예: FQ3\'27),\n'
-              'report(위 양식의 글, 📮 부터), conclusion(문자열 배열 2~3개, 번호 없이 — 요약 글 결론 칸에 넣을 줄: 첫 줄은 컨센 대비 결과·가이던스, 다음 줄은 시장 반응과 그 근거, 마지막 줄은 핵심 변수),\n'
-              'one_line(회사 하나를 한 줄로 — 여러 회사를 다룰 때 결론 칸에 씀).\n\n'
+    prompt = (f'아래 DATA 로 {r["sym"]} 실적 글 재료를 JSON 으로 만든다. 컨센 대비·PER·주가 칸은 코드가 따로 만드니 쓰지 않는다.\n\n{REPORT_FMT}\n\n'
               f'DATA:\n{json.dumps(data, ensure_ascii=False, indent=1)}')
-    cache = PREVIEW / f'claude_{d}_{r["sym"]}.json'
+    cache = PREVIEW / f'claude_v2_{d}_{r["sym"]}.json'                # v2 = 12-03 칸 나눈 양식
     if setting('US_EARN_REUSE') == '1' and cache.exists():          # 양식만 고칠 때 claude 를 다시 부르지 않는다
         j = json.loads(cache.read_text(encoding='utf-8'))
         print(f'  글 {r["sym"]}: 저장해 둔 claude 글 다시 씀')
@@ -715,33 +707,135 @@ def write_report(r: dict, d: date) -> dict:
         print(f'  글 {r["sym"]}: claude {time.time() - t0:.0f}초')
         PREVIEW.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(j, ensure_ascii=False, indent=1), encoding='utf-8')
-    if isinstance(j.get('conclusion'), str):                          # 목록 대신 글 한 덩어리로 올 때
-        j['conclusion'] = [re.sub(r'^\s*(\d+[).]|[-•])\s*', '', x).strip() for x in j['conclusion'].split('\n') if x.strip()]
-    j['unknown'] = unknown_numbers(j.get('report', ''), json.dumps(data, ensure_ascii=False))
+    j['report'] = report_text(j)                                     # 컨콜 보강 글이 '첫 글'로 읽는 평문
+    j['unknown'] = unknown_numbers(j['report'], json.dumps(data, ensure_ascii=False))
     if j['unknown']:
         print(f'  ⚠ {r["sym"]} 자료에서 못 찾은 숫자 {len(j["unknown"])}개: {j["unknown"][:10]}')
     return j
 
 
+VAGUE = re.compile(r'확인\s*불가|확인되지|확인 안|알 수 없|미확인|자료상|보도자료상 언급 없음|언급 없음')
+DIR = {'up': '↑', 'down': '↓', 'flat': '→'}
+
+
+def clean(x) -> str:
+    """claude 줄 → 화면용: '(계산치)' 표시는 지우고, 모호한 말이 든 줄은 버린다"""
+    if not isinstance(x, str):
+        return ''
+    x = re.sub(r'\s*\(계산치\)|,?\s*계산치', '', x).strip(' -•·')
+    return '' if not x or VAGUE.search(x) else x
+
+
+def lines_of(j: dict, k: str, cap: int) -> list:
+    v = j.get(k) or []
+    if isinstance(v, str):
+        v = v.split('\n')
+    return [y for y in (clean(x) for x in v) if y][:cap]
+
+
+def kpi_lines(j: dict) -> list:
+    out = []
+    for k in (j.get('kpis') or [])[:7]:
+        if not isinstance(k, dict) or not clean(k.get('name')) or not clean(str(k.get('now') or '')):
+            continue
+        prev = clean(str(k.get('prev') or ''))
+        out.append(f'{clean(k["name"])}  {clean(str(k["now"]))}' + (f' ({prev})' if prev else '') + (f' {DIR[k["dir"]]}' if k.get('dir') in DIR else ''))
+    return out
+
+
+def guide_lines(j: dict) -> list:
+    out = []
+    for g in (j.get('guide') or [])[:6]:
+        if not isinstance(g, dict) or g.get('low') is None:
+            continue
+        unit = str(g.get('unit') or '')
+        def f(v):
+            v = float(v)
+            if unit == '$':
+                return money_eps(v)
+            if unit == '%':
+                return f'{v:g}%'
+            return f'${v:,.{0 if v >= 100 else 1}f}{unit}' if unit in ('M', 'B') else f'{v:g}'
+        try:
+            rng = f(g['low']) if g.get('high') in (None, g['low']) else f'{f(g["low"])}~{f(g["high"]).lstrip("$")}'
+            line = f'{clean(g.get("label") or "")} {clean(g.get("name") or "")}  {rng}'.strip()
+            if g.get('prior_low') is not None:
+                pr = f(g['prior_low']) if g.get('prior_high') in (None, g['prior_low']) else f'{f(g["prior_low"])}~{f(g["prior_high"]).lstrip("$")}'
+                line += f' (기존 {pr})'
+        except (TypeError, ValueError):
+            continue
+        note = clean(g.get('note') or '')
+        out.append(line + (f' · {note}' if note else ''))
+    return out
+
+
+def report_text(j: dict) -> str:
+    """claude 재료 → 평문 (컨콜 보강의 '첫 글', 숫자 점검용)"""
+    parts = [clean(x) for x in str(j.get('headline') or '').split('\n')] + kpi_lines(j) + guide_lines(j)
+    for k, cap in (('margin', 3), ('segments', 5), ('good', 4), ('watch', 4), ('product', 2)):
+        parts += lines_of(j, k, cap)
+    return '\n'.join(x for x in parts if x)
+
+
 def fallback_report(r: dict) -> dict:
     sa = r.get('sa') or {}
-    lines = ['📮 기업/이벤트 개요', '(글 자동 작성 실패 — 수집한 숫자만)', f'주가: {r.get("price_line")}']
-    if sa.get('headline'):
-        lines.append(f'SA: {sa["headline"]} ({sa.get("headline_at")})')
-    return {'name_short': r['name'], 'period_ko': '', 'period_tag': '', 'report': '\n'.join(lines),
-            'conclusion': [sa.get('headline') or f'{r["sym"]} 실적 자료 수집만 됨'], 'one_line': sa.get('headline') or r['sym']}
+    j = {'name_short': short_name(r['name']), 'period_ko': '', 'period_tag': '', 'tagline': sa.get('headline') or '글 자동 작성 실패',
+         'headline': '글 자동 작성 실패 — 숫자 칸만 보냄'}
+    j['report'] = report_text(j)
+    return j
+
+
+def compact_price(r: dict) -> str:
+    p = r.get('px') or {}
+    parts = []
+    if r['time'] == 'pre' and p.get('pre') and p.get('prev'):
+        parts.append(f'장전 {pct(p["pre"][1] / p["prev"] - 1)}')
+    if p.get('close') and p.get('prev'):
+        parts.append(f'정규장 {pct(p["close"] / p["prev"] - 1)} ${p["close"]:.2f}')
+    if p.get('ah') and p.get('close'):
+        t_, v = p['ah'][-1]
+        parts.append(f'시간외 {pct(v / p["close"] - 1)} ${v:.2f} ({t_} ET)')
+    return ' → '.join(parts)
+
+
+def section(title: str, body: list) -> list:
+    return [f'<b>━━ {esc(title)}</b>'] + [esc(x) for x in body] + [''] if body else []
 
 
 def report_message(r: dict, d: date) -> str:
     j = r['written']
     when = {'pre': '장전', 'post': '장후'}.get(r['time'], '')
-    head = f'📊 {j.get("name_short") or r["name"]} ({r["sym"]}) {j.get("period_ko") or ""} 실적발표 ({d.isoformat()} {when})'.replace('  ', ' ')
-    body = to_html(head + '\n\n' + j['report'].strip())
+    name = j.get('name_short') or short_name(r['name'])
+    head = f'📊 {name} ({r["sym"]}) {j.get("period_tag") or j.get("period_ko") or ""} | {d:%m/%d} {when}'.replace('  ', ' ')
+    sub = ' · '.join(x for x in (sector_label(r.get('snap') or r.get('info') or {}), f'시총 {fmt_cap(r.get("mcap"))}',
+                                 f'{r.get("react_kind") or "반응"} {pct(r.get("react"))}') if x)
+    gaap = j.get('gaap_eps')
+    src = json.dumps((r.get('sec') or {}).get('text') or '')
+    if isinstance(gaap, (int, float)) and f'{abs(gaap):.2f}' not in src:   # 보도자료에 없는 값이면 버린다
+        print(f'  ⚠ {r["sym"]} gaap_eps {gaap} 보도자료에서 못 찾음 — GAAP PER 줄 뺌')
+        gaap = None
+    mult = multiple_lines(r, r.get('snap'), gaap if isinstance(gaap, (int, float)) else None)
+    L = [f'<b>{esc(head)}</b>', esc(sub)]
+    cp = compact_price(r)
+    if cp:
+        L.append(esc(cp))
+    L.append('')
+    L += section('한 줄', [clean(x) for x in str(j.get('headline') or '').split('\n') if clean(x)][:2])
+    L += section('컨센 대비 (SA·야후)', cons_lines(r, j))
+    if mult:
+        L += section('Trailing PER (발표 전 → 실적 반영 → 주가 반응)', mult[1:])
+    L += section('성장 지표  YoY (직전 분기)', kpi_lines(j))
+    L += section('가이던스', guide_lines(j))
+    L += section('마진·현금', lines_of(j, 'margin', 3))
+    L += section('사업부', lines_of(j, 'segments', 5))
+    L += section('🟢 좋았던 점', lines_of(j, 'good', 4))
+    L += section('🚨 볼 것', lines_of(j, 'watch', 4))
+    L += section('제품·M&A', lines_of(j, 'product', 2))
     links = []
     if r.get('sec'):
         links.append(f'<a href="{esc(r["sec"]["url"])}">보도자료({r["sec"]["form"]})</a>')
     links.append(f'<a href="https://seekingalpha.com/symbol/{r["sym"]}/news">SA 뉴스</a>')
-    return body + '\n\n🔗 ' + ' · '.join(links)
+    return '\n'.join(L).rstrip() + '\n\n🔗 ' + ' · '.join(links)
 
 
 # ───────────────────────── 실행 ─────────────────────────
@@ -765,7 +859,10 @@ def short_name(name: str) -> str:
     """'Chagee Holdings Limited' → 'Chagee', 'Rubrik, Inc.' → 'Rubrik'"""
     n = re.sub(r',?\s+(Inc\.?|Incorporated|Corp\.?|Corporation|Co\.?|Company|Ltd\.?|Limited|plc|PLC|N\.V\.|S\.A\.|AG|SE|L\.P\.|LP|Holdings?|Group|Class [A-C])\b\.?', '', name or '')
     n = re.sub(r',?\s+(Inc\.?|Ltd\.?|Limited|Holdings?|Corp\.?)\b\.?', '', n)
-    return n.strip(' ,') or name
+    n = n.strip(' ,&')                                    # 'Victorias Secret & Co.' → 'Victorias Secret'
+    if ' ' not in n and re.search(rf'\b{re.escape(n)} Group\b', name or ''):
+        n += ' Group'                                     # 'Hub Group, Inc.' → 'Hub Group' ('Hub' 만 남지 않게)
+    return n or name
 
 
 def am_date(now_et: datetime) -> date:
@@ -786,6 +883,45 @@ def deliver(c, key, kind, d, sym, text, dry, meta=None):
     mark(c, key, kind, d, sym, text, meta)
     print(f'  보냄: {key}')
     return True
+
+
+def overview_lines(mode: str, d: date, full: list, pool: list, earlier: list, extra_full: list) -> list:
+    """요약 글 (텔레그램 HTML). 한 줄씩 · 기업별 글 목록 · 기준 미달로 뺀 곳"""
+    if mode == 'pm':
+        L = [f'<b>🌙 장전 실적 먼저 보기 | {d:%m/%d}({WD[d.weekday()]}) 장전 발표분</b>']
+    else:
+        L = [f'<b>📬 미국 실적 요약 | {d:%m/%d}({WD[d.weekday()]}) 발표분</b>']
+    if full:
+        def cnt(k):
+            xs = [((r.get('sa') or {}).get('parsed') or {}).get(k) or {} for r in full]
+            xs = [surprise(x.get('actual'), x.get('cons')) for x in xs if x.get('cons') is not None]
+            return f'{sum(1 for v in xs if v and v > 0)}/{len(xs)}' if xs else None
+        up = sum(1 for r in full if (r.get('react') or 0) > 0)
+        stat = [f'{len(full)}곳'] + [f'{n} beat {v}' for n, v in (('매출', cnt('rev')), ('EPS', cnt('eps'))) if v] + [f'상승 {up} · 하락 {len(full) - up}']
+        L += [esc(' · '.join(stat)), '', '<b>━━ 한 줄씩</b>']
+        for r in full:
+            mv = r.get('react')
+            icon = '🔺' if (mv or 0) > 0 else '🔻' if (mv or 0) < 0 else '▫️'
+            L.append(f'{icon} <b>{esc(r["sym"])}</b> {pct(mv)}  {esc(clean(r["written"].get("tagline") or "") or "")}')
+        L += ['', f'<b>━━ 기업별 글 {len(full)}통 ↓</b>', esc(' · '.join(f'{r["sym"]} {fmt_cap(r["mcap"])}' for r in full))]
+    else:
+        L += ['', f'개별로 다룰 발표 없음 (시총 ${BIG / 1e9:.0f}B 이상 · 관심 종목 · ${MID / 1e9:.0f}B 이상이면서 ±{MOVE * 100:.0f}%)']
+    ref = []
+    if earlier:
+        ref.append('앞서 보낸 곳: ' + ' · '.join(f'{r["sym"]} {pct(r.get("react"))}' for r in earlier))
+    if extra_full:
+        ref.append('개수 제한으로 뺀 곳: ' + ' · '.join(f'{r["sym"]} {pct(r.get("react"))}' for r in extra_full))
+    rest = [r for r in pool if not r['full'] and r not in earlier]
+    nodata = [r['sym'] for r in rest if '실적 자료' in (r.get('reason') or '')]
+    moved = sorted([r for r in rest if r.get('react') is not None and r['sym'] not in nodata], key=lambda r: -abs(r['react']))[:6]
+    if moved:
+        ref.append('기준 미달: ' + ' · '.join(f'{r["sym"]} {pct(r["react"], 0)}' for r in moved))
+    if nodata:
+        ref.append('실적 자료 없음: ' + ' · '.join(nodata))
+    if ref:
+        L += ['', '<b>━━ 그 밖</b>'] + [esc(x) for x in ref]
+    L += ['', '컨콜은 녹취록이 올라오면 따로 보냄']
+    return L
 
 
 def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = False) -> int:
@@ -835,6 +971,11 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
             print(f'  SEC 직전 분기 {r["sym"]}: {e}')
             r['sec_prev'] = None
         r['info'], r['est'], r['aligned'] = yf_extra(r['sym'], r['sa'].get('parsed'))
+        r['d'] = d
+        r['snap'] = load_pre(c, d, r['sym'])
+        if not r['snap']:                              # 18시 스냅샷이 없으면 지금 받는다 (이번 분기 말 앞 4분기만 쓰므로 대개 그대로 맞다)
+            r['snap'] = snapshot(r['sym'], d)
+            r['snap']['late'] = True
         ct = r['info'].pop('_close', None)
         if ct and ct[0].date() == d and ct[0].hour >= 16 and r['px'].get('prev'):
             r['px']['close'] = ct[1]
@@ -858,41 +999,8 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
     if guard and slept_since(m0):
         raise Slept(f'{mode} {d}')
 
-    now = datetime.now(KST)
-    if mode == 'pm':
-        head = f'🌙 장전 실적 먼저 보기 ({now:%Y-%m-%d} {WD[now.weekday()]}, KST 밤) — {d:%m/%d}({WD[d.weekday()]}, ET) 장전 발표분'
-    else:
-        head = f'📬 해외 실적·컨콜 요약 ({now:%Y-%m-%d} {WD[now.weekday()]}, KST) — {d:%m/%d}({WD[d.weekday()]}, ET) 발표분'
-    L = [head, '', '■ 결론']
-    if len(full) == 1:
-        L += [f'{i}) {x}' for i, x in enumerate(full[0]['written'].get('conclusion') or [], 1)]
-    elif full:
-        L += [f'{i}) {r["sym"]}: {r["written"].get("one_line", "")}' for i, r in enumerate(full, 1)]
-    else:
-        L.append(f'- 개별로 다룰 발표 없음 (시총 ${BIG / 1e9:.0f}B 이상·관심 종목·시총 ${MID / 1e9:.0f}B 이상이면서 ±{MOVE * 100:.0f}% 반응 기준)')
-    if full:
-        L += ['', f'■ 오늘 다룬 기업 ({len(full)})']
-        for i, r in enumerate(full, 1):
-            w = {'pre': '장전', 'post': '장후'}.get(r['time'], '시각 미기재')
-            name = r['written'].get('name_short') or short_name(r['name'])
-            why = (['관심 종목'] if r['reason'] == '관심 종목' else []) + [f'시총 {fmt_cap(r["mcap"])}', f'{r.get("react_kind") or "반응"} {pct(r.get("react"))}']
-            L.append(f'{i}. {name} ({r["sym"]}) {r["written"].get("period_tag") or ""} – {w} ({", ".join(why)})')
-    ref = []
-    if mode == 'am' and not any((r['mcap'] or 0) >= BIG for r in pool):
-        ref.append(f'- 시총 ${BIG / 1e9:.0f}B 이상 발표 없음 (나스닥 캘린더 기준)')
-    for r in earlier:
-        ref.append(f'- 앞서 보낸 {r["sym"]}: {r.get("react_kind") or "반응"} {pct(r.get("react"))}')
-    if extra_full:
-        ref.append('- 개수 제한으로 생략: ' + ', '.join(f'{r["sym"]}({fmt_cap(r["mcap"])}, {pct(r.get("react"))})' for r in extra_full))
-    rest = sorted([r for r in pool if not r['full'] and r not in earlier], key=lambda r: -(r['mcap'] or 0))[:10]
-    if rest:
-        w = {'pre': '장전', 'post': '장후'}
-        ref.append('- 제외: ' + ', '.join(f'{short_name(r["name"])}({r["sym"]}, {w.get(r["time"], "시각 미기재")}, 시총 {fmt_cap(r["mcap"])}, '
-                                          f'{r.get("react_kind") or "반응"} {pct(r.get("react"))} — {r["reason"]})' for r in rest))
-    if ref:
-        L += ['', '■ 참고'] + ref
-    L += ['', '출처: 나스닥 캘린더 · SA RSS(컨센=헤드라인 역산) · SEC 8-K/6-K · yfinance. 컨콜은 녹취록이 올라오면 따로 보냄']
-    deliver(c, okey, 'overview', d, '', to_html('\n'.join(L)), dry or bool(only), {'n': len(full)})
+    L = overview_lines(mode, d, full, pool, earlier, extra_full)
+    deliver(c, okey, 'overview', d, '', '\n'.join(L).strip(), dry or bool(only), {'n': len(full)})
     for r in full:
         meta = {'time': r['time'], 'name': r['written'].get('name_short') or r['name'], 'exchange': (r.get('info') or {}).get('exchange'),
                 'period': r['written'].get('period_ko'), 'unknown': r['written'].get('unknown'), 'report': r['written'].get('report')}
@@ -940,7 +1048,7 @@ CALL_FMT = """text 칸의 양식:
 ■ Q&A 핵심
 - Q(증권사): 질문 요지 → A: 답 요지   (4~7개, 시장이 신경 쓴 질문 먼저)
 ■ 첫 글과 비교
-- (첫 글의 🚨 모니터링 요인·긍정 포인트가 컨콜에서 풀렸는지·커졌는지. 근거 없으면 '언급 없음')
+- (첫 글의 🚨 볼 것·🟢 좋았던 점이 컨콜에서 풀렸는지·커졌는지. 컨콜에서 다루지 않은 항목은 쓰지 않는다)
 녹취록 문장을 길게 옮기지 말고 짧게 바꿔 말한다(직접 인용은 15단어 미만, 한 번까지)."""
 
 
@@ -1011,6 +1119,394 @@ def setup(test: bool) -> int:
     return 0
 
 
+SECTOR_KO = {'Technology': '기술', 'Healthcare': '헬스케어', 'Financial Services': '금융', 'Consumer Cyclical': '경기소비재',
+             'Consumer Defensive': '필수소비재', 'Industrials': '산업재', 'Energy': '에너지', 'Basic Materials': '소재',
+             'Communication Services': '커뮤니케이션', 'Real Estate': '부동산', 'Utilities': '유틸리티'}
+INDUSTRY_KO = {
+    'Software - Application': '응용SW', 'Software - Infrastructure': '인프라SW', 'Semiconductors': '반도체',
+    'Semiconductor Equipment & Materials': '반도체 장비·소재', 'Communication Equipment': '통신장비', 'Computer Hardware': '컴퓨터 HW',
+    'Electronic Components': '전자부품', 'Information Technology Services': 'IT서비스', 'Scientific & Technical Instruments': '계측기기',
+    'Internet Content & Information': '인터넷', 'Internet Retail': '이커머스', 'Entertainment': '엔터', 'Telecom Services': '통신',
+    'Banks - Diversified': '은행', 'Banks - Regional': '지방은행', 'Capital Markets': '증권·자본시장', 'Asset Management': '자산운용',
+    'Credit Services': '카드·대출', 'Insurance - Diversified': '보험', 'Insurance - Property & Casualty': '손해보험',
+    'Insurance - Life': '생명보험', 'Financial Data & Stock Exchanges': '금융데이터·거래소',
+    'Drug Manufacturers - General': '대형 제약', 'Drug Manufacturers - Specialty & Generic': '특수·제네릭 제약', 'Biotechnology': '바이오',
+    'Medical Devices': '의료기기', 'Medical Instruments & Supplies': '의료용품', 'Diagnostics & Research': '진단·연구',
+    'Health Information Services': '헬스케어 IT', 'Healthcare Plans': '건강보험', 'Medical Care Facilities': '의료시설',
+    'Specialty Retail': '전문소매', 'Discount Stores': '할인점', 'Grocery Stores': '식료품점', 'Department Stores': '백화점',
+    'Apparel Retail': '의류 소매', 'Apparel Manufacturing': '의류', 'Footwear & Accessories': '신발·잡화', 'Restaurants': '외식',
+    'Auto Manufacturers': '완성차', 'Auto Parts': '자동차 부품', 'Recreational Vehicles': '레저 차량', 'Leisure': '레저',
+    'Home Improvement Retail': '주택용품 소매', 'Residential Construction': '주택건설', 'Travel Services': '여행', 'Lodging': '호텔',
+    'Packaged Foods': '가공식품', 'Beverages - Wineries & Distilleries': '주류', 'Beverages - Non-Alcoholic': '음료',
+    'Household & Personal Products': '생활용품', 'Tobacco': '담배', 'Farm Products': '농산물',
+    'Aerospace & Defense': '항공우주·방산', 'Specialty Industrial Machinery': '산업기계', 'Electrical Equipment & Parts': '전기장비',
+    'Engineering & Construction': '건설·엔지니어링', 'Integrated Freight & Logistics': '물류', 'Trucking': '트럭운송', 'Railroads': '철도',
+    'Airlines': '항공', 'Industrial Distribution': '산업재 유통', 'Specialty Business Services': '사업서비스', 'Consulting Services': '컨설팅',
+    'Staffing & Employment Services': '인력', 'Waste Management': '폐기물', 'Conglomerates': '복합기업', 'Farm & Heavy Construction Machinery': '중장비',
+    'Oil & Gas Integrated': '석유 메이저', 'Oil & Gas E&P': '석유 E&P', 'Oil & Gas Midstream': '미드스트림', 'Oil & Gas Equipment & Services': '유전 서비스',
+    'Oil & Gas Refining & Marketing': '정유', 'Uranium': '우라늄', 'Specialty Chemicals': '특수화학', 'Chemicals': '화학', 'Steel': '철강',
+    'Gold': '금', 'Copper': '구리', 'Other Industrial Metals & Mining': '금속·광업', 'Building Materials': '건자재',
+    'Utilities - Regulated Electric': '전력', 'Utilities - Independent Power Producers': '독립발전', 'REIT - Specialty': '특수 리츠',
+}
+
+
+def sector_label(info: dict) -> str:
+    sec, ind = info.get('sector'), info.get('industry')
+    ko = SECTOR_KO.get(sec or '', sec or '')
+    sub = INDUSTRY_KO.get(ind or '')
+    return f'{ko}/{sub}' if ko and sub else (ko or sub or '')
+
+
+def fq_end(fq) -> date | None:
+    """나스닥 'Oct/2026' → 2026-10-31 (이번에 발표하는 분기 말)"""
+    try:
+        m = datetime.strptime(fq, '%b/%Y')
+    except (TypeError, ValueError):
+        return None
+    nxt = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    return nxt - timedelta(days=1)
+
+
+def snapshot(sym: str, d: date) -> dict:
+    """야후에서 섹터·주가·분기 EPS(GAAP 희석·조정) — 발표 전 값. 실패한 칸은 비운다"""
+    import yfinance as yf
+    t = yf.Ticker(ysym(sym))
+    out = {'sym': sym, 'at': datetime.now(KST).isoformat(timespec='minutes')}
+    try:
+        i = t.info or {}
+        out.update({k: i.get(k) for k in ('sector', 'industry', 'trailingPE', 'forwardPE', 'trailingEps', 'currency', 'financialCurrency')})
+        out['price'] = i.get('regularMarketPrice') or i.get('currentPrice')
+        if i.get('nextFiscalYearEnd'):                       # 야후 0y = 이 날 끝나는 회계연도 (아직 4분기 발표 전이면 지난 날짜일 수 있다)
+            out['fy_end'] = datetime.fromtimestamp(i['nextFiscalYearEnd'], tz=ET).date().isoformat()
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf info {sym}: {e}')
+    try:   # 컨센 (0q 이번 분기 · +1q 다음 분기 · 0y 이번 회계연도 · +1y 다음 회계연도) — 발표 뒤엔 다음 기간으로 넘어간다
+        rev, eps, tr = t.revenue_estimate, t.earnings_estimate, t.eps_trend
+        est = {}
+        for per in ('0q', '+1q', '0y', '+1y'):
+            row = {}
+            if rev is not None and per in rev.index and rev.loc[per, 'avg'] == rev.loc[per, 'avg']:
+                row['rev'] = float(rev.loc[per, 'avg'])
+            if eps is not None and per in eps.index and eps.loc[per, 'avg'] == eps.loc[per, 'avg']:
+                row['eps'] = float(eps.loc[per, 'avg'])
+            if tr is not None and per in tr.index:
+                row['trend'] = {k: float(tr.loc[per, k]) for k in ('current', '7daysAgo', '30daysAgo', '90daysAgo')
+                                if k in tr.columns and tr.loc[per, k] == tr.loc[per, k]}
+            if row:
+                est[per] = row
+        out['est'] = est
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 컨센 {sym}: {e}')
+    try:
+        eh0 = t.earnings_history
+        if eh0 is not None and not eh0.empty and 'surprisePercent' in eh0:
+            out['surprise'] = [[str(k)[:10], float(v)] for k, v in eh0['surprisePercent'].items() if v == v]
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 서프 이력 {sym}: {e}')
+    if out.get('price'):
+        try:
+            out['implied'] = implied_move(t, out['price'], d)
+        except Exception as e:  # noqa: BLE001
+            print(f'  yf 옵션 {sym}: {e}')
+    try:
+        q = t.quarterly_income_stmt
+        if q is not None and 'Diluted EPS' in q.index:
+            out['gaap_q'] = [[str(k)[:10], float(v)] for k, v in q.loc['Diluted EPS'].items() if v == v]
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 분기 EPS {sym}: {e}')
+    try:
+        eh = t.earnings_history
+        if eh is not None and not eh.empty:
+            out['adj_q'] = sorted([[str(k)[:10], float(v)] for k, v in eh['epsActual'].items() if v == v], reverse=True)
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 조정 EPS {sym}: {e}')
+    try:   # 발표일별 조정 EPS (earnings_history 는 4분기뿐 — 이미 이번 분기가 들어갔을 때 1년 전 분기를 여기서 찾는다)
+        ed = t.get_earnings_dates(limit=12)
+        if ed is not None and 'Reported EPS' in ed:
+            out['adj_hist'] = [[str(k)[:10], float(v)] for k, v in ed['Reported EPS'].items() if v == v]
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 발표일별 EPS {sym}: {e}')
+    return out
+
+
+def implied_move(t, price: float, d: date):
+    """발표일 뒤 첫 만기 ATM 스트래들 ÷ 주가 = 옵션이 본 발표 반응 크기(대략, 만기까지 며칠 치 평소 변동이 섞인다)"""
+    exps = [e for e in (t.options or []) if date.fromisoformat(e) > d][:1]
+    if not exps:
+        return None
+    ch = t.option_chain(exps[0])
+    k = min(ch.calls.strike, key=lambda x: abs(x - price))
+    def mid(df):
+        row = df[df.strike == k]
+        if row.empty:
+            return None
+        row = row.iloc[0]
+        return (row.bid + row.ask) / 2 if row.bid > 0 and row.ask > 0 else (row.lastPrice or None)
+    c, pu = mid(ch.calls), mid(ch.puts)
+    if not c or not pu:
+        return None
+    return {'exp': exps[0], 'move': (c + pu) / price}
+
+
+def ttm(qs, end: date | None):
+    """end(이번 분기 말) 앞 4개 분기가 석 달 간격으로 이어져 있으면 (TTM 합, 1년 전 분기 EPS). 아니면 None"""
+    if not qs or not end:
+        return None
+    rows = sorted([(date.fromisoformat(a), v) for a, v in qs if date.fromisoformat(a) < end - timedelta(days=20)], reverse=True)[:4]
+    if len(rows) < 4 or not (70 <= (end - rows[0][0]).days <= 110) or not (330 <= (end - rows[3][0]).days <= 400):
+        return None
+    return sum(v for _, v in rows), rows[3][1]
+
+
+def same_cur(snap: dict) -> bool:
+    """실적 통화 = 주가 통화일 때만 분기 EPS 를 그대로 주가에 나눈다"""
+    a, b = snap.get('currency'), snap.get('financialCurrency')
+    return not a or not b or a == b
+
+
+def ttm_after_release(qs, hist, end: date | None, d: date):
+    """야후가 이미 이번 분기를 넣었을 때: (직전 TTM, 1년 전 분기) — 이번 분기 포함 4분기 합 − 이번 + 1년 전(발표일 ≈ d − 1년)"""
+    if not qs or not end:
+        return None
+    rows = sorted([(date.fromisoformat(a), v) for a, v in qs], reverse=True)[:4]
+    if len(rows) < 4 or abs((rows[0][0] - end).days) > 20 or not (250 <= (rows[0][0] - rows[3][0]).days <= 300):
+        return None
+    yago = [v for a, v in (hist or []) if 330 <= (d - date.fromisoformat(a)).days <= 400]
+    if len(yago) != 1:
+        return None
+    return sum(v for _, v in rows) - rows[0][1] + yago[0], yago[0]
+
+
+def money_eps(v: float) -> str:
+    return f'-${abs(v):.2f}' if v < 0 else f'${v:.2f}'
+
+
+def pe_txt(price, eps) -> str:
+    if not price or eps is None:
+        return '-'
+    return '적자' if eps <= 0 else f'{price / eps:.1f}x'
+
+
+def save_pre(c, d: date, snap: dict) -> None:
+    """발표 당일(ET) 07시 전에 찍은 것만 '발표 전'으로 둔다 — 그 뒤엔 이미 있는 값을 덮지 않는다"""
+    before = datetime.now(ET) < datetime.combine(d, datetime.min.time().replace(hour=7), ET)
+    if before or not c.execute('SELECT 1 FROM pre WHERE d=? AND sym=?', (d.isoformat(), snap['sym'])).fetchone():
+        c.execute('INSERT OR REPLACE INTO pre VALUES (?,?,?,?)', (d.isoformat(), snap['sym'], snap['at'], json.dumps(snap, ensure_ascii=False)))
+        c.commit()
+
+
+def load_pre(c, d: date, sym: str):
+    row = c.execute('SELECT data FROM pre WHERE d=? AND sym=?', (d.isoformat(), sym)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def multiple_lines(r: dict, snap: dict | None, gaap_new) -> list:
+    """Trailing PER 발표 전 → 실적 반영(같은 주가) → 주가 반응 뒤. 숫자는 전부 여기서 계산한다"""
+    if not snap or not same_cur(snap):
+        return []
+    p, end = r.get('px') or {}, fq_end(r.get('fq'))
+    if r['time'] == 'post':
+        p0, p1 = p.get('close'), (p['ah'][-1][1] if p.get('ah') else None)
+    else:
+        p0, p1 = p.get('prev'), p.get('close') or (p['pre'][1] if p.get('pre') else None)
+    p0 = p0 or snap.get('price')
+    sa = (r.get('sa') or {}).get('parsed') or {}
+    adj_new = sa.get('eps', {}).get('actual') if sa.get('eps', {}).get('basis', 'Non-GAAP') != 'GAAP' else None
+    if gaap_new is None and sa.get('eps', {}).get('basis') == 'GAAP':
+        gaap_new = sa['eps']['actual']
+    out = []
+    for label, qs, new in (('조정', snap.get('adj_q'), adj_new), ('GAAP', snap.get('gaap_q'), gaap_new)):
+        t = ttm(qs, end)
+        if not t and label == '조정' and r.get('d') and new is not None:
+            latest = max(qs or [['', None]])[1]
+            if latest is not None and abs(latest - new) <= 0.02:      # 야후가 넣은 이번 분기 = SA 실제치일 때만 (기준이 같다는 확인)
+                t = ttm_after_release(qs, snap.get('adj_hist'), end, r['d'])
+        if not t or new is None:
+            continue
+        before, yago = t
+        after = before - yago + new
+        chg = f' ({pct(after / before - 1)})' if before > 0 and after > 0 else ''
+        line = f'{label}  EPS {money_eps(before)} → {money_eps(after)}{chg} | PER {pe_txt(p0, before)} → {pe_txt(p0, after)}'
+        if p1 and after > 0:
+            line += f' → {pe_txt(p1, after)}(주가 {pct(p1 / p0 - 1)})' if p0 else ''
+        out.append(line)
+    if out:
+        out = ['━━ Trailing PER (발표 전 → 실적 반영 → 주가 반응)'] + out + ['EPS = 최근 4분기 합 (1년 전 분기 → 이번 분기로 교체)']
+    return out
+
+
+def add_months(x: date, n: int) -> date:
+    """월말 기준으로 n 달 뒤 (분기 말 계산용)"""
+    y, m = divmod(x.month - 1 + n, 12)
+    first = date(x.year + y, m + 1, 1)
+    return date(first.year + first.month // 12, first.month % 12 + 1, 1) - timedelta(days=1)
+
+
+def money_amt(v: float) -> str:
+    """원 단위 금액 → $781.7M / $11.63B"""
+    a = abs(v)
+    s_ = f'${a / 1e9:.2f}B' if a >= 1e9 else f'${a / 1e6:.1f}M'
+    return '-' + s_ if v < 0 else s_
+
+
+def surprise(actual, cons):
+    if actual is None or cons is None or cons == 0:
+        return None
+    return (actual - cons) / abs(cons)
+
+
+def mark_icon(v, band=0.005) -> str:
+    return '➖' if v is None or abs(v) < band else ('✅' if v > 0 else '❌')
+
+
+def yahoo_periods(snap: dict, q_end: date | None) -> dict:
+    """야후 컨센 기간 → 그 기간 끝나는 날. 발표 뒤에 받은 스냅샷이면 분기가 하나씩 밀려 있다"""
+    out = {}
+    if q_end:
+        rolled = any(abs((date.fromisoformat(a) - q_end).days) <= 20 for a, _ in snap.get('adj_q') or [])
+        q0 = add_months(q_end, 3) if rolled else q_end
+        out.update({'0q': q0, '+1q': add_months(q0, 3)})
+    if snap.get('fy_end'):
+        fy = date.fromisoformat(snap['fy_end'])
+        out.update({'0y': fy, '+1y': add_months(fy, 12)})
+    return out
+
+
+def cons_lines(r: dict, j: dict) -> list:
+    """컨센 대비 칸 — 숫자는 전부 코드가 계산. 컨센이 없는 줄은 쓰지 않는다"""
+    snap = r.get('snap') or {}
+    sa = (r.get('sa') or {}).get('parsed') or {}
+    q_end = fq_end(r.get('fq'))
+    late = bool(snap.get('late'))
+    L = []
+    rv = sa.get('rev') or {}
+    if rv.get('actual') is not None and rv.get('cons'):
+        v = surprise(rv['actual'], rv['cons'])
+        L.append(f'{mark_icon(v)} 매출 {money_amt(rv["actual"])} vs {money_amt(rv["cons"])} ({pct(v)})')
+    ep = sa.get('eps') or {}
+    if ep.get('actual') is not None and ep.get('cons') is not None:
+        v = surprise(ep['actual'], ep['cons'])
+        basis = 'GAAP EPS' if ep.get('basis') == 'GAAP' else '조정 EPS'
+        line = f'{mark_icon(v)} {basis} {money_eps(ep["actual"])} vs {money_eps(ep["cons"])} ({pct(v)})'
+        past = [v_ for a, v_ in sorted(snap.get('surprise') or []) if q_end and date.fromisoformat(a) < q_end - timedelta(days=20)][-4:]
+        if len(past) >= 2:
+            line += f' · 최근 {len(past)}분기 평균 {pct(sum(past) / len(past))}'
+        L.append(line)
+    # 가이던스 vs 컨센
+    if same_cur(snap):
+        per_end = yahoo_periods(snap, q_end)
+        est = snap.get('est') or {}
+        for g in j.get('guide') or []:
+            try:
+                lo, hi = float(g['low']), float(g.get('high', g['low']))
+                ge = date.fromisoformat(str(g['period_end'])[:7] + '-01')
+            except (KeyError, TypeError, ValueError):
+                continue
+            ge = add_months(ge, 0)
+            span = g.get('span') or ('y' if re.search(r'FY|연간|회계연도|full', str(g.get('label') or ''), re.I) else 'q')
+            per = next((k for k, e in per_end.items() if k.endswith(span) and abs((e - ge).days) <= 25), None)
+            if not per or per not in est:
+                continue
+            mid = (lo + hi) / 2
+            if g.get('metric') == 'rev' and est[per].get('rev'):
+                mult = {'B': 1e9, 'M': 1e6, 'K': 1e3}.get(str(g.get('unit') or 'M').upper(), 1e6)
+                c_ = est[per]['rev']
+                v = surprise(mid * mult, c_)
+                L.append(f'{"⬆" if (v or 0) > 0.005 else "⬇" if (v or 0) < -0.005 else "➖"} {g.get("label") or per} 매출 가이던스 '
+                         f'{money_amt(mid * mult)} vs {money_amt(c_)}{"*" if late else ""} ({pct(v)})')
+            elif g.get('metric') == 'eps' and est[per].get('eps') is not None:
+                c_ = est[per]['eps']
+                if late and (est[per].get('trend') or {}).get('7daysAgo') is not None:
+                    c_ = est[per]['trend']['7daysAgo']                     # 발표 뒤에 받았으면 일주일 전 값 = 발표 전 컨센
+                v = surprise(mid, c_)
+                L.append(f'{"⬆" if (v or 0) > 0.005 else "⬇" if (v or 0) < -0.005 else "➖"} {g.get("label") or per} EPS 가이던스 '
+                         f'{money_eps(mid)} vs {money_eps(c_)} ({pct(v)})')
+    extra = []
+    tr = ((snap.get('est') or {}).get('0q') or {}).get('trend') or {}
+    if not late and tr.get('current') and tr.get('30daysAgo'):
+        extra.append(f'발표 전 30일 EPS 추정 {pct(tr["current"] / tr["30daysAgo"] - 1)}')
+    im = snap.get('implied') or {}
+    if not late and im.get('move'):
+        extra.append(f'옵션 예상 ±{im["move"] * 100:.1f}% → 실제 {pct(r.get("react"))}')
+    if extra:
+        L.append(' · '.join(extra))
+    if any('*' in x for x in L):
+        L.append('* 발표 뒤 받은 컨센')
+    return L
+
+
+def release_time(sym: str, d: date):
+    """야후 예정 발표 시각(ET). 야후도 대개 장전 08:00·장후 16:00 으로만 적는다 — 대략으로 쓴다"""
+    import yfinance as yf
+    try:
+        ed = yf.Ticker(ysym(sym)).get_earnings_dates(limit=4)
+        for i in (ed.index if ed is not None else []):
+            if i.date() == d:
+                return i.to_pydatetime()
+    except Exception as e:  # noqa: BLE001
+        print(f'  yf 발표 시각 {sym}: {e}')
+    return None
+
+
+def upcoming(dry: bool, d=None, force: bool = False) -> int:
+    """저녁 18시: 그날(미국 날짜) 발표 예정 → '오늘 밤(장전) / 내일 새벽(장후)' 한 통. 시총 UPCOMING_MIN 이상·관심 종목은 전부 줄로, 나머지는 개수만"""
+    c = connect()
+    d = d or datetime.now(ET).date()                  # KST 18시 = ET 새벽 4~5시 → 그날 미국 날짜
+    key = f'upcoming:{d}'
+    if was_sent(c, key) and not dry and not force:
+        print(f'{key} 이미 보냄 (--force 로 다시)')
+        return 0
+    rows = calendar(d)
+    watch = load_watch()
+    seen, pick = set(), []
+    for r in sorted([r for r in rows if (r['mcap'] or 0) >= UPCOMING_MIN or r['sym'] in watch], key=lambda r: -(r['mcap'] or 0)):
+        base = re.sub(r'[.\-][A-Z]$', '', r['sym'])          # BF.A·BF.B 같은 주식 종류는 한 줄로
+        if base not in seen:
+            seen.add(base)
+            pick.append(r)
+    print(f'{d} 발표 예정 {len(rows)}곳, 줄로 쓸 곳 {len(pick)}')
+    if not rows:
+        return 0
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        got = list(ex.map(lambda r: (release_time(r['sym'], d), snapshot(r['sym'], d)), pick))
+    times = [t for t, _ in got]
+    for r, (_, snap) in zip(pick, got):
+        save_pre(c, d, snap)                          # 발표 전 값 — 다음 날 아침 글의 PER 변화에 쓴다
+        r['snap'] = snap
+    guess = {'pre': datetime.combine(d, datetime.min.time().replace(hour=8), ET),
+             'post': datetime.combine(d, datetime.min.time().replace(hour=16), ET)}
+    groups = {}
+    for r, t in zip(pick, times):
+        t = t or guess.get(r['time'])
+        k = t.astimezone(KST) if t else None
+        r['kst'] = k
+        groups.setdefault(k.date() if k else None, []).append(r)
+    today = datetime.now(KST).date()
+    L = [f'🗓 미국 실적 발표 예정 — {d:%m/%d}({WD[d.weekday()]}, ET)', '']
+    for day in sorted(groups, key=lambda x: (x is None, x)):
+        label = '시각 미정' if day is None else f'{WD[day.weekday()]} {day:%m/%d} ' + ('오늘 밤' if day == today else '새벽')
+        L.append(f'<b>━━ {label}</b>')
+        for r in sorted(groups[day], key=lambda r: (r['kst'] or datetime.max.replace(tzinfo=KST), -(r['mcap'] or 0))):
+            hm = f'{r["kst"]:%H:%M}' if r['kst'] else '--:--'
+            star = ' ⭐' if r['sym'] in watch else ''
+            nm = re.sub(r'\s*\(The\)|^The\s+', '', short_name(r['name']))
+            sn = r.get('snap') or {}
+            q = sorted(sn.get('gaap_q') or [], reverse=True)[:4]
+            eps4 = sum(v for _, v in q) if len(q) == 4 and (date.fromisoformat(q[0][0]) - date.fromisoformat(q[3][0])).days < 300 else sn.get('trailingEps')
+            if not same_cur(sn):                      # 캐나다 은행처럼 실적 통화(CAD)와 주가 통화(USD)가 다르면 야후가 환산한 값
+                eps4 = sn.get('trailingEps')
+            tags = [x for x in (sector_label(sn), f'PER {pe_txt(sn.get("price"), eps4)}' if sn.get('price') and eps4 is not None else '') if x]
+            L.append(f'{hm} | <b>{esc(r["sym"])}</b> {esc(nm)} ({fmt_cap(r["mcap"])}){star}' + (' · ' + ' · '.join(esc(x) for x in tags) if tags else ''))
+        L.append('')
+    rest = [r for r in rows if re.sub(r'[.\-][A-Z]$', '', r['sym']) not in seen]
+    if rest:
+        L.append(f'시총 ${UPCOMING_MIN / 1e9:.0f}B 미만 {len(rest)}곳은 뺌')
+    L.append('시각은 야후 예정 기준(장전 ≈ 22시, 장후 ≈ 06시 KST). PER = 주가 ÷ 최근 4분기 GAAP EPS. ⭐ 관심 종목')
+    text = '\n'.join(L).strip()
+    deliver(c, key, 'upcoming', d, '', text, dry, {'n': len(pick)})
+    return 0
+
+
 def auto(mode: str, dry: bool) -> int:
     """맥 예약 실행: 제대로 깨어 인터넷이 될 때까지 기다린 뒤 am/pm → calls. 도중에 잠들면 깬 뒤 한 번 다시"""
     try:
@@ -1068,6 +1564,16 @@ def main() -> int:
         return code
     if cmd == 'calls':
         return calls(dry, force)
+    if cmd == 'upcoming':                         # 맥 예약 18:00 (월~금). 잠든 맥이면 3시간까지 기다리고, 넘으면 접음
+        if not d:
+            global AWAKE_WAIT_MAX
+            AWAKE_WAIT_MAX = 3 * 3600
+            try:
+                wait_awake('발표 예정 알림')
+            except Asleep as e:
+                print(f'  {e} — 오늘 발표 예정 알림 건너뜀')
+                return 1
+        return upcoming(dry, d, force)
     print(__doc__)
     return 2
 

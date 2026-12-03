@@ -650,7 +650,7 @@ python3 build_docpool.py stats -v       # 월별 건수 · 증권사/종목을 �
   Motley Fool 녹취록(3~4일 늦음 → 따로 '🎙 컨콜 보강'). 나스닥 캘린더 EPS 예상은 GAAP 기준일 때가 있어 판정에 쓰지 않는다.
 - 고르기: 관심 종목(`semi_assets.json` 해외 종목 + `us_earn_watch.json`) / 시총 $50B 이상 / 시총 $10B 이상이면서 반응 ±7% 이상. 한 번에 10곳까지.
 - 글: 맥 `claude -p`(CLAUDE_CODE_OAUTH_TOKEN — 이 폴더 .env, 없으면 ~/Beom's China/.env). 자료에 없는 숫자는 로그에 '못 찾은 숫자'로 남긴다.
-- 예약: `launchd/com.kimbob.beomdashboard.usearn.plist` → `us_earn_run.sh` → `us_earn.py auto` (07:40 화~토 전날 미국 발표분, 22:20 월~금 그날 장전 대형주). 로그 `logs/us_earn.log`, 미리보기 `logs/us_earn_preview/`, 보낸 기록 `db/us_earn.db`.
+- 예약: `launchd/com.kimbob.beomdashboard.usearn.plist` → `us_earn_run.sh` → `us_earn.py auto` (07:40 화~토 전날 미국 발표분, 22:20 월~금 그날 장전 대형주) + `launchd/com.kimbob.beomdashboard.usearn-upcoming.plist` → `us_earn_run.sh upcoming` (18:00 월~금 그날 발표 예정). 로그 `logs/us_earn.log`, 미리보기 `logs/us_earn_preview/`, 보낸 기록 `db/us_earn.db`.
 
 ```bash
 python3 us_earn.py setup --test                     # 처음 한 번: .env 에 US_TG_TOKEN 을 넣고 봇에게 /start 보낸 뒤

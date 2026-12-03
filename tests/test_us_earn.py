@@ -84,5 +84,52 @@ class AwakeTest(unittest.TestCase):
         self.assertEqual(calls, ['텔레그램 전송'])
 
 
+class MultipleTest(unittest.TestCase):
+    def test_fq_end_and_ttm(self):
+        self.assertEqual(U.fq_end('Oct/2026'), date(2026, 10, 31))
+        qs = [['2026-07-31', 0.5], ['2026-04-30', 0.05], ['2026-01-31', 0.18], ['2025-10-31', -0.02], ['2025-07-31', -0.58]]
+        tot, yago = U.ttm(qs, date(2026, 10, 31))
+        self.assertAlmostEqual(tot, 0.71)
+        self.assertAlmostEqual(yago, -0.02)
+        self.assertIsNone(U.ttm(qs[:3], date(2026, 10, 31)))              # 4분기가 안 되면 안 쓴다
+        self.assertIsNone(U.ttm(qs, date(2027, 4, 30)))                   # 직전 분기가 빠져 있으면 안 쓴다
+
+    def test_multiple_lines(self):
+        snap = {'currency': 'USD', 'financialCurrency': 'USD',
+                'adj_q': [['2026-07-31', 1.90], ['2026-04-30', 1.32], ['2026-01-31', 1.65], ['2025-10-31', 1.16]],
+                'gaap_q': [['2026-07-31', 0.5], ['2026-04-30', 0.05], ['2026-01-31', 0.18], ['2025-10-31', -0.02]]}
+        r = {'time': 'post', 'fq': 'Oct/2026', 'px': {'close': 336.0, 'ah': [('19:55', 304.0)]},
+             'sa': {'parsed': {'eps': {'basis': 'Non-GAAP', 'actual': 1.68}}}}
+        out = U.multiple_lines(r, snap, 0.74)
+        self.assertIn('조정  EPS $6.03 → $6.55', out[1])                  # 6.03 − 1.16 + 1.68
+        self.assertIn('PER 55.7x → 51.3x → 46.4x', out[1])
+        self.assertIn('GAAP  EPS $0.71 → $1.47', out[2])                 # 0.71 − (−0.02) + 0.74
+        self.assertEqual(U.multiple_lines(r, dict(snap, financialCurrency='CAD'), 0.74), [])
+
+
+class FormatTest(unittest.TestCase):
+    def test_clean_drops_vague(self):
+        self.assertEqual(U.clean('cRPO +52% (계산치)'), 'cRPO +52%')
+        self.assertEqual(U.clean('하락 원인은 자료상 확인 불가'), '')
+        self.assertEqual(U.lines_of({'good': ['a', '확인 불가 b', 'c']}, 'good', 4), ['a', 'c'])
+
+    def test_cons_lines(self):
+        snap = {'currency': 'USD', 'financialCurrency': 'USD', 'fy_end': '2027-01-31',
+                'adj_q': [['2026-07-31', 1.9]], 'surprise': [['2026-01-31', 0.1], ['2026-04-30', 0.06], ['2026-07-31', 0.08]],
+                'est': {'0q': {'rev': 761e6, 'eps': 1.6, 'trend': {'current': 1.6, '30daysAgo': 1.5}},
+                        '+1q': {'rev': 806e6, 'eps': 1.7}, '0y': {'rev': 3010e6, 'eps': 6.5}},
+                'implied': {'move': 0.081}}
+        r = {'fq': 'Oct/2026', 'snap': snap, 'react': -0.095,
+             'sa': {'parsed': {'rev': {'actual': 781.7e6, 'cons': 761.8e6}, 'eps': {'basis': 'Non-GAAP', 'actual': 1.68, 'cons': 1.61}}}}
+        j = {'guide': [{'label': '4Q', 'metric': 'rev', 'period_end': '2027-01', 'low': 814, 'high': 819, 'unit': 'M'},
+                       {'label': 'FY27', 'span': 'y', 'metric': 'eps', 'period_end': '2027-01', 'low': 6.64, 'high': 6.68, 'unit': '$'}]}
+        L = U.cons_lines(r, j)
+        self.assertEqual(L[0], '✅ 매출 $781.7M vs $761.8M (+2.6%)')
+        self.assertIn('최근 3분기 평균 +8.0%', L[1])
+        self.assertEqual(L[2], '⬆ 4Q 매출 가이던스 $816.5M vs $806.0M (+1.3%)')
+        self.assertEqual(L[3], '⬆ FY27 EPS 가이던스 $6.66 vs $6.50 (+2.5%)')
+        self.assertEqual(L[4], '발표 전 30일 EPS 추정 +6.7% · 옵션 예상 ±8.1% → 실제 -9.5%')
+
+
 if __name__ == '__main__':
     unittest.main()
