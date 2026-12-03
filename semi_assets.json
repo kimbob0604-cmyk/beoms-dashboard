@@ -14,7 +14,12 @@
   {
    "id": "dc",
    "name": "데이터센터 인프라",
-   "desc": "전력·냉각·건설"
+   "desc": "냉각·운영·건설"
+  },
+  {
+   "id": "pwr",
+   "name": "전력계통",
+   "desc": "발전·송변전·배전·백업"
   },
   {
    "id": "design",
@@ -110,16 +115,37 @@
   {
    "id": "psu",
    "stage": "sys",
-   "name": "서버 전원·전력부품",
+   "name": "랙·보드 전원",
    "driver": "랙당 전력 상승(100kW→MW), 800V DC 전환 → PSU·MLCC·인덕터",
-   "sn": "서버 전원·부품"
+   "sn": "랙·보드 전원"
   },
   {
-   "id": "power",
-   "stage": "dc",
-   "name": "전력기기(변압기·배전)",
-   "driver": "데이터센터 전력 수요 → 변압기·차단기·전선",
-   "sn": "전력기기"
+   "id": "pgen",
+   "stage": "pwr",
+   "name": "전원(발전 설비·발전사)",
+   "driver": "발전 용량 부족·자가발전 → 가스터빈·원전·연료전지 (주문→인도 3~4년)",
+   "sn": "전원"
+  },
+  {
+   "id": "pgrid",
+   "stage": "pwr",
+   "name": "송전·변전",
+   "driver": "전력망 증설·신규 수전 → 초고압 변압기·GIS·케이블 (납기 2~4년, 수주잔고 먼저)",
+   "sn": "송전·변전"
+  },
+  {
+   "id": "pdist",
+   "stage": "pwr",
+   "name": "구내 배전",
+   "driver": "데이터센터 착공 → 수배전반·배전 변압기·버스웨이 (착공 후 6~18개월)",
+   "sn": "구내 배전"
+  },
+  {
+   "id": "pbak",
+   "stage": "pwr",
+   "name": "백업·품질",
+   "driver": "준공 전 설치·AI 부하 순간 피크 → UPS·ESS·비상 발전기·슈퍼커패시터",
+   "sn": "백업·품질"
   },
   {
    "id": "cool",
@@ -134,6 +160,13 @@
    "name": "데이터센터 운영·건설",
    "driver": "AI 데이터센터 임대·운영, 팹·데이터센터 시공",
    "sn": "DC 운영·건설"
+  },
+  {
+   "id": "altdc",
+   "stage": "dc",
+   "name": "해상·우주 데이터센터",
+   "driver": "부유식·해저·궤도 데이터센터 실증 → 조선·위성 (매출 비중 아직 작음, 꼬리표 dc:fdc·dc:space)",
+   "sn": "해상·우주 DC"
   },
   {
    "id": "accel",
@@ -420,7 +453,7 @@
   {
    "code": "000500",
    "n": "가온전선",
-   "cell": "power",
+   "cell": "pgrid",
    "also": [],
    "p": "전력 케이블",
    "ai": "데이터센터 배전 케이블 — 비중 작음",
@@ -467,8 +500,10 @@
   {
    "code": "001440",
    "n": "대한전선",
-   "cell": "power",
-   "also": [],
+   "cell": "pgrid",
+   "also": [
+    "dc:fdc"
+   ],
    "p": "초고압 전력·해저케이블",
    "ai": null,
    "conf": 0.5,
@@ -638,7 +673,7 @@
   {
    "code": "010120",
    "n": "LS ELECTRIC",
-   "cell": "power",
+   "cell": "pdist",
    "also": [],
    "p": "배전·변압·수배전반",
    "ai": "북미 데이터센터 전력기기",
@@ -659,7 +694,7 @@
    "n": "대한광통신",
    "cell": "conn",
    "also": [
-    "power"
+    "pgrid"
    ],
    "p": "광섬유·광케이블·전력케이블",
    "ai": "미국 AI DC용 864심 광케이블 누적 2744만달러 수주",
@@ -751,7 +786,7 @@
   {
    "code": "015860",
    "n": "일진홀딩스",
-   "cell": "power",
+   "cell": "pgrid",
    "also": [],
    "p": "전선·변압기(일진전기)",
    "ai": "북미 변압기·AI DC 전력 수요",
@@ -1461,7 +1496,7 @@
   {
    "code": "062040",
    "n": "산일전기",
-   "cell": "power",
+   "cell": "pdist",
    "also": [],
    "p": "대형 변압기",
    "ai": "북미 데이터센터·전력망",
@@ -2391,7 +2426,7 @@
   {
    "code": "103590",
    "n": "일진전기",
-   "cell": "power",
+   "cell": "pgrid",
    "also": [],
    "p": "초고압 변압기·전선",
    "ai": "전력망 중전기",
@@ -2571,7 +2606,7 @@
   {
    "code": "119850",
    "n": "지엔씨에너지",
-   "cell": "power",
+   "cell": "pbak",
    "also": [],
    "p": "비상 발전기",
    "ai": "데이터센터 비상 발전 설비",
@@ -3506,8 +3541,10 @@
   {
    "code": "267260",
    "n": "HD현대일렉트릭",
-   "cell": "power",
-   "also": [],
+   "cell": "pgrid",
+   "also": [
+    "dc:fdc"
+   ],
    "p": "대형 변압기·배전반",
    "ai": "전력망·데이터센터 전력기기",
    "conf": 0.9,
@@ -3618,8 +3655,10 @@
   {
    "code": "298040",
    "n": "효성중공업",
-   "cell": "power",
-   "also": [],
+   "cell": "pgrid",
+   "also": [
+    "dc:fdc"
+   ],
    "p": "대형 변압기·차단기",
    "ai": "전력망·데이터센터 전력기기",
    "conf": 0.9,
@@ -4665,8 +4704,9 @@
    "p": "테라헤르츠 패키징 검사장비",
    "ai": null,
    "conf": 0.75,
-   "note": null,
-   "reviewed": false
+   "note": "펀더 매출이 0으로 읽힘(외국 기업 보고서) → 분기 실적 뺌",
+   "reviewed": false,
+   "qbad": true
   },
   {
    "code": "037350",
@@ -5226,7 +5266,7 @@
   {
    "tk": "ETN",
    "n": "이튼",
-   "cell": "power",
+   "cell": "pdist",
    "src": "sec",
    "p": "전력관리·UPS·배전",
    "ai": "AI 데이터센터 전력 인프라",
@@ -5243,7 +5283,10 @@
    "ai": "AI 랙 전원·액냉",
    "country": "US",
    "chk": false,
-   "reviewed": false
+   "reviewed": false,
+   "also": [
+    "pbak"
+   ]
   },
   {
    "tk": "2308.TW",
@@ -5270,7 +5313,7 @@
   {
    "tk": "SU.PA",
    "n": "슈나이더 일렉트릭",
-   "cell": "power",
+   "cell": "pdist",
    "src": "yf",
    "p": "전력·냉각",
    "ai": "AI 데이터센터 전력",
@@ -5281,7 +5324,7 @@
   {
    "tk": "6501.T",
    "n": "히타치",
-   "cell": "power",
+   "cell": "pgrid",
    "src": "yf",
    "p": "전력 인프라·IT",
    "ai": "데이터센터 전력 변압",
@@ -5543,7 +5586,9 @@
    "ai": "엔터프라이즈 SSD 수요",
    "country": "JP",
    "chk": false,
-   "reviewed": false
+   "reviewed": false,
+   "qbad": true,
+   "note": "야후 분기 매출에 누적치가 섞여(2025Q4·2026Q2·Q3) 분기 실적은 빼고 시총만 씀"
   },
   {
    "tk": "SNDK",
@@ -6283,6 +6328,556 @@
    "src": "yf",
    "p": "전력반도체·AI 서버 전원",
    "ai": null,
+   "reviewed": false,
+   "also": [
+    "psu"
+   ]
+  },
+  {
+   "code": "034020",
+   "n": "두산에너빌리티",
+   "cell": "pgen",
+   "also": [],
+   "p": "가스·스팀터빈, 원전 주기기",
+   "ai": "미국 데이터센터향 380MW 가스터빈 수주(2025-10 2기·2026-03 7기)",
+   "conf": 0.7,
+   "note": null,
+   "reviewed": false
+  },
+  {
+   "code": "083650",
+   "n": "비에이치아이",
+   "cell": "pgen",
+   "also": [],
+   "p": "배열회수보일러(HRSG)",
+   "ai": "가스복합 발전 증설 — 간접",
+   "conf": 0.4,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "052690",
+   "n": "한전기술",
+   "cell": "pgen",
+   "also": [],
+   "p": "원전 설계",
+   "ai": "원전 증설 — 간접",
+   "conf": 0.3,
+   "note": "간접 노출",
+   "reviewed": false
+  },
+  {
+   "code": "336260",
+   "n": "두산퓨얼셀",
+   "cell": "pgen",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "발전용 연료전지",
+   "ai": null,
+   "conf": 0.4,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "006260",
+   "n": "LS",
+   "cell": "pgrid",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "지주(LS전선 초고압·해저 케이블)",
+   "ai": null,
+   "conf": 0.5,
+   "note": "지주, 간접 노출",
+   "reviewed": false
+  },
+  {
+   "code": "006340",
+   "n": "대원전선",
+   "cell": "pgrid",
+   "also": [],
+   "p": "전력 케이블",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "229640",
+   "n": "LS에코에너지",
+   "cell": "pgrid",
+   "also": [],
+   "p": "전력 케이블(베트남·미얀마)",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "017510",
+   "n": "세명전기",
+   "cell": "pgrid",
+   "also": [],
+   "p": "송전선 금구류",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "006910",
+   "n": "보성파워텍",
+   "cell": "pgrid",
+   "also": [],
+   "p": "송전 철탑·전력 기자재",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "015760",
+   "n": "한국전력",
+   "cell": "pgrid",
+   "also": [],
+   "p": "국내 송배전망 운영",
+   "ai": "국내 데이터센터 수전 — 수요 지표",
+   "conf": 0.3,
+   "note": "망 운영사(수요 지표)",
+   "reviewed": false
+  },
+  {
+   "code": "033100",
+   "n": "제룡전기",
+   "cell": "pdist",
+   "also": [],
+   "p": "배전 변압기(미국 수출)",
+   "ai": null,
+   "conf": 0.5,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "189860",
+   "n": "서전기전",
+   "cell": "pdist",
+   "also": [],
+   "p": "수배전반",
+   "ai": null,
+   "conf": 0.4,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "017040",
+   "n": "광명전기",
+   "cell": "pdist",
+   "also": [],
+   "p": "수배전반",
+   "ai": null,
+   "conf": 0.4,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "007610",
+   "n": "선도전기",
+   "cell": "pdist",
+   "also": [],
+   "p": "수배전반·차단기",
+   "ai": null,
+   "conf": 0.4,
+   "note": "DC 노출 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "126340",
+   "n": "비나텍",
+   "cell": "pbak",
+   "also": [],
+   "p": "슈퍼커패시터",
+   "ai": "블룸에너지·ACBEL 데이터센터용 공급 공시",
+   "conf": 0.5,
+   "note": null,
+   "reviewed": false
+  },
+  {
+   "code": "006400",
+   "n": "삼성SDI",
+   "cell": "pbak",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "배터리(ESS·UPS)",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 비중 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "373220",
+   "n": "LG에너지솔루션",
+   "cell": "pbak",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "배터리(ESS·UPS)",
+   "ai": null,
+   "conf": 0.3,
+   "note": "DC 비중 [확인 필요]",
+   "reviewed": false
+  },
+  {
+   "code": "010140",
+   "n": "삼성중공업",
+   "cell": "altdc",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "조선(부유식 데이터센터 설계)",
+   "ai": "200MW 부유식 DC 설계 ABS AiP(2026-08), 2028년 2분기 상용화 목표(보도)",
+   "conf": 0.2,
+   "note": "매출 비중 미미",
+   "reviewed": false
+  },
+  {
+   "code": "042660",
+   "n": "한화오션",
+   "cell": "altdc",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "조선(부유식 데이터센터 설계)",
+   "ai": "60MW급 부유식 DC 설계 공개(가스텍 2026, ABS 기본인증)",
+   "conf": 0.2,
+   "note": "매출 비중 미미",
+   "reviewed": false
+  },
+  {
+   "code": "009540",
+   "n": "HD한국조선해양",
+   "cell": "altdc",
+   "also": [
+    "dc:fdc"
+   ],
+   "p": "조선 지주",
+   "ai": null,
+   "conf": 0.1,
+   "note": "매출 비중 미미",
+   "reviewed": false
+  },
+  {
+   "code": "099320",
+   "n": "쎄트렉아이",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "지구관측 위성 본체",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "012450",
+   "n": "한화에어로스페이스",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "발사체 엔진·위성",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "272210",
+   "n": "한화시스템",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "위성 통신·탑재체",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "189300",
+   "n": "인텔리안테크",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "위성 통신 안테나",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "211270",
+   "n": "AP위성",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "위성 통신 단말·위성 본체",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "451760",
+   "n": "컨텍",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "위성 지상국",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "462350",
+   "n": "이노스페이스",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "소형 발사체",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "code": "047810",
+   "n": "한국항공우주",
+   "cell": "altdc",
+   "also": [
+    "dc:space"
+   ],
+   "p": "항공기·위성",
+   "ai": null,
+   "conf": 0.1,
+   "note": "우주 DC 간접",
+   "reviewed": false
+  },
+  {
+   "tk": "GEV",
+   "n": "GE 버노바",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "가스터빈·전력망 장비",
+   "ai": "가스터빈 수주잔고 — 데이터센터 전력",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "ENR.DE",
+   "n": "지멘스 에너지",
+   "cell": "pgen",
+   "src": "yf",
+   "p": "가스터빈·송변전",
+   "ai": "가스터빈·변압기",
+   "country": "DE",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "7011.T",
+   "n": "미쓰비시중공업",
+   "cell": "pgen",
+   "src": "yf",
+   "p": "가스터빈",
+   "ai": "대형 가스터빈",
+   "country": "JP",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "CAT",
+   "n": "캐터필러",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "발전 엔진·비상 발전기",
+   "ai": "데이터센터 자가·비상 발전",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "BE",
+   "n": "블룸에너지",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "연료전지",
+   "ai": "브룩필드 최대 50억 달러 데이터센터 연료전지 배치(2025-10)",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "CEG",
+   "n": "컨스텔레이션 에너지",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "발전사(원전, PPA)",
+   "ai": "발전사 — 빅테크 원전 PPA",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "VST",
+   "n": "비스트라",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "발전사(가스·원전, PPA)",
+   "ai": "발전사 — 데이터센터 PPA",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "TLN",
+   "n": "탈렌 에너지",
+   "cell": "pgen",
+   "src": "sec",
+   "p": "발전사(원전, PPA)",
+   "ai": "발전사 — 아마존 최대 1,920MW 17년 PPA",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "PRY.MI",
+   "n": "프리즈미안",
+   "cell": "pgrid",
+   "src": "yf",
+   "p": "초고압·해저 케이블",
+   "ai": "전력망 케이블",
+   "country": "IT",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "NEX.PA",
+   "n": "넥상스",
+   "cell": "pgrid",
+   "src": "yf",
+   "p": "초고압·해저 케이블",
+   "ai": "전력망 케이블",
+   "country": "FR",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "PWR",
+   "n": "퀀타 서비스",
+   "cell": "pgrid",
+   "src": "sec",
+   "p": "송전·변전 시공",
+   "ai": "전력망·데이터센터 전력 시공",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "HUBB",
+   "n": "허벨",
+   "cell": "pgrid",
+   "src": "sec",
+   "p": "송배전 부품",
+   "ai": "전력망 부품",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "ABBN.SW",
+   "n": "ABB",
+   "cell": "pdist",
+   "src": "yf",
+   "p": "배전·전력 변환",
+   "ai": "데이터센터 배전",
+   "country": "CH",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "LR.PA",
+   "n": "르그랑",
+   "cell": "pdist",
+   "src": "yf",
+   "p": "배전·데이터센터 인프라",
+   "ai": "데이터센터 배전·랙 전원",
+   "country": "FR",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "POWL",
+   "n": "파웰 인더스트리",
+   "cell": "pdist",
+   "src": "sec",
+   "p": "수배전반",
+   "ai": "데이터센터·산업 수배전반",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "FLNC",
+   "n": "플루언스 에너지",
+   "cell": "pbak",
+   "src": "sec",
+   "p": "ESS",
+   "ai": "데이터센터 ESS",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "NVTS",
+   "n": "나비타스",
+   "cell": "psu",
+   "src": "sec",
+   "p": "GaN·SiC 전력반도체",
+   "ai": "엔비디아 800V DC 파트너",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "tk": "VICR",
+   "n": "바이코",
+   "cell": "psu",
+   "src": "sec",
+   "p": "고밀도 전력 모듈",
+   "ai": "랙·보드 전원 모듈",
+   "country": "US",
+   "chk": true,
+   "reviewed": false
+  },
+  {
+   "code": "066570",
+   "n": "LG전자",
+   "cell": "cool",
+   "also": [],
+   "p": "칠러·HVAC",
+   "ai": "데이터센터 칠러·냉각",
+   "conf": 0.3,
+   "note": "DC 비중 [확인 필요]",
    "reviewed": false
   }
  ]

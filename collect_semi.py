@@ -104,6 +104,8 @@ def sec_series(facts_json: dict) -> dict:
             for e, v in s.items():
                 merged.setdefault(e, v)
         out[m] = {e: v / 1e6 * (-1 if m == 'capex' and v < 0 else 1) for e, v in merged.items()}
+        if m == 'rev':     # 누적끼리 뺀 4분기가 0 이하 = 연간(재작성)과 9개월(재작성 전)이 섞인 것 (APLD 2025-05) → 버린다
+            out[m] = {e: v for e, v in out[m].items() if v > 0}
     return out
 
 

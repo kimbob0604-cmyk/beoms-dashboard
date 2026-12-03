@@ -1176,6 +1176,70 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
 .fd-earnq td { white-space: nowrap; }
 
 /* ---------- 반도체 탭 (semi.js) ---------- */
+/* 반도체 탭 구조 그림 (public/figs, 양식 docs/figs-style.md) — 그림 안 색은 이 토큰만 쓴다 */
+.sm-figcard {
+  --fg:#1d2733; --fg2:#4e5968; --fg3:#aab2bd; --bg:#ffffff;
+  --m-si:#9fb3c8; --m-cu:#c8773a; --m-sol:#b9bec6; --m-mold:#55665f; --m-sub:#6f9a6a; --m-ox:#cfe6f5;
+  --m-metal:#d4d8dd; --m-cool:#2f7fd1; --m-hv:#cf3a35; --m-lv:#e08a1e; --m-hl:#7c4dce;
+  margin-bottom: 16px; padding: 14px 18px 16px;
+}
+:root[data-theme="dark"] .sm-figcard {
+  --fg:#e6e9ed; --fg2:#b0b8c1; --fg3:#4b525c; --bg:#191c22;
+  --m-si:#5d7690; --m-cu:#d98b4c; --m-sol:#8a9099; --m-mold:#7d9088; --m-sub:#5f8a5a; --m-ox:#2f5168;
+  --m-metal:#5a6069; --m-cool:#5aa1ea; --m-hv:#f0625c; --m-lv:#f2a33f; --m-hl:#a77cf0;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sm-figcard {
+  --fg:#e6e9ed; --fg2:#b0b8c1; --fg3:#4b525c; --bg:#191c22;
+  --m-si:#5d7690; --m-cu:#d98b4c; --m-sol:#8a9099; --m-mold:#7d9088; --m-sub:#5f8a5a; --m-ox:#2f5168;
+  --m-metal:#5a6069; --m-cool:#5aa1ea; --m-hv:#f0625c; --m-lv:#f2a33f; --m-hl:#a77cf0; } }
+.sm-fnav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.sm-fnav button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--chip); color: var(--sub); cursor: pointer; }
+.sm-fnav button:hover { color: var(--text); }
+.sm-fnav button.on { background: var(--text); color: var(--card); }
+.sm-fnav button.sub { font-size: 12px; padding: 5px 10px; }
+.sm-fnav .no { opacity: .6; margin-right: 4px; }
+.sm-farr { color: var(--muted); font-size: 12px; }
+.sm-fhead h3 { font-size: 17px; }
+.sm-fmks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.sm-fmk { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.sm-fmk .l { font-size: 11.5px; color: var(--sub); }
+.sm-fmk .v { font-size: 14px; font-weight: 800; margin: 2px 0; }
+.sm-fmk a, .sm-fmk span { font-size: 11px; color: var(--muted); }
+.sm-fsvg { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px; overflow-x: auto; }
+.sm-fsvg svg { display: block; width: 100%; min-width: 900px; height: auto; font-family: inherit; }
+.sm-co { cursor: pointer; }
+.sm-co:hover circle { stroke: var(--accent); stroke-width: 2; }
+.sm-co.on circle { fill: var(--accent); stroke: var(--accent); }
+.sm-co.on text { fill: #fff; }
+.sm-fbot { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+@media (max-width: 760px) { .sm-fbot { grid-template-columns: 1fr; } }
+.sm-plist { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.sm-plist li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.sm-plist li:hover { background: var(--hover); }
+.sm-plist li.on { background: color-mix(in srgb, var(--accent) 12%, var(--card)); font-weight: 700; }
+.sm-plist .n, .sm-phead .n { flex: none; display: inline-flex; width: 20px; height: 20px; border-radius: 50%; border: 1.2px solid var(--text); align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.sm-plist li.on .n, .sm-phead .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sm-ptam { font-size: 10px; font-weight: 800; color: var(--up); }
+.sm-fbot > * { min-width: 0; }
+.sm-ptbl td { overflow-wrap: anywhere; }
+.sm-fpart { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; min-height: 120px; }
+.sm-phint { margin: 30px 0; text-align: center; }
+.sm-phead { display: flex; align-items: center; gap: 8px; }
+.sm-phead h4 { margin: 0; font-size: 16px; }
+.sm-prole { margin: 6px 0 8px; font-size: 13px; color: var(--sub); line-height: 1.55; }
+.sm-ptbl th { width: 72px; white-space: nowrap; vertical-align: top; color: var(--muted); font-weight: 600; }
+.sm-pchip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 7px; border-radius: 6px; background: var(--chip); font-size: 12.5px; }
+.sm-pchip.kr a { font-weight: 700; }
+.sm-pchip.os { color: var(--sub); }
+.sm-pchip .sm-logo { height: 16px; max-width: 46px; width: auto; object-fit: contain; vertical-align: -3px; margin-right: 5px; padding: 1px 2px; border-radius: 3px; background: #fff; }
+.sm-ftypes { margin-top: 16px; }
+.sm-ftypes h4 { margin: 0 0 6px; font-size: 14px; }
+.sm-types td { min-width: 90px; vertical-align: top; }
+.sm-types td.nm { font-weight: 700; min-width: 120px; }
+.sm-fnotes { margin-top: 10px; }
+.sm-fnotes ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.sm-chainbox { margin-bottom: 16px; padding: 0; }
+.sm-chainbox > summary { cursor: pointer; padding: 14px 20px; font-weight: 700; font-size: 15px; }
 .sm-chain { margin-bottom: 16px; }
 .sm-wrap { padding: 8px 16px 4px; overflow-x: auto; }
 .sm-svg { width: 100%; min-width: 760px; height: auto; display: block; font-family: inherit; }

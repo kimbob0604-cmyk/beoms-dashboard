@@ -52,8 +52,21 @@ def domestic(fconn, code: str) -> dict:
     isf = facts.get((basis, 'is')) or {}
     out = {}
     for k in ('rev', 'op'):
-        out[k] = {cal_q(e): v for e, v in fund.quarterize(isf.get(k, {})).items()}
+        q = fund.quarterize(sane(isf.get(k, {})))
+        if k == 'rev':     # 누적끼리 뺀 4분기가 0 이하 = 연간(사업 정리 뒤 재작성)과 분기(재작성 전)가 섞인 것 (SKC 2023 등)
+            q = {e: v for e, v in q.items() if v > 0}
+        out[k] = {cal_q(e): v for e, v in q.items()}
     return out, '연결' if basis == 'C' else '별도'
+
+
+def sane(vals: dict) -> dict:
+    """한 보고서만 단위가 틀린 값을 뺀다 — 월평균이 그 종목 중앙값의 1,000배를 넘으면
+    (다원넥스뷰 2024 반기: 원 단위가 억원으로 들어와 100만 배)"""
+    pm = [abs(v) / fund._months(st, en) for (st, en), v in vals.items() if v]
+    if len(pm) < 4:
+        return vals
+    med = median(pm)
+    return {k: v for k, v in vals.items() if not med or abs(v) / fund._months(*k) <= med * 1000}
 
 
 CUST = [   # 계약상대 → 고객 묶음 (위에서부터 처음 맞는 것)
@@ -237,6 +250,8 @@ def build():
         if s.get('code'):
             c = s['code']
             ser, basis = domestic(fconn, c)
+            if s.get('qbad'):      # 분기 값을 믿을 수 없음 (사유는 note)
+                ser = {'rev': {}, 'op': {}}
             i = info.get(c, {})
             fx = fund_idx.get(c, {})
             x = {'c': c, 'n': i.get('n') or s['n'], 'mk': i.get('mk'), 'w': i.get('w'), 'mc': i.get('mc'), 'p': i.get('p'), 'ch': i.get('ch'),
@@ -246,7 +261,7 @@ def build():
                  'conn12': sum(1 for k in con.get(c, []) if not k['x'] and k['d'] >= (date.today() - timedelta(days=365)).isoformat())}
         else:
             tk = s['tk']
-            ser = ov.get(tk, {})
+            ser = {} if s.get('qbad') else ov.get(tk, {})     # qbad: 분기 값이 섞여 믿을 수 없음 (사유는 note)
             m = meta.get(tk, {})
             x = {'tk': tk, 'n': s['n'], 'ov': True, 'cur': m.get('cur'), 'unit': f"백만 {m.get('cur') or ''}".strip(),
                  'mc_usd': m.get('mcap_usd'), 'fx': m.get('fx_usd'), 'src': s.get('src')}

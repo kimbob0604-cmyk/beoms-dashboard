@@ -325,9 +325,9 @@
 
 ### 13.6 결정할 것
 
-1. **[결정]** 전력계통을 반도체 탭 안의 새 단계로 둘지, 따로 '전력' 탭을 둘지. 같은 `semi_assets.json`·도식을 쓰는 **반도체 탭 안**을 권한다.
-2. **[결정]** 미국 발전사(CEG·VST·TLN)를 종목 표에 넣을지, 수요 지표로만 쓸지. 데이터센터 PPA 가 주가를 움직이므로 **넣되 '발전사' 표시**를 권한다.
-3. **[결정]** EIA API 키 등록(무료, 이메일 필요). 정하기 전에는 PJM·SEC 만으로 시작한다.
+1. **[결정됨 2026-12-03]** 반도체 탭 안의 새 단계 `pwr` 로 둔다(그림 7 단선도와 같은 탭).
+2. **[결정됨 2026-12-03]** 미국 발전사(CEG·VST·TLN)는 `pgen` 칸에 넣고 제품 칸에 '발전사(PPA)'로 표시한다.
+3. **[보류]** EIA API 키 등록(무료, 이메일 필요)은 C단계에서 정한다. A단계에는 필요 없다.
 
 ### 13.7 단계
 
@@ -353,23 +353,23 @@
 - 전력기기 TAM 은 대부분 **데이터센터 밖 수요를 포함**한다. 카드에 '데이터센터 전용' / '전체 시장' 꼬리표를 붙인다. 데이터센터 전용 숫자가 있는 칸(UPS·PSU·DCPI)은 그것을 앞에 둔다.
 - 매년 1~2번 손으로 갱신한다. 날짜가 1년을 넘으면 카드에 '오래됨'을 띄운다.
 
-#### 첫 숫자 (2026-12-02 조사, 원문 대조 전 — 구현 때 각 원문을 열어 다시 확인)
+#### 첫 숫자 (2026-12-02 조사, 같은 날 원문 대조해 고침 — 결과는 13.12)
 
 | 칸 | 숫자 | 범위 | 출처 |
 |---|---|---|---|
-| 맨 위 | 데이터센터 전력 485TWh(2025) → 950TWh(2030) | 2035년 700~1,700TWh | [IEA Key Questions on Energy and AI](https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary) |
-| 맨 위 | 데이터센터 물리 인프라(전력+냉각) 2030년 1,200억 달러, 2025~30 연 22% | 2026-01 판은 800억 달러 이상 | [Dell'Oro](https://www.telecomtv.com/content/next-gen-telco-infra/datacentre-physical-infrastructure-market-forecast-to-reach-120bn-by-2030-delloro-group-56106/) |
-| 전원 | 가스터빈 수주 2025년 100~110GW, 생산 능력 60~70GW. 미국 대형 51GW | GE 버노바 수주잔고 83GW·지멘스 69GW·미쓰비시 35GW | [S&P Global](https://www.spglobal.com/energy/en/news-research/blog/electric-power/082526-global-gas-turbine-demand-enters-new-growth-cycle), [Oilprice(WoodMac 인용)](https://oilprice.com/Latest-Energy-News/World-News/Global-Gas-Turbine-Orders-Hit-Record-High-as-Power-Demand-Surges.html) |
-| 송전·변전 | 전력 변압기 304억 → 416억 달러(연 6.5%) | 2025년 248억~304억 | [MarketsandMarkets](https://rss.globenewswire.com/news-release/2025/09/29/3157392/0/en/Power-Transformer-Market-Size-Projected-to-Grow-41-62-billion-by-2030-MarketsandMarkets.html) |
+| 맨 위 | 데이터센터 전력 485TWh(2025) → 950TWh(2030) | 2035년 범위는 원문(403)에서 확인 못 함 | [IEA Key Questions on Energy and AI](https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary) |
+| 맨 위 | 데이터센터 물리 인프라(전력+냉각) 2030년 1,200억 달러, 2025~30 연 22% | 발표 2026-08-19 | [Dell'Oro](https://www.telecomtv.com/content/next-gen-telco-infra/datacentre-physical-infrastructure-market-forecast-to-reach-120bn-by-2030-delloro-group-56106/) |
+| 전원 | 가스터빈 2025년 말 세계 수주잔고 약 110GW, 생산 능력 연 60~70GW (Wood Mackenzie) | 회사별 잔고·미국 51GW 는 원문 확인 못 해 뺌 | [S&P Global](https://www.spglobal.com/energy/en/news-research/blog/electric-power/082526-global-gas-turbine-demand-enters-new-growth-cycle), [Oilprice(WoodMac 인용)](https://oilprice.com/Latest-Energy-News/World-News/Global-Gas-Turbine-Orders-Hit-Record-High-as-Power-Demand-Surges.html) |
+| 송전·변전 | 전력 변압기 304억 → 416억 달러(연 6.5%) | 발표 2025-09-28 (범위 출처는 확인 못 함) | [MarketsandMarkets](https://rss.globenewswire.com/news-release/2025/09/29/3157392/0/en/Power-Transformer-Market-Size-Projected-to-Grow-41-62-billion-by-2030-MarketsandMarkets.html) |
 | 송전·변전 | HVDC 156억 → 221억 달러(연 7.2%) | 한 곳뿐 | [MarketsandMarkets](https://www.marketsandmarkets.com/PressReleases/hvdc-grid.asp) |
-| 송전·변전 | 고압 케이블 378억~464억 달러(2025) | 2034년 650억~700억 | [IMARC](https://www.imarcgroup.com/high-voltage-cable-market-statistics) |
-| 구내 배전 | 스위치기어 1,037억 → 1,367억 달러(연 5.7%, 전체 시장) | 2025년 1,000억~1,230억 | [MarketsandMarkets](https://www.marketsandmarkets.com/PressReleases/switchgear.asp) |
-| 백업·품질 | 데이터센터 UPS 88억 → 125억 달러(연 7.3%) | 2025년 41억~88억 | [MarketsandMarkets](https://www.marketsandmarkets.com/PressReleases/data-center-ups.asp) |
-| 랙 전원 | 데이터센터 PSU 70억+(2025) → 140억 달러(2030) | 델타·라이트온·화웨이·AE 합계 60%+ | [Yole](https://www.yolegroup.com/product/report/power-electronics-for-datacenters-2025/) |
+| 송전·변전 | 고압 케이블 464억(2025) → 704억 달러(2034), 연 4.6% | 한 곳뿐, 2026-04 | [IMARC](https://www.imarcgroup.com/high-voltage-cable-market-statistics) |
+| 구내 배전 | 스위치기어 1,102억(2026) → 1,530억 달러(2031), 연 6.8%(전체 시장) | 원문이 2026→2031 판으로 바뀜 | [MarketsandMarkets](https://www.marketsandmarkets.com/PressReleases/switchgear.asp) |
+| 백업·품질 | 데이터센터 UPS 88억 → 125억 달러(연 7.3%) | 발표 2025-10 (범위 출처는 확인 못 함) | [MarketsandMarkets](https://www.marketsandmarkets.com/PressReleases/data-center-ups.asp) |
+| 랙 전원 | 데이터센터 PSU 70억+(2025) → 140억 달러(2030) | 원문 유료 → 2차 보도로 대조, 상위 4사 60% 는 확인 못 함 | [Yole](https://www.yolegroup.com/product/report/power-electronics-for-datacenters-2025/) |
 | 보드 전원 | 데이터센터 IVR 44억(2025) → 107억 달러(2032) | 정의가 업체마다 다름 | [MarketsandMarkets](https://www.marketsandmarkets.com/Market-Reports/data-center-integrated-voltage-regulator-ivr-market-211750347.html) |
-| 1GW 비용 | 애빌린 1GW 약 300억 달러 중 칩 170억·전력 인프라 30억·건물 24억 | 발전소 20억~30억/GW, 시설 100억~150억/GW(람다 CTO) | [Bloomberg 인용](https://aiweekly.co/alerts/bloomberg-pegs-abilene-1gw-ai-data-center-at-30b-17b-on-chips), [Investing.com](https://www.investing.com/news/stock-market-news/how-much-does-a-gw-of-data-center-capacity-actually-cost-4314046) |
+| 1GW 비용 | 애빌린 1GW 약 300억 달러 중 칩 170억·전력 인프라 30억·건물 24억 | Bernstein: GW당 약 350억 달러(엔비디아 추정 500억~600억) | [Bloomberg 인용](https://aiweekly.co/alerts/bloomberg-pegs-abilene-1gw-ai-data-center-at-30b-17b-on-chips), [Investing.com](https://www.investing.com/news/stock-market-news/how-much-does-a-gw-of-data-center-capacity-actually-cost-4314046) |
 | 국내 | 3사 수주잔고 3Q26 약 38조(효성 중공업 18.9조·HD현대일렉 88.4억 달러·LS 7.0조) | 분기보고서로 다시 확인 | [비즈워치 2026-11-04](https://news.bizwatch.co.kr/article/industry/2026/11/04/0040) |
-| 국내 | 대미 변압기 수출 2025년 약 21억 달러, 그중 초고압 7.4억 달러 | 품목 범위가 기사마다 다름 → 관세청 HS 로 직접 | 보도 집계(기사 특정 전 [확인 필요]). 초고압 1~10월 6.3억 달러는 [아시아경제 2025-12-31](https://view.asiae.co.kr/en/article/2025123109041694911) |
+| 국내 | 대미 변압기 수출 2025년 약 21억 달러, 그중 초고압 7.4억 달러 | 품목 범위가 기사마다 다름 → 관세청 HS 로 직접 | 보도 집계(기사 특정 전 [확인 필요]). 초고압(10MVA 초과) 1~11월 누계 6.9억 달러는 [아시아경제 2025-12-31](https://view.asiae.co.kr/en/article/2025123109041694911) |
 
 #### 구현 순서 (A단계를 잘게)
 | # | 할 일 | 파일 |
@@ -385,7 +385,7 @@
 ### 13.9 그림 방식 바꿈 — 인포그래픽 말고 실제 구조 그림 (2026-12-02, 사용자 정정)
 
 13.8의 카드·막대 예시는 쓰지 않는다. 사용자 요구는 **실제 물건을 재구성한 전문 기술 그림**이고, 밸류체인 **모든 단계**에 같은 방식을 쓴다.
-양식 기준: `public/figs_mock/STYLE.md` (도법, 재료 색 토큰, 번호 지시선, 치수선, 범례 JSON 형식).
+양식 기준: `docs/figs-style.md` (도법, 재료 색 토큰, 번호 지시선, 치수선, 범례 JSON 형식).
 
 | # | 단계 | 그림 | 도법 |
 |---|---|---|---|
@@ -398,12 +398,12 @@
 | 7 | 전력계통 | 발전기→송전→변전→중압→저압→UPS→랙→VRM→GPU | IEC 단선도 |
 
 - 그림 번호마다 범례 표: 부품·역할·국내·해외·장비·소재(국내 공급사)·시장 규모(출처 있는 숫자만, 없으면 '조사 중').
-- 예시: `public/figs_mock/index.html` (그림 `<id>.svg` + 범례 `<id>.json`). 확정되면 `semi.html` 도식 칸을 누르면 해당 그림이 열리게 붙이고, 범례의 종목은 `semi_assets.json` 칸과 맞춘다.
+- 예시: `public/figs/<id>.svg` + 범례 `<id>.json` (반도체 탭 맨 위 그림 칸). 확정되면 `semi.html` 도식 칸을 누르면 해당 그림이 열리게 붙이고, 범례의 종목은 `semi_assets.json` 칸과 맞춘다.
 - 13.8의 TAM 숫자 원칙(출처·범위·데이터센터 전용 여부)은 그대로 쓴다.
 
 ### 13.10 데이터센터 종류 (2026-12-02, 사용자 요청: 온그리드·FDC·우주 등)
 
-6단계 '데이터센터'를 종류별 하위 그림으로 나누고, 종류 비교표를 단다(`figs_mock/index.html` 의 6. 종류 비교).
+6단계 '데이터센터'를 종류별 하위 그림으로 나누고, 종류 비교표를 단다(`반도체 탭` 의 6. 종류 비교).
 
 | 하위 | 종류 | 그림 | 국내 연결 (초안, 그림 JSON 에서 확정) |
 |---|---|---|---|
@@ -415,3 +415,40 @@
 - 비교표 열: 전력원, 냉각, PUE, 규모, 시점, 대표 사업자, 국내 종목, 투자 규모(출처 있는 것만), 리스크.
 - FDC = Floating Data Center(바지선·부유체 위 데이터센터). 삼성중공업이 50MW급 개념설계 인증을 받고 2028년 상반기 상용을 밝혔다는 보도가 있다([코리아중앙데일리](https://www.koreajoongangdaily.com/business/shipbuilders-race-to-build-floating-data-centers-as-ai-demand-surges/12763641)).
 - `semi_assets.json` 에는 종류별 칸을 따로 만들지 않고, 종목의 `also` 에 종류 꼬리표(`dc:btm`·`dc:fdc`·`dc:space`)를 붙여 걸러 보게 한다(조선·우주 종목은 데이터센터 매출 비중이 아직 작아 conf 를 낮게).
+
+### 13.11 반도체 탭을 그림 중심으로 바꿈 (2026-12-02 구현, 사용자: "붙이는 걸 넘어서 그림 위주로")
+
+- 화면 순서: **구조 그림**(맨 위) → 필터 → 그림에 걸린 종목 표 → 전체 칸 지도(51칸 추상 도식, 접힘) → AI 인프라 개괄 → 수요·공급.
+- 구조 그림 칸(`semi.js` `FIGS`): 단계 버튼 10개(1 팹·전공정 … 6-1~6-4 데이터센터 … 7 전력계통) → 큰 SVG → 번호를 누르면 부품 상세.
+  부품 상세 = 역할, 국내 종목(반도체 탭 실적이 있으면 최근 분기 매출 YoY, 없으면 names.json 코드로 종목 패널 링크), 해외, 장비·소재, 시장 규모(출처 링크).
+  번호 표지는 그림의 'r=10 원 + 숫자' 를 화면에서 `<g class="sm-co">` 로 묶어 누를 수 있게 한다(그림 파일은 그대로).
+- 종목 표 '그림 범위'(기본): 그 그림에 걸린 칸(`FIGS[].cells`) + 그림 JSON 에 이름이 나온 종목만. '모든 칸'·칸 선택·검색이면 전체.
+- 데이터센터 그림(6-x)에서는 종류 비교표(6-2·6-3·6-4 JSON 의 `types`)를 그림 아래에 단다.
+- 상태는 주소에 남는다(`?fig=hbm&part=1`). 그림 파일: `public/figs/<id>.svg|json`, 양식 `docs/figs-style.md`, 점검 `tests/test_semi_figs.py`(문법·번호 일치·패턴 id·국내 이름·출처).
+- 남은 것: B단계(수주잔고·관세청 HS), C단계(PJM·전력 시차). 새 종목의 `ai`·`conf` 검수.
+- **A3~A5 구현 (2026-12-03)**: 칸 id 는 `pgen`·`pgrid`·`pdist`·`pbak` 으로 정했다(`dist` 는 이미 '반도체 유통' 칸이라 겹침). `power` 칸 12종목은 4칸으로 나누고, 새 종목 46개(국내 28·해외 18)를 더했다(13.3 초안 + 해상·우주).
+  해상·우주는 칸 `altdc`(데이터센터 인프라 단계) 하나에 모으고 `also` 꼬리표 `dc:fdc`·`dc:space` 로 그림 6-3·6-4 표를 거른다(그림 `FIGS[].cells` 에 꼬리표를 그대로 쓴다). 매출 비중이 작아 conf 0.1~0.2.
+  `psu` 칸 이름은 '랙·보드 전원'. 버티브는 보조 칸 `pbak`, 인피니언은 보조 칸 `psu`. 새 국내 종목 중 펀더에 없던 11개는 `collect_fund.py --add` 로 받고, 해외 18개는 `collect_semi.py --tk` 로 받는다.
+
+
+### 13.12 TAM 원문 대조 결과 (2026-12-02)
+
+그림 JSON 의 숫자 52개(출처 31곳)와 13.8 표를 원문과 맞춰 봤다. 원문이 막힌 곳(S&P·Yole·SEMI·IEA, 403 또는 유료)은 2차 보도·검색 요약으로 대조하고 출처 칸에 그렇게 적었다.
+
+| 무엇 | 전 | 후 | 까닭 |
+|---|---|---|---|
+| DRAM 매출 (dram) | 2026년 6,187억·2027년 9,033억 달러 | 2Q26 분기 약 1,547억 달러(전 분기 +59.5%) | 원문에 연간 숫자 없음. 분기 ×4 와 비슷한 숫자를 잘못 옮긴 것 |
+| 스위치기어 (dc·dcgrid·sld) | 2025 1,037억 → 2030 1,367억, 5.7% | 2026 1,102억 → 2031 1,530억, 6.8% | MarketsandMarkets 원문이 새 판으로 바뀜 |
+| 가스터빈 (dc·dcgrid·sld) | 수주 100~110GW, 미국 51GW, GE 83·지멘스 69·미쓰비시 35GW | 2025년 말 수주잔고 약 110GW vs 생산 연 60~70GW | Oilprice(WoodMac) 원문에 있는 것만. S&P 원문은 막힘 |
+| TC 본더 (hbm) | 5.4억 → 9.4억 달러, 11.6%(Yole) | 2030년까지 연 약 13%(TechInsights) | 인용 기사에 Yole 숫자 없음. 한미 71.2% 는 맞음 |
+| ABF 기판 (pkg) | 24억~118억, GPU용 38억 | 23.8억 → 33.4억(2030), 7.0% | 원문 페이지엔 360iResearch 한 곳 숫자뿐 |
+| 고압 케이블 (sld) | 378억~464억 | 464억 → 704억(2034), 4.6% | 378억 출처 없음 |
+| UPS·변압기 범위 | 출처별 41억~88억, 248억~304억 | 범위 뺌 | 범위 하단의 출처를 못 찾음 |
+| PSU (sld) | 상위 4사 60%+ | 뺌 | Yole 원문 유료, 2차 보도에 없음 |
+| 우주 (space) | 스페이스X 연 100GW·위성당 150kW | 최대 100만 기 FCC 신청(2026-01-30), 2027년 말 연 1GW 목표(보도) | 100GW·150kW 는 어디서도 확인 안 됨 |
+| 해상 (fdc) | 삼성중공업 50·200MW AiP(ABS·LR) | 200MW ABS AiP(2026-08), 50MW 설계 승인 합의 | LR 은 기사에 없음 |
+| 1GW 비용 (13.8) | 람다 CTO 발전소 20억~30억·시설 100억~150억/GW | Bernstein GW당 약 350억 | 인용 기사에 람다 CTO 없음 |
+| 대미 초고압 변압기 (13.8) | 1~10월 6.3억 달러 | 1~11월 누계 6.9억 달러 | 기사 원문 |
+
+맞은 것: 변압기·UPS·HVDC·IVR·Dell'Oro 액체냉각(2026-01-08)·Carbon Direct·SEMI WFE·300mm 메모리·ALD(20.5억)·HBM 350억→1,000억(마이크론 FQ1 2026 콜 2025-12-17)·하이브리드 본더(HBM 절반 적용 가정 붙임)·CoWoS·AI 서버·NVL72 랙·블룸·탈렌·엔터지·한화오션·블루 오리진·구글 8배(구글 리서치 블로그)·IEA 2030·Dell'Oro DCPI·애빌린·3사 수주잔고.
+

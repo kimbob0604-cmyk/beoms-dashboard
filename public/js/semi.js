@@ -5,8 +5,14 @@
 // 계획: docs/semi-plan.md
 (() => {
   const $ = id => document.getElementById(id);
-  const DEFAULTS = { cell: '', ov: 'all', sort: 'mc', q: '', rack: '2' };
-  const pg = U.page(DEFAULTS, (patch, typing) => { if ('rack' in patch) return renderAI(); if (!typing) { renderFilters(); renderChain(); } renderTable(); });
+  const DEFAULTS = { fig: 'hbm', part: '', scope: 'fig', cell: '', ov: 'all', sort: 'mc', q: '', rack: '2' };
+  const pg = U.page(DEFAULTS, (patch, typing) => {
+    if ('rack' in patch) return renderAI();
+    if ('part' in patch && !('fig' in patch)) return renderPart();
+    if ('fig' in patch) renderFigs();
+    if (!typing) { renderFilters(); renderChain(); }
+    renderTable();
+  });
   const st = pg.state;
   let data = null;
   const esc = s => U.esc(s);
@@ -18,11 +24,136 @@
   const CASE = { both: ['동반 서프', 'up'], op: ['영익 서프', 'up'], sales: ['매출 서프', 'up'], miss: ['미스', 'down'], inline: ['부합', 'muted'] };
   const cellOf = id => data.cells.find(c => c.id === id);
 
+  // ---------- 구조 그림 (public/figs/<id>.svg + <id>.json, 양식 docs/figs-style.md) ----------
+  // 탭의 중심. 단계 버튼 → 큰 기술 그림 → 번호를 누르면 부품 상세(공급사 실적·장비·소재·시장 규모).
+  // cells = 그 그림에 걸린 밸류체인 칸 → 아래 종목 표가 이 칸들로 걸러진다.
+  const FIGS = [
+    { id: 'dram', no: '1', name: '팹·전공정', sub: 'DRAM 셀 단면',
+      cells: ['mem', 'fdry', 'litho', 'dep', 'etch', 'clean', 'thermal', 'cmp', 'metro', 'auto', 'subsys', 'parts', 'pclean', 'facil', 'wafer', 'photo', 'chem', 'prec', 'gas', 'slurry'] },
+    { id: 'hbm', no: '2', name: '메모리', sub: 'HBM4 적층', cells: ['mem', 'bond', 'dicing', 'reflow', 'beinsp', 'test', 'probe', 'socket', 'pkgmat'] },
+    { id: 'pkg', no: '3', name: '패키지', sub: 'CoWoS-L 단면', cells: ['accel', 'asic', 'fdry', 'pkg', 'sub', 'ccl', 'pkgmat', 'socket'] },
+    { id: 'tray', no: '4', name: '서버', sub: 'GB300 트레이 평면', cells: ['accel', 'module', 'ssd', 'psu', 'conn', 'optic', 'mpcb', 'mlb', 'cool'] },
+    { id: 'rack', no: '5', name: '랙', sub: 'NVL72 입면', cells: ['odm', 'net', 'conn', 'optic', 'psu', 'cool'] },
+    // cells 에는 칸 id 와 함께 종목 also 의 종류 꼬리표(dc:fdc·dc:space)도 쓸 수 있다
+    { id: 'dc', no: '6-1', name: '데이터센터', sub: '온그리드 캠퍼스', cells: ['pgen', 'pgrid', 'pdist', 'pbak', 'cool', 'dcbuild', 'cloud'], dc: true },
+    { id: 'dcgrid', no: '6-2', name: '데이터센터', sub: '전력 연결 3종', cells: ['pgen', 'pgrid', 'pdist', 'pbak', 'dcbuild'], dc: true },
+    { id: 'fdc', no: '6-3', name: '데이터센터', sub: '해상 부유식·해저', cells: ['dc:fdc', 'cool'], dc: true },
+    { id: 'space', no: '6-4', name: '데이터센터', sub: '우주', cells: ['dc:space'], dc: true },
+    { id: 'sld', no: '7', name: '전력계통', sub: '발전소 → GPU 단선도', cells: ['pgen', 'pgrid', 'pdist', 'pbak', 'psu'] },
+  ];
+  const TYPE_COLS = [['type', '종류'], ['power', '전력원'], ['cooling', '냉각'], ['pue', 'PUE'], ['scale', '규모'], ['timeline', '시점'],
+    ['os', '대표 사업자'], ['kr', '국내 종목'], ['invest', '투자 규모'], ['risk', '리스크']];
+  const figCache = {};      // id → {svg, js}
+  let logos = null;         // logos/map.json: 공급사 이름 → 로고 파일
+  let names = null;       // names.json: 이름 → 코드 (칸 밖 국내 종목도 종목 패널로)
+  const figOf = id => FIGS.find(f => f.id === id) || FIGS[1];
+  async function loadFig(id) {
+    if (!figCache[id]) {
+      const [svg, js] = await Promise.all([fetch(`figs/${id}.svg`).then(r => r.text()), fetch(`figs/${id}.json`).then(r => r.json())]);
+      figCache[id] = { svg, js };
+    }
+    return figCache[id];
+  }
+  // 그림 이름 → 반도체 탭 종목(실적 있음) / names.json 코드
+  const stockByName = n => data.stocks.find(s => s.n === n) || data.stocks.find(s => s.n.replace(/\s/g, '') === String(n).replace(/\s/g, ''));
+  // 공급사 로고 (public/logos/map.json — 국내는 종목명, 해외는 괄호 앞 이름, '·'로 묶인 이름은 각각)
+  const logoImg = f => `<img class="sm-logo" src="logos/${encodeURIComponent(f)}" alt="" loading="lazy" decoding="async">`;
+  const krLogo = n => (logos && logos.kr[n] ? logoImg(logos.kr[n]) : '');
+  const osLogo = n => (logos ? String(n).replace(/\s*\(.*$/, '').split('·').map(b => logos.os[b.trim()]).filter(Boolean).map(logoImg).join('') : '');
+  function krChip(n) {
+    const s = stockByName(n), lg = krLogo(n);
+    if (s && !s.ov) return `<span class="sm-pchip kr">${lg}${Stock.link(s)}${s.yoy != null ? ` ${pc(s.yoy)}` : ''}</span>`;
+    const c = names && names[n];
+    return c ? `<span class="sm-pchip kr">${lg}${Stock.link({ c, n })}</span>` : `<span class="sm-pchip">${lg}${esc(n)}</span>`;
+  }
+  function osChip(n) {
+    const s = stockByName(n), lg = osLogo(n);
+    return s && s.ov ? `<span class="sm-pchip">${lg}<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.tk)}" target="_blank" rel="noopener">${esc(n)}</a>${s.yoy != null ? ` ${pc(s.yoy)}` : ''}</span>` : `<span class="sm-pchip os">${lg}${esc(n)}</span>`;
+  }
+  // 그림에 이름이 나온 국내·해외 종목 (칸 밖 포함) — 종목 표에 더한다
+  function figNames(js) {
+    const set = new Set();
+    (js.parts || []).forEach(p => [...(p.kr || []), ...(p.os || [])].forEach(n => set.add(String(n))));
+    (js.types || []).forEach(t => (t.kr || []).forEach(n => set.add(String(n))));
+    return set;
+  }
+  async function renderFigs() {
+    const f = figOf(st.fig);
+    const nav = FIGS.map((x, i) => {
+      const grp = x.no.includes('-') && x.no !== '6-1';
+      return `${i && !grp ? '<span class="sm-farr">→</span>' : ''}<button data-fig="${x.id}" class="${x.id === f.id ? 'on' : ''}${grp ? ' sub' : ''}" title="${esc(x.sub)}"><span class="no">${x.no}</span>${esc(x.no.includes('-') ? x.sub : x.name)}</button>`;
+    }).join('');
+    $('figs').innerHTML = `<div class="sm-fnav">${nav}</div><div id="fig-body"><p class="muted small sm-fwait">그림을 불러오는 중…</p></div>`;
+    let fg;
+    try { fg = await loadFig(f.id); } catch (e) { $('fig-body').innerHTML = '<p class="muted">그림을 불러오지 못했습니다.</p>'; return; }
+    if (st.fig !== f.id) return;     // 그 사이 다른 그림을 골랐다
+    const js = fg.js;
+    const mk = (js.market || []).map(m => `<div class="sm-fmk"><div class="l">${esc(m.name)}</div><div class="v">${esc(m.tam)}</div>${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.src || '출처')} ↗</a>` : `<span class="muted">${esc(m.src || '')}</span>`}</div>`).join('');
+    $('fig-body').innerHTML = `<div class="col-head sm-fhead"><h3>${esc(f.no)}. ${esc(js.title || f.sub)} <span class="muted">${esc([js.view, js.basis].filter(Boolean).join(' · '))}</span></h3>
+        <span class="muted small">번호를 누르면 그 부품의 공급사·실적·장비·시장 규모 · 숫자는 출처가 있는 것만, 2026-12-02 원문 대조</span></div>
+      ${mk ? `<div class="sm-fmks">${mk}</div>` : ''}
+      <div class="sm-fsvg" id="fig-svg">${fg.svg}</div>
+      <div class="sm-fbot"><div class="sm-fparts" id="fig-parts"></div><div class="sm-fpart" id="fig-part"></div></div>
+      ${f.dc ? typesHtml() : ''}
+      ${(js.notes || []).length ? `<details class="sm-fnotes"><summary class="small muted">메모·확인 필요 ${js.notes.length}건</summary><ul>${js.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}`;
+    markCallouts();
+    renderPart();
+    if (f.dc) fillTypes();
+    renderTable();      // 그림에 이름이 나온 종목까지 표에 넣는다 (그림 JSON 을 읽은 뒤라야 안다)
+  }
+  // SVG 번호 표지(r=10 원 + 숫자 글자)를 <g class="sm-co" data-n> 로 묶어 누를 수 있게
+  function markCallouts() {
+    const svg = $('fig-svg').querySelector('svg');
+    if (!svg) return;
+    svg.querySelectorAll('circle[r="10"]').forEach(c => {
+      const t = c.nextElementSibling;
+      if (!t || t.tagName !== 'text' || !/^\s*\d+\s*$/.test(t.textContent)) return;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'sm-co');
+      g.dataset.n = t.textContent.trim();
+      c.parentNode.insertBefore(g, c);
+      g.appendChild(c); g.appendChild(t);
+    });
+  }
+  function renderPart() {
+    const fg = figCache[figOf(st.fig).id];
+    if (!fg || !$('fig-parts')) return;
+    const parts = fg.js.parts || [];
+    const cur = parts.find(p => String(p.n) === st.part) || null;
+    $('fig-svg').querySelectorAll('.sm-co').forEach(g => g.classList.toggle('on', g.dataset.n === st.part));
+    $('fig-parts').innerHTML = `<ol class="sm-plist">${parts.map(p => `<li data-part="${p.n}" class="${String(p.n) === st.part ? 'on' : ''}"><span class="n">${p.n}</span>${esc(p.name)}${p.tam ? ' <span class="sm-ptam" title="시장 규모 숫자 있음">$</span>' : ''}</li>`).join('')}</ol>`;
+    if (!cur) {
+      $('fig-part').innerHTML = `<p class="muted sm-phint">왼쪽 목록이나 그림의 번호를 누르면 부품 상세가 나옵니다.</p>`;
+      return;
+    }
+    $('fig-part').innerHTML = `<div class="sm-phead"><span class="n">${cur.n}</span><h4>${esc(cur.name)}</h4></div>
+      <p class="sm-prole">${esc(cur.role || '')}</p>
+      <table class="tbl sm-mini sm-ptbl">
+        <tr><th>국내</th><td>${(cur.kr || []).map(krChip).join('') || '<span class="muted">—</span>'}</td></tr>
+        <tr><th>해외</th><td>${(cur.os || []).map(osChip).join('') || '<span class="muted">—</span>'}</td></tr>
+        ${(cur.tools || []).length ? `<tr><th>장비·소재</th><td class="small">${cur.tools.map(esc).join('<br>')}</td></tr>` : ''}
+        <tr><th>시장 규모</th><td>${cur.tam ? `<b>${esc(cur.tam)}</b>${cur.src ? `<br><a class="small" href="${esc(cur.url || '#')}" target="_blank" rel="noopener">${esc(cur.src)} ↗</a>` : ''}` : '<span class="muted">출처 있는 숫자를 아직 못 찾음</span>'}</td></tr>
+      </table><p class="muted small">국내 이름 옆 % = 최근 분기 매출 전년 대비 · 이름을 누르면 종목 설명</p>`;
+  }
+  // 데이터센터 종류 비교: 6-x 그림 JSON 의 types 를 모은다
+  function typesHtml() { return `<div class="sm-ftypes"><h4>데이터센터 종류 비교 <span class="muted small">6-2·6-3·6-4 그림의 types · 숫자는 출처가 있는 것만</span></h4><div class="tbl-wrap" id="fig-types"><p class="muted small">불러오는 중…</p></div></div>`; }
+  async function fillTypes() {
+    const ids = ['dcgrid', 'fdc', 'space'];
+    const all = await Promise.all(ids.map(id => loadFig(id).catch(() => null)));
+    if (!$('fig-types')) return;
+    const rows = all.flatMap(x => (x && x.js.types) || []);
+    const cell = (r, k) => Array.isArray(r[k]) ? (k === 'kr' ? r[k].map(krChip).join('') : k === 'os' ? r[k].map(osChip).join('') : esc(r[k].join(', '))) : esc(r[k] ?? '—');
+    $('fig-types').innerHTML = `<table class="tbl sm-mini sm-types"><thead><tr>${TYPE_COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${
+      rows.map(r => `<tr>${TYPE_COLS.map(([k]) => `<td class="${k === 'type' ? 'nm' : 'small'}">${k === 'invest' && r.invest
+        ? esc(r.invest) + (r.src ? `<br><a href="${esc(r.url || '#')}" target="_blank" rel="noopener">${esc(r.src)} ↗</a>` : '') : cell(r, k)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
   // ---------- 도식 ----------
   // 단계마다 가로 띠(칸이 많으면 여러 줄), 띠 사이에 '무엇이 흐르는가'
   const FLOW = {
     sys: 'AI capex → 가속기·서버 주문 → 랙 부품(소캠·광·전원·MLB)',
-    dc: '랙 전력 100kW → MW급 · 수랭 → 데이터센터 전력기기·냉각',
+    dc: '랙 전력 100kW → MW급 · 수랭 → 냉각·데이터센터 시공 (해상·우주는 실증 단계)',
+    pwr: '데이터센터 전력 수요 → 발전·송변전(수주잔고가 2~4년 먼저) → 구내 배전(착공 후 6~18개월) → 백업',
     design: '빅테크 → GPU·자체 ASIC 설계 주문',
     fab: '설계 → 웨이퍼 주문(파운드리) · HBM·DRAM·eSSD 주문(메모리)',
     fe: '팹 증설 capex → 장비 반입 때 수주, 설치·검수 뒤 매출 (6~12개월 뒤)',
@@ -219,6 +350,7 @@
   function renderFilters() {
     const nOv = data.stocks.filter(s => s.ov).length;
     $('filters').innerHTML = `<div class="frow">
+      ${pg.seg('scope', [['fig', `그림 ${figOf(st.fig).no} 범위`, '위 그림에 걸린 칸과 그림에 이름이 나온 종목만'], ['all', '모든 칸']])}
       ${pg.seg('ov', [['all', `전체 ${data.stocks.length}`], ['kr', `국내 ${data.stocks.length - nOv}`], ['ov', `해외 ${nOv}`]])}
       ${pg.seg('sort', [['mc', '시총 순'], ['yoy', '매출 YoY'], ['opm', 'OPM'], ['dopm', 'OPM 변화']])}
       <select data-sel="cell" aria-label="칸"><option value="">모든 칸</option>${data.stages.map(sg => `<optgroup label="${esc(sg.name)}">${data.cells.filter(c => c.stage === sg.id).map(c => `<option value="${c.id}"${st.cell === c.id ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</optgroup>`).join('')}</select>
@@ -260,7 +392,12 @@
   }
   function renderTable() {
     const q = st.q.trim().toLowerCase();
+    // 그림 범위: 칸을 고르지 않았고 검색 중이 아니면, 지금 그림에 걸린 칸 + 그림에 이름이 나온 종목만
+    const f = figOf(st.fig), fnames = figCache[f.id] ? figNames(figCache[f.id].js) : new Set();
+    const scoped = st.scope === 'fig' && !st.cell && !q;
+    const inFig = s => f.cells.includes(s.cell) || (s.also || []).some(a => f.cells.includes(a)) || fnames.has(s.n);
     const ok = s => (st.ov === 'all' || (st.ov === 'ov') === !!s.ov) && (!st.cell || s.cell === st.cell || (s.also || []).includes(st.cell))
+      && (!scoped || inFig(s))
       && (!q || s.n.toLowerCase().includes(q) || (s.c || '').includes(q) || (s.tk || '').toLowerCase().includes(q));
     const key = st.sort;
     const sorter = (a, b) => (key === 'mc' ? mcKey(b) - mcKey(a) : (b[key] ?? -1e9) - (a[key] ?? -1e9));
@@ -272,13 +409,19 @@
       return `<tr class="sm-group"><td colspan="11"><b>${esc(c.name)}</b> <span class="muted small">${esc(sg.name)} · ${esc(c.driver)}</span>
         <span class="small sm-gstat">매출 YoY 중앙값 ${pc(c.yoy)} · OPM ${c.opm == null ? '–' : c.opm.toFixed(0) + '%'}</span></td></tr>${rows.map(row).join('')}`;
     }).join('');
-    $('table').innerHTML = `<div class="col-head"><h3>칸별 종목 <span class="muted">${data.stocks.filter(ok).length}</span></h3>
+    $('table').innerHTML = `<div class="col-head"><h3>${scoped ? `그림 ${esc(f.no)} ${esc(f.no.includes('-') ? f.sub : f.name)}에 걸린 종목` : st.cell ? '칸별 종목' : '전체 종목'} <span class="muted">${data.stocks.filter(ok).length}</span></h3>
         <span class="muted small">국내 = 펀더 손익(억원, 연결 우선) · 해외 = 회사 통화 백만 · 종목명 → 종목 설명 · 줄의 다른 곳 → 해자·수주 이력</span></div>
       <div class="tbl-wrap"><table class="tbl fd-list sm-list">
         <thead><tr><th>종목</th><th class="num">시총</th><th class="num">분기</th><th class="num">매출</th><th class="num">YoY</th><th class="num">영업이익</th><th class="num">OPM</th><th class="num" title="영업이익률의 전년 동기 대비 변화">OPM YoY</th><th>매출 8분기</th><th>실적 vs 예상</th><th>최근 수주</th></tr></thead>
         <tbody>${body || '<tr><td colspan="11" class="muted">해당 종목 없음</td></tr>'}</tbody></table></div>`;
   }
 
+  $('figs').addEventListener('click', e => {
+    const b = e.target.closest('[data-fig]');
+    if (b) return pg.set({ fig: b.dataset.fig, part: '', cell: '' });
+    const p = e.target.closest('[data-part]') || e.target.closest('.sm-co');
+    if (p) { const n = p.dataset.part || p.dataset.n; pg.set({ part: st.part === n ? '' : n }); }
+  });
   $('ai').addEventListener('click', e => {
     const b = e.target.closest('[data-rack]');
     if (b) pg.set({ rack: b.dataset.rack });
@@ -301,6 +444,9 @@
   (async () => {
     try { data = await U.json('data/semi.json'); } catch (e) { $('msg').textContent = '반도체 데이터를 불러오지 못했습니다.'; return; }
     $('msg').hidden = true;
+    try { names = Object.fromEntries((await U.json('data/names.json')).map(x => [x[1], x[0]])); } catch (e) { names = {}; }
+    try { logos = await U.json('logos/map.json'); } catch (e) { logos = { kr: {}, os: {} }; }
+    renderFigs();
     renderFilters();
     renderAI();
     renderChain();
