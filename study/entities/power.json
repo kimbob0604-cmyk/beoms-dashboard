@@ -583,5 +583,20 @@
   "name": "원전 계획예방정비(OH) 장기화",
   "en": "Extended nuclear planned outages",
   "desc": "원전 정기 정비가 사고관리계획서·운영변경허가 심사 강화, 계속운전 심사와의 일정 중첩 등으로 길어지는 현상. 한전 원전 발전 비중 하락(3Q25~)과 한전KPS 원자력 정비 매출 감소의 원인. LS 유틸은 2027년 상반기까지 이어진다고 본다."
+ },
+ "c:three-tracks": {
+  "name": "데이터센터 개발의 세 줄 (규제·전력·EPC)",
+  "en": "Three parallel tracks of data center development",
+  "desc": "데이터센터 개발은 ① 규제·인허가(토지 이용 6~12개월·환경 6~12개월) ② 전력(계통 스터디+계약 12~18개월, 송전선 인허가·공사 24~36개월) ③ EPC(상세 설계 12~18개월, 착공·건설 약 18개월)가 나란히 진행된다. 장납기 전력설비(전력 변압기·MV 스위치기어)는 ② 계약 뒤에, 배전반·배전기기는 ③ 건설 중에 발주된다(키움 12/02)."
+ },
+ "c:loa": {
+  "name": "부하 계약 단계 (ELOA·CLOA·ESA)",
+  "en": "Engineering/Construction Letter of Agreement, Electric Service Agreement",
+  "desc": "유틸리티가 데이터센터 고객과 맺는 계약 단계. ELOA는 스터디 의뢰 단계라 구속력이 약하고, CLOA부터 고객이 취소하면 쓴 비용을 모두 내야 하는 구속력 있는 계약이 되어 장납기 전력설비 주문과 건설이 시작된다. ESA는 최종 전력 공급 계약. Dominion 3Q26: ESA 12.2GW·CLOA 9.8GW·ELOA 32.8GW(합 54.9GW)."
+ },
+ "c:batch-zero": {
+  "name": "ERCOT Batch Zero",
+  "en": "ERCOT Batch Zero large-load process",
+  "desc": "2026년 6월부터 ERCOT가 개별 심사하던 대형 부하(데이터센터 등) 접속 요청을 모아 시스템 단위로 한 번에 처리하는 절차. 약 66GW는 Base Load, 126GW는 Studied Load(성숙도 낮음, 앞으로 전력기기 주문이 나올 후보)로 분류됐고 8월부터 텍사스 주 정부 지시로 중단돼 있다(키움 12/02)."
  }
 }

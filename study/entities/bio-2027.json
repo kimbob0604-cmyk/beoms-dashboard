@@ -778,5 +778,52 @@
   "en": "GI Innovation",
   "code": "358570",
   "desc": "CD80/IL-2 이중융합단백질 GI-101A·GI-102(면역항암)와 알레르기 GI-301(유한양행). 미래에셋 관심종목(Not Rated)."
+ },
+ "co:ingenia": {
+  "name": "인제니아테라퓨틱스",
+  "en": "Ingenia Therapeutics",
+  "code": "950260",
+  "desc": "Tie2 직접 활성 항체(TIE-body) 개발사(DR 상장). MSD에 기술이전한 IGT-427(MSD명 MK-8748, Tie2×VEGF 이중항체)이 습성 황반변성·DME·RVO 3상 5건 진행 중. 신한 매수(상향) 4만원."
+ },
+ "co:abclon": {
+  "name": "앱클론",
+  "en": "AbClon",
+  "code": "174900",
+  "desc": "HER2 항체 AC101(HLX22)을 2018년 헨리우스에 글로벌 판권 이전한 신약 개발사. 매출 3~5% 로열티 구조. 신한 Not Rated."
+ },
+ "co:henlius": {
+  "name": "헨리우스 (복성하이위안)",
+  "en": "Henlius",
+  "desc": "AC101(HLX22)을 개발하는 중국 바이오, 글로벌 판권 보유."
+ },
+ "d:vrn11": {
+  "name": "VRN11",
+  "en": "VRN11",
+  "desc": "보로노이의 4세대 비공유결합 EGFR TKI. 타그리소 내성 C797S·뇌전이·비정형 변이를 겨냥, 1b/2상은 320mg부터."
+ },
+ "d:ac101": {
+  "name": "AC101 (HLX22)",
+  "en": "AC101 / HLX22",
+  "desc": "HER2 항체. HER2+ 위암 1차 2상 PFS HR 0.20, 글로벌 3상 진행(2027 여름 핵심 데이터)."
+ },
+ "d:mk-8748": {
+  "name": "MK-8748 (IGT-427)",
+  "en": "MK-8748",
+  "desc": "MSD가 인제니아에서 도입한 Tie2×VEGF 이중항체 안과 신약. 3상 5건."
+ },
+ "c:c797s": {
+  "name": "C797S 변이",
+  "en": "C797S",
+  "desc": "타그리소(공유결합)가 붙는 797번 시스테인이 세린으로 바뀌는 획득 내성. 승인된 표적 치료제가 아직 없다."
+ },
+ "c:accel-approval": {
+  "name": "가속승인",
+  "en": "Accelerated approval",
+  "desc": "단일군 ORR·반응 지속 같은 대리 지표로 먼저 내는 FDA 승인. 확증 임상 환자 등록이 진행 중이어야 한다(FDORA 2022)."
+ },
+ "co:nuvalent": {
+  "name": "누발란트",
+  "en": "Nuvalent",
+  "desc": "ROS1·ALK 차세대 TKI 개발사. 2026.7 GSK가 106억 달러에 인수."
  }
 }
