@@ -294,6 +294,7 @@
 | 1 | `python3 weekly_dash.py <금요일> --flows <데이터팩 weekly_data.json>` | `logs/weekly/kdash_YYMMDD.png` | 2. 국장 |
 | 2 | `python3 weekly_rev.py <금요일>` | `logs/weekly/rev_YYMMDD.png·.json` (주간 리비전 + 주별 표) | 6. 섹터 및 종목 맨 위 |
 | 3 | 범스매크로 `python3 chartbook.py draw --light --weekly --until <금요일>` | `_chartbook/` 17장(아래 주간 막대) + `index.json`(계열별 주간 변화 52주) | 2번(KOSPI·KQ/KS), 4번(S&P500), 각종 그래프 모음 |
+| 3.5 | 범스매크로 `python3 sync.py pull` → `python3 build.py` (로컬 화면이 며칠 늦을 수 있음, 2026-12-05 12/2에서 멈춰 있었음) | `public/data` 최신 | 4번 전 |
 | 4 | 범스매크로 `snap.shoot(shots, weekly=True, until=<금요일>)` (이미 찍은 그림이면 `snap.add_strips`) | 화면 캡처 + 주간 막대 띠, `_snap/series.json` | 3·4번 |
 | 5 | `python3 weekly_tbl.py <금요일>` (3·4 다음) | `logs/weekly/wchg_YYMMDD.png·.json` 지표 26개 × 8주 주간 변화표 | 1. 결론 끝 |
 | 6 | 범스매크로 `journal.py auto`·`md`, `paper.py md`·`chart` | 채점 초안·모의 펀드 | 7번 복기, 8번 |
@@ -311,3 +312,5 @@
 4. **판단 로그**: 범스매크로 `journal.py`, `private/journal.json`.
 5. **공개 범위**: 위클리는 개인 노션. 학회 공유는 따로 정할 때까지 없음.
 
+
+- 2026-12-05(12월 1주차): 데이터팩은 weekly-market-data 스킬 본문의 weekly_data.py 를 꺼내 실행(`--out pack`). 12/4 종목 일봉은 KRX 확정 시가가 늦어 history.db 로 안 넘어가 weekly_dash.py 가 비었음 → 다음 daily 뒤 다시 그림. 페이지: https://app.notion.com/p/42d42b4b467c81eea90dc7f8d0ebe6ef

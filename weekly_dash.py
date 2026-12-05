@@ -71,6 +71,16 @@ def stocks(h, d0, d1, days):
     """d0 = 전주 마지막 거래일, d1 = 이번 주 마지막 거래일"""
     q = pd.read_sql_query('select date, code, high, low, close, volume, mcap from hp where date between ? and ?',
                           h, params=((date.fromisoformat(d1) - timedelta(days=400)).isoformat(), d1))
+    # 이번 주 날짜가 history.db 에 아직 없으면(KRX 확정 시가가 늦어 sync 가 안 옮긴 날) 범스보드 화면용 price_daily 로 채움.
+    # 이 날은 고·저가가 없어 종가로 대신함 → 52주 신고·신저는 종가 기준(2026-12-05: 12/4 가 그랬음)
+    have = {r[0] for r in h.execute('select distinct date from hp where date in (%s)' % ','.join('?' * len(days)), days)}
+    miss = [d for d in days if d not in have]
+    if miss:
+        with ro(DASH) as c:
+            fb = pd.read_sql_query('select date, code, close, close as high, close as low, trd_val as volume, mcap from price_daily '
+                                   'where date in (%s)' % ','.join('?' * len(miss)), c, params=miss)
+        print(f"weekly_dash: history.db 에 없는 날 {miss} → price_daily 로 채움({len(fb)}행, 고·저가는 종가)")
+        q = pd.concat([q, fb], ignore_index=True)
     for c in ('high', 'low'):          # 고·저가가 0 으로 들어온 날(시간외만 거래 등)은 종가로 메움 — 신저가 오탐 방지
         q[c] = q[c].where(q[c] > 0, q.close)
     names = dict(h.execute('select code, name from hname'))
