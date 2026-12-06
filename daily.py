@@ -135,6 +135,18 @@ def run(step: str, args: list, log, cwd=ROOT) -> int:
     return code
 
 
+def fin_stale(days: int = 6) -> bool:
+    """history.db 분기 실적(hdone kind='fin')을 마지막으로 받은 날이 days 일 넘게 지났는지"""
+    import sqlite3
+    try:
+        con = sqlite3.connect(ROOT / 'db' / 'history.db', timeout=30)
+        last = con.execute("SELECT max(at) FROM hdone WHERE kind = 'fin'").fetchone()[0]
+        con.close()
+    except sqlite3.Error:
+        return True
+    return not last or (datetime.now() - datetime.strptime(last, '%Y-%m-%d')).days >= days
+
+
 def steps(log, problems: list):
     # 가격 먼저: 종목 목록(universe)이 최근 가격일 기준이라 신규 상장이 같은 날 컨센서스 수집에 들어간다
     if run('가격', ['collect_prices.py'], log) != 0:
@@ -214,7 +226,7 @@ def steps(log, problems: list):
     run('백테스트 과거 가격', ['collect_history.py', 'sync'], log)
     if datetime.now().hour < 12:
         run('백테스트 수급', ['collect_history.py', 'flow', '--recent', '10'], log)
-        if datetime.now().weekday() == 5:      # 분기 실적은 토요일에만 다시 받는다
+        if fin_stale():                        # 분기 실적은 마지막 수집 뒤 6일 지났을 때만 (토요일 고정이던 때 맥이 꺼져 있어 11-09 뒤로 멈췄음)
             run('백테스트 실적', ['collect_history.py', 'fin'], log)
         if run('백테스트 빌드', ['build_backtest.py'], log) != 0:
             problems.append('조건 백테스트 JSON 빌드 실패')
