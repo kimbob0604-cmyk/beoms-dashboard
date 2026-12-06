@@ -83,6 +83,15 @@
         "/Users/beomjun/취업/charchat_tracker/docs"
       ],
       "port": 8812
+    },
+    {
+      "name": "pqc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's PQC/serve.py",
+        "8820"
+      ],
+      "port": 8820
     }
   ]
 }
