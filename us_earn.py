@@ -1476,16 +1476,20 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
         r['snap'] = snap
     guess = {'pre': datetime.combine(d, datetime.min.time().replace(hour=8), ET),
              'post': datetime.combine(d, datetime.min.time().replace(hour=16), ET)}
-    groups = {}
+    groups, past = {}, []
+    now = datetime.now(KST)
     for r, t in zip(pick, times):
         t = t or guess.get(r['time'])
         k = t.astimezone(KST) if t else None
         r['kst'] = k
+        if k and k <= now:                            # 따라잡기로 늦게 보낼 때 — 이미 나온 발표는 장전 글·아침 요약이 다룬다
+            past.append(r)
+            continue
         groups.setdefault(k.date() if k else None, []).append(r)
-    today = datetime.now(KST).date()
+    today = now.date()
     L = [f'🗓 미국 실적 발표 예정 — {d:%m/%d}({WD[d.weekday()]}, ET)', '']
     for day in sorted(groups, key=lambda x: (x is None, x)):
-        label = '시각 미정' if day is None else f'{WD[day.weekday()]} {day:%m/%d} ' + ('오늘 밤' if day == today else '새벽')
+        label = '시각 미정' if day is None else f'{WD[day.weekday()]} {day:%m/%d} ' + (('오늘 밤' if day == today else '밤') if day == d else '새벽')
         L.append(f'<b>━━ {label}</b>')
         for r in sorted(groups[day], key=lambda r: (r['kst'] or datetime.max.replace(tzinfo=KST), -(r['mcap'] or 0))):
             hm = f'{r["kst"]:%H:%M}' if r['kst'] else '--:--'
@@ -1499,6 +1503,8 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
             tags = [x for x in (sector_label(sn), f'PER {pe_txt(sn.get("price"), eps4)}' if sn.get('price') and eps4 is not None else '') if x]
             L.append(f'{hm} | <b>{esc(r["sym"])}</b> {esc(nm)} ({fmt_cap(r["mcap"])}){star}' + (' · ' + ' · '.join(esc(x) for x in tags) if tags else ''))
         L.append('')
+    if past:
+        L.append(f'이미 발표: ' + ', '.join(esc(r['sym']) for r in past))
     rest = [r for r in rows if re.sub(r'[.\-][A-Z]$', '', r['sym']) not in seen]
     if rest:
         L.append(f'시총 ${UPCOMING_MIN / 1e9:.0f}B 미만 {len(rest)}곳은 뺌')
@@ -1541,7 +1547,8 @@ def catchup(dry: bool) -> int:
     if now_et.weekday() < 5 and 7 <= now_et.hour < 16 and not was_sent(c, f'overview:pm:{now_et.date()}'):
         print('· 따라잡기: 오늘 장전 대형주')
         run('pm', now_et.date(), dry, False)
-    if now_kst.weekday() < 5 and 18 <= now_kst.hour < 22 and not was_sent(c, f'upcoming:{now_et.date()}'):
+    # 발표 예정: 18시 KST(=ET 04시)부터 그날 장후 발표(ET 16시 ≈ KST 06시) 전까지는 늦게라도 보낸다 (12/07 18시 꺼져 있어 빠짐)
+    if now_et.weekday() < 5 and 4 <= now_et.hour < 16 and not was_sent(c, f'upcoming:{now_et.date()}'):
         print('· 따라잡기: 오늘 발표 예정')
         upcoming(dry, now_et.date())
     calls(dry, False)
