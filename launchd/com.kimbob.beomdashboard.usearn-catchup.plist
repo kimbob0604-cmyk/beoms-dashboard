@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 해외 실적 봇 따라잡기: 맥 로그인(재시동) 때 한 번. 꺼져 있던 동안 launchd 가 버린 07:40·22:20·18:00 실행을 대신한다 (2026-12-07) -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.kimbob.beomdashboard.usearn-catchup</string>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>/Users/beomjun/Beom's Dashboard/us_earn_run.sh</string><string>catchup</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/Users/beomjun/Beom's Dashboard/logs/us_earn.log</string>
+  <key>StandardErrorPath</key><string>/Users/beomjun/Beom's Dashboard/logs/us_earn.log</string>
+</dict>
+</plist>

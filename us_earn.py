@@ -7,6 +7,7 @@
   python3 us_earn.py pm [--date ...] [--dry] [--force]
                                              그날 장전 발표 대형주(시총 $50B 이상·관심 종목)만 먼저
   python3 us_earn.py calls [--dry] [--force] 최근 보낸 회사 중 Motley Fool 녹취록이 새로 올라온 것만 '컨콜 보강'
+  python3 us_earn.py catchup [--dry]          맥 로그인 때: 꺼져 있던 동안 건너뛴 아침 요약(최근 4일)·장전·발표 예정을 따라잡음 (2026-12-07)
   python3 us_earn.py upcoming [--date ...] [--dry] [--force]  18:00 그날(미국) 발표 예정 — 오늘 밤 장전·내일 새벽 장후 (2026-12-03)
 
   --dry: 보내지 않고 화면과 logs/us_earn_preview/ 에만 남긴다. --force: 이미 보낸 것도 다시 만든다.
@@ -924,7 +925,7 @@ def overview_lines(mode: str, d: date, full: list, pool: list, earlier: list, ex
     return L
 
 
-def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = False) -> int:
+def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = False, skip_empty: bool = False) -> int:
     """guard: 수집·글쓰기 도중 맥이 잠들었으면 보내기 전에 Slept 를 낸다 (auto 가 깬 뒤 다시 부른다)"""
     m0 = marks()
     c = connect()
@@ -983,8 +984,8 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
             r.update({'react': r['px'].get('react'), 'price_line': price_line(r['px'], r['time'])})
             r['reason'] = judge(r, watch)[0]
     full = [r for r in full if r['full']]
-    if not full and mode == 'pm':
-        print('밤: 보낼 장전 대형주 없음')
+    if not full and (mode == 'pm' or skip_empty):
+        print('밤: 보낼 장전 대형주 없음' if mode == 'pm' else f'{d}: 개별로 다룰 발표 없음 — 따라잡기라 요약도 안 보냄')
         return 0
 
     def work(r):
@@ -1507,6 +1508,46 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
     return 0
 
 
+CATCHUP_DAYS = 4                 # 맥이 꺼져 있었을 때 며칠 전 발표분까지 따라잡나
+
+
+def catchup(dry: bool) -> int:
+    """맥 로그인(재시동) 때 한 번 — 꺼져 있던 동안 launchd 가 건너뛴 실행을 따라잡는다 (2026-12-07).
+    잠든 맥은 launchd 가 깰 때 놓친 일정을 돌려 주지만, 꺼져 있던 동안의 일정은 버린다(12/04 밤·12/05 아침).
+    이미 보낸 글은 sent 표로 걸러지므로 겹치지 않는다. 다룰 회사가 없는 지난 날은 '없음' 요약도 보내지 않는다."""
+    global AWAKE_WAIT_MAX
+    AWAKE_WAIT_MAX = 3600
+    try:
+        wait_awake('따라잡기')
+    except Asleep as e:
+        print(f'  {e} — 따라잡기 건너뜀')
+        return 1
+    token, chat, on = tg_target()
+    if not (token and chat and on) and not dry:
+        print('봇 설정 전 — 따라잡기 안 함')
+        return 0
+    c = connect()
+    now_et, now_kst = datetime.now(ET), datetime.now(KST)
+    last = am_date(now_et)                         # 아침 요약이 다룰 수 있는 가장 최근 미국 날짜
+    days = [last - timedelta(days=i) for i in range(CATCHUP_DAYS)]
+    for d in sorted(x for x in days if x.weekday() < 5):
+        if was_sent(c, f'overview:am:{d}'):
+            continue
+        print(f'· 따라잡기: {d} 아침 요약')
+        try:
+            run('am', d, dry, False, skip_empty=True)
+        except requests.RequestException as e:
+            print(f'  {d} 실패: {e}')
+    if now_et.weekday() < 5 and 7 <= now_et.hour < 16 and not was_sent(c, f'overview:pm:{now_et.date()}'):
+        print('· 따라잡기: 오늘 장전 대형주')
+        run('pm', now_et.date(), dry, False)
+    if now_kst.weekday() < 5 and 18 <= now_kst.hour < 22 and not was_sent(c, f'upcoming:{now_et.date()}'):
+        print('· 따라잡기: 오늘 발표 예정')
+        upcoming(dry, now_et.date())
+    calls(dry, False)
+    return 0
+
+
 def auto(mode: str, dry: bool) -> int:
     """맥 예약 실행: 제대로 깨어 인터넷이 될 때까지 기다린 뒤 am/pm → calls. 도중에 잠들면 깬 뒤 한 번 다시"""
     try:
@@ -1564,6 +1605,8 @@ def main() -> int:
         return code
     if cmd == 'calls':
         return calls(dry, force)
+    if cmd == 'catchup':                          # 맥 로그인 때 한 번 (launchd usearn-catchup, RunAtLoad)
+        return catchup(dry)
     if cmd == 'upcoming':                         # 맥 예약 18:00 (월~금). 잠든 맥이면 3시간까지 기다리고, 넘으면 접음
         if not d:
             global AWAKE_WAIT_MAX
