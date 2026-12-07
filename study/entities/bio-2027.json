@@ -825,5 +825,39 @@
   "name": "누발란트",
   "en": "Nuvalent",
   "desc": "ROS1·ALK 차세대 TKI 개발사. 2026.7 GSK가 106억 달러에 인수."
+ },
+ "co:seers": {
+  "name": "씨어스",
+  "en": "Seers Technology",
+  "code": "458870",
+  "desc": "입원환자 무선 모니터링 thynC(국내 병동 설치)와 외래 심전도 mobiCARE를 파는 의료기기·AI 회사. 유진 Not Rated, 2027 영업이익 499억원 추정."
+ },
+ "co:irhythm": {
+  "name": "아이리듬",
+  "en": "iRhythm Technologies",
+  "ticker": "IRTC",
+  "desc": "Zio 패치로 미국 장기 연속 심전도 검사의 72%를 차지하는 회사. 기기 제공부터 AI 분석·보고서·보험 청구까지 자체 검사기관(IDTF)으로 직접 한다. 씨어스의 해외 비교 대상(유진)."
+ },
+ "co:heartflow": {
+  "name": "하트플로우",
+  "en": "HeartFlow",
+  "ticker": "HTFL",
+  "desc": "심장 CT 영상으로 혈류(FFRct)·플라크를 분석하는 미국 AI 진단 회사. 별도 보험 청구 코드가 있어 건당 분석료를 받는다(유진)."
+ },
+ "co:radnet": {
+  "name": "래드넷",
+  "en": "RadNet",
+  "ticker": "RDNT",
+  "desc": "미국 최대 외래 영상진단센터 운영사(439곳). 자체 센터를 AI 적용·검증 기반으로 쓰며 외부에 AI 소프트웨어도 판다(유진)."
+ },
+ "c:samd": {
+  "name": "소프트웨어 의료기기 (SaMD)",
+  "en": "Software as a Medical Device",
+  "desc": "소프트웨어 자체가 의료기기로 허가받은 것. AI 진단·판독 보조가 대부분이다. 허가가 곧 매출은 아니고 보험 수가나 유통망이 따라와야 한다(유진)."
+ },
+ "c:ltcm": {
+  "name": "장기 연속 심전도 (LTCM)",
+  "en": "Long-term continuous monitoring",
+  "desc": "3~14일 붙이는 패치형 심전도. 하루짜리 홀터를 대체하며 미국 외래 심전도 검사 중 비중이 2017년 11% → 2023년 56%(유진)."
  }
 }
