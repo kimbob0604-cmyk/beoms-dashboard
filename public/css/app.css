@@ -1353,3 +1353,25 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
 .fi-spark i.up { background: var(--up, #e5484d); }
 .fi-spark i.down { background: var(--down, #3e63dd); }
 .fi-spark i.na { opacity: .4; }
+
+/* ---------- 공부 리스트 (list.html) ---------- */
+.lst-rules { margin: 10px 0 0; padding: 0 20px; list-style: none; font-size: 13px; color: var(--sub); display: grid; gap: 5px; }
+.lst-rules b { color: var(--text); margin-right: 6px; }
+.lst-tbl td { white-space: normal; vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+.lst-tbl th:nth-child(1) { width: 190px; } .lst-tbl th:nth-child(3) { width: 210px; } .lst-tbl th:nth-child(4) { width: 130px; } .lst-tbl th:nth-child(5) { width: 200px; }
+.lst-tbl .name-cell a { font-size: 14px; }
+.lst-tbl .name-cell .badge { margin-left: 4px; }
+.lst-sig { line-height: 1.9; }
+.lst-chip { display: inline-block; margin: 0 4px 0 0; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 1.6;
+  background: var(--chip); color: var(--sub); border-left: 3px solid var(--lst-c, var(--muted)); }
+.lst-chip b { color: var(--text); font-weight: 600; }
+.lst-chip i { font-style: normal; color: var(--muted); font-size: 11px; margin-left: 2px; }
+.lst-chip.g-px { --lst-c: #3182f6; } .lst-chip.g-num { --lst-c: #d6453d; } .lst-chip.g-biz { --lst-c: #1f9d63; }
+.lst-chip.g-meet { --lst-c: #8b95a1; } .lst-chip.g-evt { --lst-c: #8e5bd6; } .lst-chip.g-warn { --lst-c: #e08a00; }
+.lst-pr small, .lst-gx small { margin-top: 2px; color: var(--sub); }
+.lst-verdict { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--chip); }
+.lst-v0 { color: #1f9d63; } .lst-v1 { color: var(--accent); } .lst-v2 { color: var(--muted); }
+@media (max-width: 760px) {
+  .lst-tbl th:nth-child(n) { width: auto; }
+  .lst-tbl { min-width: 760px; }
+}

@@ -658,3 +658,27 @@ python3 us_earn.py am --date 2026-11-30 --dry        # 보내지 않고 미리�
 python3 us_earn.py calls --dry                       # 녹취록 보강만
 US_EARN_REUSE=1 python3 us_earn.py am --date 2026-11-30 --dry   # 양식만 고칠 때 저장해 둔 claude 글 재사용
 ```
+
+## 공부 리스트 · 회사 메모 묶음 (2026-12-08) — 계획 `docs/tier-list-plan.md` · `docs/memo-roadmap.md`
+
+흩어진 신호를 종목별로 모아 무엇부터 공부할지 정하는 탭과, 회사 메모의 원칙(신고가는 흐름 + 종목, 계절성, 수급이 빈 곳, 밸류 밴드, 정점 신호)을 화면으로 옮긴 것들.
+
+| 탭 | 화면 | 계산 · 빌드 | 데이터 |
+|---|---|---|---|
+| 공부 리스트 | `list.html` | `listsig.py` · `build_list.py` (+ `list_notes.py` · `list_bot.py` · `weekly_list.py` · `list_review.py`) | `list.json`(이 컴퓨터) · `list_pub.json`(공개판) · `db/list.db` |
+| 논지 추적 | `thesis.html` | `thesis.py` · `build_thesis.py` · `.private/thesis_watch.json`(종목별 키차트·밴드 설정 — 이 폴더의 `thesis_watch.json` 은 형식 예시) | `thesis.json` · `thesis_pub.json`(공개판) |
+| 신고가 보강 | `high.html` 의 섹터 동반·업종 상대강도 칸 | `highx.py` · `build_highx.py` | `highx/{날짜}.json` |
+| 정점·빈 수급 | `turn.html` | `turn.py` · `build_turn.py` | `turn.json` |
+| 계절성 | `season.html` | `season.py` · `build_season.py` · `season_calendar.json` | `season.json` |
+
+- 티어: 1 = (숫자 또는 업황) + 가격·수급, 2 = 숫자 또는 업황만, 3 = 가격·수급·접촉·이벤트만. 점수를 합치지 않는다. 배수는 POR(시총 ÷ 영업이익).
+- 내 메모·티어 고정·밴드·논지 글은 이 컴퓨터에만 둔다(`.private/list_notes.json`·`.private/thesis_watch.json` — 이 저장소가 공개라 설정 파일도 비공개 폴더에 둔다. 공개판 논지 추적에는 설정 종목이 통째로 빠진다). 암호 배포 사이트(컨슈머·IPO·PQC)에서 온 값은 공개판에서 숫자를 뺀다.
+- `daily.py` 순서: 네이버 빌드 → 신고가 보강 → … → 계절성 → … → 정점·빈 수급 → 공부 리스트 → 리스트 알림(스톡봇, 바뀐 것만) → 논지 추적 → 홈.
+
+```bash
+python3 build_list.py && python3 list_bot.py          # 리스트 다시 만들고 알림 글만 출력 (보내려면 --send)
+python3 list_notes.py add 005930 --why "..." --next "IR 문의" --due 2026-12-15 --tier 1
+python3 weekly_list.py --date 2026-12-11              # 위클리용 들어옴·나감 표
+python3 build_highx.py --backfill 20 && python3 build_turn.py && python3 build_season.py && python3 build_thesis.py
+```
+

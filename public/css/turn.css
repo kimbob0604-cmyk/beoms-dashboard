@@ -1,0 +1,15 @@
+/* 정점·빈 수급 전용 (app.css 는 건드리지 않는다). 계획 docs/memo-roadmap.md S5 */
+.tn-rules { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.6; color: var(--sub); }
+.tn-rules b { color: var(--text); }
+.tn-chips { line-height: 1.9; }
+.tn-chips small { display: block; }
+.tn-chip { display: inline-block; margin: 0 4px 2px 0; padding: 1px 8px; border-radius: 6px; font-size: 12px; background: var(--chip); color: var(--sub); white-space: nowrap; }
+.tn-chip i { font-style: normal; color: var(--muted); margin-left: 3px; }
+.tn-rights, .tn-cb, .tn-eb, .tn-bw { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); font-weight: 600; }
+.tn-holder_sale { background: color-mix(in srgb, #e08a00 16%, transparent); color: #e08a00; font-weight: 600; }
+.tn-sign { background: color-mix(in srgb, var(--down) 14%, transparent); color: var(--down); font-weight: 600; }
+.tn-no { border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: help; }
+.tn-unc { padding: 10px 4px 2px; border-top: 1px solid var(--line); margin-top: 6px; font-size: 12px; }
+.tn-more { margin: 8px 4px 2px; }
+.card .num small, .card td small { display: block; }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; }

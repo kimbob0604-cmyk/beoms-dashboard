@@ -1,0 +1,84 @@
+/* 계절성 판 (season.html) 전용 — 공용 app.css 는 건드리지 않는다 */
+.sn-pad { padding: 14px 0 6px; }
+.sn-pad-x { padding: 0 20px 14px; }
+.sn-chart { margin: 0 12px 8px; }
+
+/* 맨 위: 이번 달·다음 달 */
+.sn-now { padding: 16px 20px; }
+.sn-now-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.sn-now-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.sn-mboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sn-mbox { background: var(--hover); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+.sn-mbox h3 { margin: 0 0 6px; font-size: 16px; }
+.sn-sub { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--sub); }
+.sn-li { margin: 0; padding: 0; list-style: none; }
+.sn-li li { padding: 2px 0; line-height: 1.55; }
+.sn-li a { color: inherit; }
+.sn-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sn-tag { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+.sn-tag small { color: var(--muted); }
+
+/* 판정 칩 */
+.sn-v { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
+.sn-v-ok { background: color-mix(in srgb, var(--up) 16%, transparent); color: var(--up); }
+.sn-v-weak { background: var(--chip); color: var(--sub); }
+.sn-v-no { background: color-mix(in srgb, var(--down) 16%, transparent); color: var(--down); }
+.sn-v-na { background: var(--chip); color: var(--muted); font-weight: 600; }
+
+/* 1. 시장 달력 */
+.sn-mtbl td, .sn-mtbl th, .sn-grid td, .sn-grid th { text-align: right; }
+.sn-mtbl tbody th, .sn-grid tbody th { text-align: left; color: var(--sub); font-weight: 600; background: none; }
+.sn-now-row td, .sn-now-row th { border-top: 2px solid var(--line); }
+.sn-grid-box { margin: 6px 0 0; }
+.sn-grid-box > summary { cursor: pointer; padding: 8px 20px; font-size: 13px; color: var(--sub); }
+.sn-grid td { font-size: 12px; }
+
+/* 2. 업종 × 달 */
+.sn-stbl td, .sn-stbl th { text-align: right; padding-left: 5px; padding-right: 5px; }
+.sn-stbl td.sn-w, .sn-stbl th:first-child { text-align: left; }
+.sn-stbl td b { font-weight: 600; }
+.sn-stbl td.sn-thin { opacity: .45; }
+.sn-stbl td.sn-empty { color: var(--muted); }
+
+/* 3. 가설 카드 */
+.sn-hyps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sn-hyp { padding: 16px 0 10px; min-width: 0; }
+.sn-hyp > header { display: flex; align-items: baseline; gap: 8px; padding: 0 20px; }
+.sn-hyp h3 { margin: 0; font-size: 15px; line-height: 1.4; }
+.sn-id { font-size: 12px; font-weight: 800; color: var(--accent); }
+.sn-tests { padding: 8px 20px 2px; }
+.sn-test { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; padding: 3px 0; }
+.sn-num { color: var(--sub); }
+.sn-num small { color: var(--muted); }
+.sn-def { display: grid; grid-template-columns: 34px 1fr; gap: 3px 8px; margin: 8px 20px; font-size: 12px; color: var(--sub); line-height: 1.55; }
+.sn-def dt { font-weight: 700; color: var(--muted); }
+.sn-def dd { margin: 0; }
+.sn-hyp .note { padding: 0 20px; }
+.sn-ytbl td, .sn-ytbl th { text-align: right; font-size: 12px; }
+.sn-ytbl td:first-child, .sn-ytbl th:first-child { text-align: left; }
+.sn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sn-na { margin: 10px 20px; padding: 14px; border-radius: 10px; background: var(--chip); color: var(--muted); font-weight: 600; text-align: center; }
+
+/* 4. 연간 달력 */
+.sn-cal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.sn-cm { padding: 12px 14px; font-size: 12px; min-width: 0; }
+.sn-cm.on { outline: 2px solid var(--accent); }
+.sn-cm h3 { margin: 0 0 4px; font-size: 15px; }
+.sn-cm h3 small { font-size: 11px; color: var(--accent); font-weight: 600; }
+.sn-cm-mk { display: flex; flex-direction: column; color: var(--muted); margin-bottom: 6px; }
+.sn-cm ul { margin: 0; padding: 0; list-style: none; }
+.sn-cm li { padding: 4px 0; border-top: 1px solid var(--line); line-height: 1.5; }
+.sn-cnote { display: block; color: var(--muted); }
+.sn-h { font-size: 11px; font-weight: 700; }
+.sn-k { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 3px; background: var(--chip); color: var(--sub); }
+.sn-k-실적 { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); }
+.sn-k-지수, .sn-k-만기 { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.sn-k-행사, .sn-k-IPO { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b7791f; }
+
+@media (max-width: 900px) {
+  .sn-mboxes, .sn-hyps, .sn-two { grid-template-columns: 1fr; }
+  .sn-cal { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .sn-cal { grid-template-columns: 1fr; }
+}

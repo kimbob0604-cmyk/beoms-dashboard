@@ -184,6 +184,9 @@ def steps(log, problems: list):
         problems.append('리포트·수급·신고가 JSON 빌드 실패')
     else:
         built = True
+    # 신고가 보강(섹터 동반·업종 상대강도·하락일 버팀) — 신고가 JSON 뒤에. 실패해도 신고가 탭은 새 칸만 숨기고 그대로 뜬다
+    if run('신고가 보강', ['build_highx.py'], log) != 0:
+        problems.append('신고가 보강 JSON 빌드 실패')
     if run('리포트 정리', ['build_digest.py'], log) != 0:
         problems.append('리포트 탭 JSON 빌드 실패')
     # @DOC_POOL: 텔레그램 채널에 올라온 리포트 글 목록 (마지막으로 본 글 번호 뒤만 받는다. 로그인이 없으면 4로 건너뛴다).
@@ -207,6 +210,9 @@ def steps(log, problems: list):
         problems.append('실적 발표 분봉(KIS) 일부 실패 — 다음 실행에서 이어 받음')
     if run('실적 덱 빌드', ['build_earn.py'], log) != 0:
         problems.append('실적 발표 덱 JSON 빌드 실패')
+    # 계절성 판: 달별 시장·업종 통계와 회사 메모 가설(H1~H6) 검증 — 실적 덱(earn.db)·수급 JSON(업종) 뒤에. 13초쯤
+    if run('계절성', ['build_season.py'], log) != 0:
+        problems.append('계절성 JSON 빌드 실패')
     if run('이벤트 빌드', ['build_events.py'], log) != 0:
         problems.append('이벤트 스터디 JSON 빌드 실패')
     # 펀더: 대상 종목(fund_watch.json)의 새 정기보고서에서 성격별 비용 주석·손익을 받아 분기로 쌓는다 (한 번에 300건까지)
@@ -264,6 +270,17 @@ def steps(log, problems: list):
         problems.append('종목별 ETF 편입 JSON 빌드 실패')
     # 바이오(옛 바이오 탭)는 2026-11-30 Beom's Bio(~/Beom's Bio 감시 종목 watch/)로 옮김 — 그 폴더 launchd(com.kimbob.beomsbio.daily,
     # 평일 21:10·월~토 07:40)가 이 수집 뒤에 이 폴더 DB(KRX 종가·DART 공시·리포트)를 읽어 빌드한다
+    # 정점·빈 수급: 정점 주의(공시 + 52주 고점 근처)·셀온 후보(거래대금 클라이맥스)·소외주 — 공부 리스트가 읽으므로 그 앞에
+    if run('정점·빈 수급', ['build_turn.py'], log) != 0:
+        problems.append('정점·빈 수급 JSON 빌드 실패')
+    # 공부 리스트: 위 탭들(신고가·수급·공시·실적·리비전·탐방·정기변경)과 형제 폴더(PQC·컨슈머·IPO) JSON 의 신호를 종목별로 모아 티어를 정한다
+    if run('공부 리스트', ['build_list.py'], log) != 0:
+        problems.append('공부 리스트 JSON 빌드 실패')
+    elif run('공부 리스트 알림', ['list_bot.py', '--send'], log) != 0:   # 스톡봇 하루 한 통, 바뀐 것만 (같은 글은 다시 안 보냄)
+        problems.append('공부 리스트 알림 발송 실패')
+    # 논지 추적: 공부 리스트 1티어 + thesis_watch.json 종목의 키차트·밴드·가속. 리스트 뒤에 (알림은 다음 리스트 빌드 때 칩으로 붙는다)
+    if run('논지 추적', ['build_thesis.py'], log) != 0:
+        problems.append('논지 추적 JSON 빌드 실패')
     # 홈은 위 빌드들의 결과 JSON 을 모으므로 마지막에
     if run('홈 빌드', ['build_home.py'], log) != 0:
         problems.append('홈 JSON 빌드 실패')

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계절성 판 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/season.css">
+<script>
+  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs">
+    <a class="tab" href="./">홈</a>
+    <a class="tab" href="list.html">공부 리스트</a>
+    <a class="tab" href="thesis.html">논지 추적</a>
+    <a class="tab" href="growth.html">이익 성장</a>
+    <a class="tab" href="revision.html">컨센 리비전</a>
+    <a class="tab" href="high.html">신고가</a>
+    <a class="tab" href="turn.html">정점·빈 수급</a>
+    <a class="tab" href="flow.html">수급</a>
+    <a class="tab" href="dart.html">공시</a>
+    <a class="tab" href="report.html">리포트</a>
+    <a class="tab" href="fund.html">펀더</a>
+    <a class="tab" href="strategy.html">전략</a>
+    <a class="tab" href="event.html">이벤트</a>
+    <a class="tab on" href="season.html">계절성</a>
+    <a class="tab" href="semi.html">반도체</a>
+    <a class="tab" href="visit.html">탐방</a>
+  </nav>
+  <div class="top-right">
+    <span id="view"></span>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+  </div>
+</header>
+
+<main class="deck">
+  <div class="page-head"><h1>계절성 판</h1><p>달마다 시장·업종이 어땠는지, 회사 메모의 계절성 가설이 숫자로 맞는지 봅니다 — 과거 통계는 참고용입니다</p></div>
+  <section class="card sn-now" id="now"></section>
+
+  <div class="sec-title" id="sec-market"><h2>1. 시장 달력</h2><span class="muted small" id="market-sub"></span></div>
+  <section class="filters" id="filters"></section>
+  <section class="card sn-pad">
+    <div class="sn-chart" id="market-chart"></div>
+    <div class="tbl-wrap"><table class="tbl sn-mtbl" id="market-tbl" data-nosort></table></div>
+    <details class="sn-grid-box"><summary>해마다 달별 수익률 표</summary><div class="tbl-wrap" id="market-grid"></div></details>
+  </section>
+
+  <div class="sec-title" id="sec-sector"><h2>2. 업종 × 달</h2><span class="muted small" id="sector-sub"></span></div>
+  <section class="filters" id="sector-filters"></section>
+  <section class="card"><div class="tbl-wrap" id="sector-tbl"></div><p class="note sn-pad-x" id="sector-note"></p></section>
+
+  <div class="sec-title" id="sec-hyp"><h2>3. 메모 가설 검증</h2><span class="muted small" id="hyp-sub"></span></div>
+  <div class="sn-hyps" id="hyps"></div>
+
+  <div class="sec-title" id="sec-cal"><h2>4. 연간 달력</h2><span class="muted small">고정 일정 — 날짜는 해마다 조금씩 다릅니다</span></div>
+  <section class="sn-cal" id="cal"></section>
+
+  <p class="msg" id="msg">불러오는 중…</p>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="js/util.js"></script>
+<script src="js/plot.js"></script>
+<script src="js/season.js"></script>
+</body>
+</html>

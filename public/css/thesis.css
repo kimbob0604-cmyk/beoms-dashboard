@@ -1,0 +1,35 @@
+/* 논지 추적 (thesis.html) 전용 — 공용 app.css 는 건드리지 않는다 */
+.th-card { padding: 14px 18px; margin-bottom: 14px; }
+.th-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.th-head h3 { margin: 0; font-size: 17px; }
+.th-thesis { font-size: 13px; line-height: 1.6; background: var(--hover); border-radius: 10px; padding: 8px 12px; margin: 6px 0 8px; }
+.th-thesis .muted { margin-right: 6px; }
+.th-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.th-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--chip); color: var(--sub); white-space: nowrap; }
+.th-badge small { font-weight: 400; margin-left: 4px; }
+.th-good { background: color-mix(in srgb, #1f9d63 15%, transparent); color: #1f9d63; }
+.th-bad { background: color-mix(in srgb, #d6453d 15%, transparent); color: #d6453d; }
+.th-check { background: color-mix(in srgb, #e08a00 16%, transparent); color: #c77800; }
+.th-src { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.th-peg { font-size: 13px; margin: 4px 0 10px; line-height: 1.7; }
+.th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.th-chart { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.th-ch-head { font-size: 13px; margin-bottom: 4px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.th-plot { position: relative; min-height: 150px; }
+.th-ch-text { font-size: 12px; color: var(--sub); margin: 4px 0 0; line-height: 1.5; word-break: keep-all; }
+.th-nodata, .th-band-none { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.th-err { font-size: 12px; color: #d6453d; margin: 6px 0 0; }
+.th-memo { font-size: 12px; margin: 4px 0 0; }
+.th-band { margin-top: 6px; font-size: 12px; }
+.th-bar { position: relative; height: 8px; border-radius: 4px; margin: 4px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, #d6453d 25%, transparent) 0 11.5%, var(--chip) 11.5% 88.5%, color-mix(in srgb, #1f9d63 25%, transparent) 88.5%); }
+.th-tick { position: absolute; top: -2px; width: 1px; height: 12px; background: var(--muted); }
+.th-tick.base { background: var(--text); }
+.th-dot { position: absolute; top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+.th-dot.th-down { background: #d6453d; } .th-dot.th-up { background: #e08a00; } .th-dot.th-watch { background: var(--sub); }
+.th-band-txt { line-height: 1.6; }
+.th-alerts { margin-top: 10px; }
+.th-alerts > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.th-alert { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: var(--chip); }
+.th-alert i { font-style: normal; color: var(--muted); margin-left: 2px; }
+@media (max-width: 760px) { .th-grid { grid-template-columns: 1fr; } }
