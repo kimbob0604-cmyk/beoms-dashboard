@@ -10,6 +10,7 @@ DB 이력이 있어야 해서, 맥이 DB 사본을 올리고 클라우드가 받
   저장소가 불어나지 않는다(git 브랜치에 올리면 매번 48MB 씩 쌓인다). 암호 없이는 열 수 없다.
 - beat (맥, live.py 가 5분마다): mac 브랜치에 빈 커밋을 강제 푸시. 그 커밋 시각이 '맥이 깨어 있음' 신호다.
   daily.py 가 길게 돌아도 끊기지 않게 live.py 의 빠른 쪽에서 띄운다. 네트워크가 끊긴 잠깐 깸(DarkWake)에는 신호가 안 가서 클라우드가 맡는다.
+  신호를 보낸 뒤 cloud-data·cloud-live 실행이 하나도 안 돌고 있으면 불러 둔다(keep_cloud_running — 예약은 몇 시간씩 밀린다).
 - alive (클라우드): mac 브랜치 커밋이 ALIVE_MIN 분 안이면 종료 코드 0 (맥이 맡는다), 아니면 1
 - fetch (클라우드): dbsnap 을 받아 풀어 db/dashboard.db 로. 이미 받은 사본이면 그대로(10)
 
@@ -26,7 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -168,7 +169,40 @@ def beat() -> int:
         print(f'신호 푸시 실패: {r.stderr.strip()[:200]}')
         return 1
     (LOG_DIR / 'cloud_beat.stamp').write_text(datetime.now().isoformat(timespec='seconds'))
+    keep_cloud_running(env)
     return 0
+
+
+def next_open(now: datetime) -> datetime:
+    """cloud-live 가 맡을 장의 09:00 — 평일 15:55 전이면 오늘, 아니면 다음 평일 (cloud-live.yml 과 같은 셈)"""
+    d = now.date()
+    if now.weekday() > 4 or now.strftime('%H%M') > '1555':
+        d += timedelta(days=1)
+        while d.weekday() > 4:
+            d += timedelta(days=1)
+    return datetime.combine(d, datetime.min.time()).replace(hour=9)
+
+
+def keep_cloud_running(env: dict) -> None:
+    """클라우드 실행 사슬이 끊겼으면 다시 부른다 (2026-12-07 — GitHub 예약이 몇 시간씩 밀려 맥이 잔 월요일 아침에 아무것도 안 돌았다).
+    cloud-data 는 늘, cloud-live 는 다음 장 열기 20시간 전부터. 이미 도는(대기·진행) 실행이 있으면 두고, 새로 부른 실행은 자는 동안 맡는다."""
+    slug = repo_slug()
+    flows = ['cloud-data.yml']
+    if next_open(datetime.now()) - datetime.now() < timedelta(hours=20):
+        flows.append('cloud-live.yml')
+    for wf in flows:
+        try:
+            r = subprocess.run(['gh', 'run', 'list', '-R', slug, '-w', wf, '-L', '10', '--json', 'status', '-q', '[.[].status]'],
+                               capture_output=True, text=True, env=env, timeout=60)
+            if r.returncode != 0:
+                print(f'{wf} 실행 조회 실패: {r.stderr.strip()[:200]}')
+                continue
+            if any(st != 'completed' for st in json.loads(r.stdout or '[]')):
+                continue
+            r = subprocess.run(['gh', 'workflow', 'run', wf, '-R', slug, '--ref', 'main'], capture_output=True, text=True, env=env, timeout=60)
+            print(f'{datetime.now():%H:%M} {wf} 도는 실행 없음 → 부름' + ('' if r.returncode == 0 else f' 실패: {r.stderr.strip()[:200]}'))
+        except Exception as e:   # 신호 푸시는 이미 끝났다 — 다음 차례에 다시
+            print(f'{wf} 확인 실패: {e}')
 
 
 def alive() -> int:

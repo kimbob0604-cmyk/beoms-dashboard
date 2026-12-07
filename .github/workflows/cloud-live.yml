@@ -2,12 +2,20 @@
 #  - 1분마다: 지수 투자자별 누적 순매수 스냅샷 → snap 브랜치 (index_snap.py take). 맥은 깨어난 뒤 merge 로 빈 시각을 채운다.
 #  - 1분마다: 공개 사이트 홈·quotes.json·신고가(data/high)를 장중 시세로 다시 계산해 gh-pages 에 올리고 배포 워크플로(pages.yml)를 부른다
 #    (cloud_live.py site). 맥이 최근 4분 안에 배포했으면 건너뛴다 — 맥이 깨어 있으면 맥 것이 우선.
+#  - 장중 외국인·기관 잠정 수급(10:00·11:20·13:20·14:30 입력분): 맥이 입력 3분 뒤 보내지 않았으면 9분 뒤부터 여기서 받아
+#    수급 탭(data/flowi.json)과 @beomjun_stock_bot 으로 보낸다(flow_intraday.py run --cloud, 코드는 CODE_REF 브랜치).
+#    맥·여기 중 flowi 브랜치에 '보냄' 표식을 먼저 올린 쪽만 보낸다. 비밀값 KIS_APP_KEY·KIS_APP_SECRET·STOCK_TG_TOKEN·STOCK_TG_CHAT 이 없으면 건너뜀.
 #  - 2026-11-19 사용자 요청으로 5·10분 → 1분. 한 바퀴가 1분을 넘으면 기다리지 않고 바로 다음 바퀴.
 #
 # GitHub 예약 실행은 몇 분~몇 시간 늦거나 아예 빠진다(2026-11-18 오전에는 5분 간격 예약이 한 번도 안 돌았다).
 # 그래서 짧은 실행을 자주 거는 대신, 한 번 시작하면 장 마감까지 안에서 돌고(한 실행은 최대 6시간이라 5시간 40분에서
 # 다음 실행을 스스로 부른다), 예약은 아침부터 여러 시각에 걸어 그중 하나만 걸려도 되게 했다.
 # 이미 돌고 있는 실행이 있으면 새로 시작한 실행은 바로 끝난다.
+#
+# 2026-12-07: 그래도 예약이 몇 시간씩 밀려(밤 11시대에 걸림) 월요일 아침 맥이 잔 07:22~10:29 동안 한 번도 시작되지 않았다.
+#  - 실행은 '다음 장'(평일 15:55 전이면 오늘, 아니면 다음 평일)을 기다렸다가 돈다. 장 열기까지 20시간 넘게 남았으면 바로 끝낸다.
+#  - 월~목 장 마감 때 다음 날 실행을 스스로 부른다 → 예약에 기대지 않고 이어진다. 금요일 마감 뒤에는 쉬고,
+#    맥이 깨어 있을 때 5분마다(cloud_sync.py beat) 도는 실행이 없으면 불러 준다(장 열기 20시간 전부터) — 사슬이 끊겨도 다시 잇는다.
 name: cloud-live
 
 on:
@@ -33,6 +41,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TZ: Asia/Seoul
+      CODE_REF: feat/study              # 장중 잠정 수급 코드(flow_intraday.py)는 맥이 쓰는 브랜치에서 받는다 (cloud-data 와 같음)
+      KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+      KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+      STOCK_TG_TOKEN: ${{ secrets.STOCK_TG_TOKEN }}
+      STOCK_TG_CHAT: ${{ secrets.STOCK_TG_CHAT }}
     steps:
       - name: 이미 도는 실행이 있으면 끝
         id: dup
@@ -64,23 +77,47 @@ jobs:
           git clone -q --depth 1 --branch gh-pages --filter=blob:none --sparse \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
           git -C site sparse-checkout set --no-cone /data/home.json /data/quotes.json /data/live_base.json \
-            /data/live_high.json /data/high/
+            /data/live_high.json /data/high/ /data/flowi.json
+          # 장중 잠정 수급: 맥 브랜치 코드 + flowi 브랜치 작업 폴더(맥과 '보냄' 표식을 나눠 쓴다 — flow_intraday.Store 가 받아 맞춘다)
+          if [ -n "$KIS_APP_KEY" ] && git fetch -q origin "$CODE_REF"; then
+            git worktree add -q --detach code FETCH_HEAD
+            git worktree add -q --detach flowidir HEAD
+            pip install -q requests || true
+          else
+            echo "::warning::장중 잠정 수급 건너뜀 (KIS 비밀값 없음 또는 $CODE_REF 를 못 받음)"
+          fi
 
       - name: 장 마감까지 반복
         if: steps.dup.outputs.skip == '0'
         run: |
           started=$(date +%s)
           n=0
+          # 맡을 장: 평일 15:55 전이면 오늘, 아니면 다음 평일 (휴장일은 cloud_live.py 가 시세가 없어 건너뛴다)
+          day=$(date +%F)
+          if [ "$(date +%u)" -gt 5 ] || [ "$(date +%H%M)" -gt 1555 ]; then
+            day=$(date -d "$day +1 day" +%F)
+            while [ "$(date -d "$day" +%u)" -gt 5 ]; do day=$(date -d "$day +1 day" +%F); done
+          fi
+          open=$(date -d "$day 09:00" +%s); close=$(date -d "$day 15:55" +%s)
+          if [ $(( open - started )) -gt $(( 20 * 3600 )) ]; then echo "다음 장($day)까지 20시간 넘게 남음 — 종료"; exit 0; fi
+          echo "맡을 장: $day"
           while :; do
             t0=$(date +%s)
-            hm=$(date +%H%M); dow=$(date +%u)
-            if [ "$dow" -gt 5 ] || [ "$hm" -gt 1555 ]; then echo "$(date +%H:%M) 장 끝 — 종료"; break; fi
-            if [ $(( $(date +%s) - started )) -gt $(( 340 * 60 )) ]; then
+            hm=$(date +%H%M)
+            if [ "$t0" -gt "$close" ]; then
+              echo "$(date +%H:%M) 장 끝 — 종료"
+              # 월~목: 다음 날 장을 기다릴 실행을 지금 부른다 (예약은 몇 시간씩 밀리거나 빠진다)
+              if [ "$(date -d "$day" +%u)" -lt 5 ]; then
+                gh workflow run cloud-live.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || echo "다음 날 실행 부르기 실패"
+              fi
+              break
+            fi
+            if [ $(( t0 - started )) -gt $(( 340 * 60 )) ]; then
               echo "$(date +%H:%M) 5시간 40분 — 다음 실행을 부르고 종료"
               gh workflow run cloud-live.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
               break
             fi
-            if [ "$hm" -lt 0900 ]; then sleep $(( 60 - $(date +%s) % 60 + 20 )); continue; fi
+            if [ "$t0" -lt "$open" ]; then sleep $(( 60 - $(date +%s) % 60 + 20 )); continue; fi
 
             # 1분마다: 지수 순매수 스냅샷
             python3 index_snap.py take snapdir
@@ -96,6 +133,15 @@ jobs:
                 gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main || echo "배포 워크플로 호출 실패"
               else
                 echo "gh-pages 올리기 실패 (그새 맥이 배포했을 수 있음 — 다음 차례에)"
+              fi
+            fi
+            # 장중 잠정 수급: 새 입력분을 맥이 아직 안 보냈으면 받아서 보낸다 (할 일 없으면 종료 코드 10 — git fetch 한 번)
+            if [ -f code/flow_intraday.py ] && [ "$hm" -ge 1009 ] && [ "$hm" -lt 1540 ]; then
+              rc=0; python3 code/flow_intraday.py run --cloud --store flowidir --quotes site/data/quotes.json --out site/data/flowi.json || rc=$?
+              if [ "$rc" -eq 0 ] && [ -f site/data/flowi.json ]; then
+                ( cd site && git add data/flowi.json && git commit -qm "장중 수급 잠정(Actions) $(date +%H:%M)" \
+                  && git push -q origin HEAD:gh-pages && gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main ) \
+                  || echo "flowi.json 올리기 실패 (다음 차례에)"
               fi
             fi
             n=$((n + 1))
