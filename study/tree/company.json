@@ -744,6 +744,14 @@
       {
        "id": "rfhic",
        "name": "RFHIC (218410)"
+      },
+      {
+       "id": "rfmaterials",
+       "name": "RF머트리얼즈 (327260)"
+      },
+      {
+       "id": "oisolution",
+       "name": "오이솔루션 (138080)"
       }
      ]
     },

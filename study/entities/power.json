@@ -598,5 +598,25 @@
   "name": "ERCOT Batch Zero",
   "en": "ERCOT Batch Zero large-load process",
   "desc": "2026년 6월부터 ERCOT가 개별 심사하던 대형 부하(데이터센터 등) 접속 요청을 모아 시스템 단위로 한 번에 처리하는 절차. 약 66GW는 Base Load, 126GW는 Studied Load(성숙도 낮음, 앞으로 전력기기 주문이 나올 후보)로 분류됐고 8월부터 텍사스 주 정부 지시로 중단돼 있다(키움 12/02)."
+ },
+ "c:iou-ipp": {
+  "name": "IOU·IPP (요금 규제 유틸리티 vs 독립발전사)",
+  "en": "Investor-owned utility vs independent power producer",
+  "desc": "IOU는 송배전·발전을 갖고 주 PUC가 승인한 요금으로 투자비와 적정 수익률을 회수하는 상장 유틸리티(미국 고객 약 60~70%, NEE·AEP·Xcel 등). IPP는 발전소만 갖고 도매시장·장기 PPA로 팔아 요금 규제가 없어 가격 상승기에 이익이 크게 늘고 하락기에 급감한다(CEG·VST 등). 유진 12/08."
+ },
+ "c:take-or-pay": {
+  "name": "Take-or-Pay (최소 청구)",
+  "en": "Take-or-pay minimum bill",
+  "desc": "데이터센터가 전기를 쓰든 안 쓰든 계약용량의 일정 비율(AEP: 최대 90%, 최장 20년 / AEP Ohio 최소 수요 85%)을 청구하는 대형부하 요금 방식. 좌초비용을 일반 소비자에게 넘기지 않으려는 장치."
+ },
+ "co:xcel": {
+  "name": "Xcel Energy",
+  "en": "Xcel Energy (XEL US)",
+  "desc": "8개 주에 전력·가스를 파는 수직통합 IOU(설비 20.9GW, 가스 43%·풍력 22%·석탄 21%). 2026.2 Google Pine Island 데이터센터 ESA(1.9GW 청정 자원)가 첫 사례. 유진 12/08 NR."
+ },
+ "co:calpine": {
+  "name": "Calpine",
+  "en": "Calpine",
+  "desc": "텍사스·캘리포니아·북동부 가스발전 중심 IPP(지열 Geysers 약 0.7GW 포함). 2026.1 Constellation이 인수(매각 후 약 23GW 추가, 합산 약 55GW)."
  }
 }
