@@ -5,7 +5,9 @@
 공부 리스트 메모 저장 주소 두 개만 읽고 쓴다 (그 밖의 POST 는 거절):
   GET  /api/list_notes   → {"stocks": {코드: 메모}}                      (.private/list_notes.json)
   POST /api/list_note    → {"op":"put","c":코드, …항목} | {"op":"del","c":코드} | {"op":"done","c":코드,"memo":…} | {"op":"bulk","items":[{"c":…, …}]}
-127.0.0.1 요청만 받고(Host·Origin 도 로컬이어야 함), 쓰는 파일은 .private/list_notes.json 하나뿐이다.
+내 수익률(2026-12-09): GET /api/pnl[?refresh=1] → 키움 잔고 × 장중 시세 (pnl.view, .private/pnl/). 조회만 한다.
+  GET /api/pnl_chart?c=코드 → 그 종목 일봉 + 내 매수·매도 타점 (pnl.chart_view)
+127.0.0.1 요청만 받고(Host·Origin 도 로컬이어야 함), 쓰는 파일은 .private/list_notes.json 과 .private/pnl/ 뿐이다.
 공개 사이트(정적 호스팅)에는 이 주소가 없어서 화면이 입력 칸을 숨긴다.
 
   python3 serve.py            # 기본 포트 8765
@@ -94,7 +96,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return origin is None or _host_ok(origin)
 
     def do_GET(self):
-        if urlparse(self.path).path == '/api/list_notes':
+        u = urlparse(self.path)
+        if u.path == '/api/pnl':
+            if not self._local_only():
+                return self._json(403, {'ok': False, 'err': '이 컴퓨터에서만'})
+            import pnl
+            try:
+                return self._json(200, pnl.view(refresh='refresh=1' in (u.query or '')))
+            except Exception as e:      # 화면에 이유를 보여 준다 (서버는 계속 돈다)
+                return self._json(500, {'ok': False, 'err': f'{type(e).__name__}: {e}'})
+        if u.path == '/api/pnl_chart':
+            if not self._local_only():
+                return self._json(403, {'ok': False, 'err': '이 컴퓨터에서만'})
+            import pnl
+            from urllib.parse import parse_qs
+            c = (parse_qs(u.query or '').get('c') or [''])[0]
+            if not (len(c) == 6 and c.isalnum()):
+                return self._json(400, {'ok': False, 'err': '종목코드 6자리'})
+            try:
+                return self._json(200, pnl.chart_view(c))
+            except Exception as e:
+                return self._json(500, {'ok': False, 'err': f'{type(e).__name__}: {e}'})
+        if u.path == '/api/list_notes':
             if not self._local_only():
                 return self._json(403, {'ok': False, 'err': '이 컴퓨터에서만'})
             return self._json(200, {'stocks': LN.load()})

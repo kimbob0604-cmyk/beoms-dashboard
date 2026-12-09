@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 내 수익률 장 마감 기록(키움 잔고 → .private/pnl/history.json, 이 맥 전용). 월~금 15:45
+     맥이 자고 있었으면 깰 때 한 번 돈다. 열쇠 없거나 IP 미등록이면 건너뛰고 로그에 이유만 남긴다(금액은 안 남김).
+     설치: cp launchd/com.kimbob.beomdashboard.pnl.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kimbob.beomdashboard.pnl.plist
+     해제: launchctl bootout gui/$(id -u)/com.kimbob.beomdashboard.pnl -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.kimbob.beomdashboard.pnl</string>
+  <key>ProgramArguments</key><array>
+    <string>/opt/homebrew/bin/python3</string><string>pnl.py</string><string>record</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/beomjun/Beom's Dashboard</string>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>45</integer></dict>
+  </array>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/Users/beomjun/Beom's Dashboard/logs/pnl.log</string>
+  <key>StandardErrorPath</key><string>/Users/beomjun/Beom's Dashboard/logs/pnl.log</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>LANG</key><string>ko_KR.UTF-8</string>
+  </dict>
+</dict></plist>

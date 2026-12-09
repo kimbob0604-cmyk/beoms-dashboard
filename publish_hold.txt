@@ -12,3 +12,7 @@ js/study.js
 js/study_chart.js
 css/study.css
 data/study
+# 내 수익률(2026-12-09): 키움 잔고 화면. 값은 serve.py /api/pnl(이 맥 127.0.0.1)로만 받고 .private/pnl/ 에만 쓴다 — 공개 사이트에 화면도 올리지 않는다
+pnl.html
+js/pnl.js
+css/pnl.css

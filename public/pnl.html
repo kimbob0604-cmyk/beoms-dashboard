@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>내 수익률 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/pnl.css">
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs">
+    <a class="tab" href="./">홈</a>
+    <a class="tab" href="list.html">공부 리스트</a>
+    <a class="tab on" href="pnl.html">내 수익률</a>
+  </nav>
+  <div class="top-right">
+    <button id="refresh" class="icon-btn" aria-label="잔고 다시 읽기" title="키움 잔고 다시 읽기">↻</button>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+  </div>
+</header>
+
+<main class="deck">
+  <div class="page-head"><h1>내 수익률</h1><p>키움 계좌 잔고 × 장중 1분 시세. 이 맥(127.0.0.1)에서만 열리고 공개 사이트에는 올라가지 않습니다</p></div>
+  <p class="msg" id="msg">불러오는 중…</p>
+  <section id="kpi" class="pnl-kpi"></section>
+  <section class="card pnl-card" id="hist-box" hidden>
+    <h2>기록 시작 뒤 누적 <span class="muted" id="hist-sub"></span></h2>
+    <div id="hist"></div>
+  </section>
+  <section class="pnl-card-plain" id="charts-box" hidden>
+    <h2>종목별 차트 · 내 타점 <span class="muted">▲ 매수 · ▼ 매도(그날 평균 체결가) · 점선 = 평단 · 일봉은 키움 수정주가</span></h2>
+    <div class="pnl-charts" id="charts"></div>
+    <div class="pnl-closed" id="closed"></div>
+    <div id="closed-chart"></div>
+  </section>
+  <section class="card pnl-card" id="rows-box" hidden>
+    <h2>보유 종목 <span class="muted" id="rows-sub"></span></h2>
+    <div class="pnl-scroll"><table class="pnl-tbl" id="rows"></table></div>
+  </section>
+  <p class="sub" id="foot"></p>
+</main>
+
+<script src="js/util.js"></script>
+<script src="js/pnl.js"></script>
+</body>
+</html>

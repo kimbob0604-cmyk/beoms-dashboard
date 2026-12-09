@@ -1,0 +1,40 @@
+/* 내 수익률 (이 맥 전용) */
+.pnl-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.pnl-k { padding: 14px 16px; }
+.pnl-kl { color: var(--sub); font-size: 13px; }
+.pnl-kv { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.pnl-ks { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.pnl-card { padding: 16px 18px; margin-bottom: 16px; }
+.pnl-card h2 { font-size: 16px; margin: 0 0 10px; }
+.pnl-card h2 .muted { font-size: 12px; margin-left: 6px; }
+.pnl-svg { width: 100%; height: auto; display: block; }
+.pnl-ax { font-size: 11px; fill: var(--muted); }
+.pnl-leg { display: flex; gap: 16px; font-size: 13px; color: var(--sub); margin-bottom: 4px; flex-wrap: wrap; }
+.pnl-leg i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.pnl-scroll { overflow-x: auto; }
+.pnl-tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pnl-tbl th { color: var(--muted); font-weight: 500; text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pnl-tbl th:first-child, .pnl-tbl td.l { text-align: left; }
+.pnl-tbl td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pnl-tbl tr.pnl-wrong td.l a { color: var(--down); }
+.pnl-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--down); color: #fff; }
+.pnl-tag.soft { background: var(--chip); color: var(--sub); }
+#msg[hidden] { display: none; }
+/* 종목별 일봉 + 내 타점 */
+.pnl-card-plain { margin-bottom: 16px; }
+.pnl-card-plain h2 { font-size: 16px; margin: 0 0 10px; }
+.pnl-card-plain h2 .muted { font-size: 12px; margin-left: 6px; }
+.pnl-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 12px; }
+.pnl-cc { padding: 12px 14px 6px; }
+.pnl-cc .pnl-ax { font-size: 12px; }
+.pnl-cc-h { font-size: 14px; margin-bottom: 4px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.pnl-cc-s { margin-left: auto; font-size: 12px; color: var(--sub); }
+.pnl-mk { stroke: var(--card); stroke-width: 1.2; }
+.pnl-mk.b { fill: var(--up); }
+.pnl-mk.s { fill: var(--down); }
+.pnl-closed { margin: 12px 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.pnl-chip { border: 1px solid var(--line); background: var(--card); color: var(--sub); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+.pnl-chip:hover { color: var(--text); }
+.pnl-chip.on { background: var(--text); color: var(--card); border-color: var(--text); }
+#closed-chart .pnl-cc { max-width: 720px; }
+@media (max-width: 560px) { .pnl-charts { grid-template-columns: 1fr; } }
