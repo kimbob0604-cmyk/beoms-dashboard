@@ -10,6 +10,7 @@
 
   python3 vault.py init      # 볼트 폴더·_사용법·Bases·로컬 git (이미 있으면 빠진 것만)
   python3 vault.py build     # 종목 노트 만들기·자동 칸 갱신 (build_thesis.py 끝에서도 부름)
+  python3 vault.py inbox     # 어사이드 수집함 점검(코드·원문 주소·종류·중복)
   python3 vault.py journal [YYYY-MM-DD]   # 일지 한 장만 다시
   python3 vault.py migrate   # 처음 한 번: .private 의 메모·논지 글을 노트로
   python3 vault.py status    # 노트 수·내 칸이 찬 노트·할 일
@@ -440,6 +441,90 @@ def journal(vault: Path = None, ctx: dict = None, day: str = None) -> Path:
     return p
 
 
+# ---------- 4단계: 어사이드 수집함 ----------
+ASIDE = '_어사이드'
+KINDS = ('영상', 'IR', '리포트', '기사', '기타')
+WATCH_N = 10
+
+ASIDE_GUIDE = """
+## 어사이드 (Aside 브라우저 에이전트)
+- 할 일(한 번): Aside 로그인 → `Settings > Memories > Sources` 에 이 볼트를 Obsidian 소스로(쓰기 **Ask first**) →
+  `Settings > Permissions` 허용 폴더에 `~/Beom's Vault/수집함` 과 `~/Beom's Vault/_어사이드` 만 → 터미널에서 `aside login` 승인.
+- Claude Code(범스보드 폴더)에는 `aside mcp` 가 연결돼 있다(`claude mcp remove aside -s local` 로 뗄 수 있음).
+- 무료: 주 125크레딧·루틴 3개. `Settings > Models` 에서 Claude 구독을 연결하면 모델 호출은 크레딧을 안 쓴다. 맥이 깨어 있고 Aside 가 열려 있어야 루틴이 돈다.
+- 관심 종목 목록 `_어사이드/관심종목.md` 은 매일 자동으로 다시 써진다(내 종목 먼저, 없으면 1티어 중 신호 많은 순 10개).
+
+### 루틴 1 — 평일 08:30, 권한 Guard
+```
+~/Beom's Vault/_어사이드/관심종목.md 의 종목마다, 그 회사의 공식 IR 페이지·공식 유튜브 채널·DART 에서 지난 24시간 안에 올라온
+새 자료(실적 발표, IR 자료, 영상, 공시 설명)를 찾아라. 새 자료 하나마다 ~/Beom's Vault/수집함/ 에 'YYYY-MM-DD 회사명 제목.md' 파일을 만든다.
+파일 맨 위 속성: code(6자리 종목 코드, 따옴표), kind(영상/IR/리포트/기사/기타 중 하나), src(사이트 이름), url(원문 주소), date(자료 날짜 YYYY-MM-DD), checked: false
+본문: 핵심 3~5줄. 숫자는 원문에 있는 그대로 단위와 함께 쓰고, 원문에 없는 숫자는 만들지 않는다. 영상은 몇 분 몇 초에 나온 말인지 적는다.
+이미 같은 url 의 파일이 수집함에 있으면 만들지 않는다. 새 자료가 없으면 아무 파일도 만들지 않는다. 사이트에 글을 쓰거나 로그인 정보를 바꾸지 않는다.
+```
+
+### 루틴 2 — 토 10:00, 권한 Guard (로그인 필요한 사이트 — 사이트는 직접 골라 넣기)
+```
+내가 로그인해 둔 [사이트 이름·주소] 에서 지난 7일 새 글 중 ~/Beom's Vault/_어사이드/관심종목.md 종목이 나오는 글만 골라,
+글마다 ~/Beom's Vault/수집함/ 에 루틴 1과 같은 형식으로 파일을 만든다. 본문은 요약 3줄과 원문 주소만, 원문을 길게 옮기지 않는다.
+```
+
+### 루틴 3 — 비워 둠 (무료는 3개까지)
+"""
+
+
+def watch_list(vault: Path, ctx: dict) -> list:
+    """어사이드가 볼 종목: 내 종목(상태 공부 중·보유, 논지 있음) 먼저, 모자라면 1티어 중 신호 많은 순"""
+    mine = []
+    for c, p in index(vault).items():
+        try:
+            fm, _ = read_note(p)
+        except OSError:
+            continue
+        if fm and (fm.get('status') in ('공부 중', '보유') or fm.get('thesis')):
+            mine.append(c)
+    t1 = sorted((c for c, r in ctx['list'].items() if r.get('tier') == 1 and c not in mine),
+                key=lambda c: (-len(ctx['list'][c].get('sig') or []), -(ctx['list'][c].get('mc') or 0)))
+    return (mine + t1)[:max(WATCH_N, len(mine))]
+
+
+def write_watch(vault: Path, ctx: dict) -> Path:
+    cs = watch_list(vault, ctx)
+    nm = lambda c: (ctx['list'].get(c) or {}).get('n') or (ctx['names'].get(c) or {}).get('n') or c
+    lines = [f'# 어사이드 관심 종목 ({ctx["date"]} 자동 — 고치지 말고 종목 노트의 status 를 바꿀 것)', '']
+    lines += [f'- {nm(c)} ({c})' for c in cs]
+    p = vault / ASIDE / '관심종목.md'
+    write_if_changed(p, '\n'.join(lines) + '\n')
+    return p
+
+
+def inbox_check(vault: Path = None) -> list:
+    """수집함 노트 점검 → [(파일, 문제)] — 속성 없음·코드 없음·원문 주소 없음·종류 틀림·같은 주소 두 번"""
+    v = vault or VAULT
+    probs, seen = [], {}
+    for p in sorted((v / INBOX).glob('*.md')):
+        try:
+            fm, _ = read_note(p)
+        except OSError:
+            continue
+        if not fm:
+            probs.append((p.name, '속성 없음'))
+            continue
+        codes = fm.get('code') if isinstance(fm.get('code'), list) else [fm.get('code')]
+        if not any(re.match(r'^[0-9A-Z]{6}$', norm_code(c)) for c in codes if c):
+            probs.append((p.name, '종목 코드 없음'))
+        url = str(fm.get('url') or '')
+        if not url.startswith('http'):
+            probs.append((p.name, '원문 주소 없음'))
+        elif url in seen:
+            probs.append((p.name, f'같은 주소가 {seen[url]} 에도 있음'))
+        else:
+            seen[url] = p.name
+        if fm.get('kind') and fm['kind'] not in KINDS:
+            probs.append((p.name, f"종류 '{fm['kind']}' (영상/IR/리포트/기사/기타)"))
+    return probs
+
+
 # ---------- 명령 ----------
 GUIDE = """# 사용법
 
@@ -637,13 +722,20 @@ def init(vault: Path = None) -> list:
         if not (v / d).exists():
             (v / d).mkdir(parents=True)
             made.append(d + '/')
-    files = {'_사용법.md': GUIDE, **BASES,
+    if not (v / ASIDE).exists():
+        (v / ASIDE).mkdir(parents=True)
+        made.append(ASIDE + '/')
+    files = {'_사용법.md': GUIDE + ASIDE_GUIDE, **BASES,
              '.gitignore': '.obsidian/workspace*.json\n.obsidian/cache\n.trash/\n*.tmp\n.DS_Store\n'}
     for name, text in files.items():
         p = v / name
         if not p.exists():
             p.write_text(text, encoding='utf-8')
             made.append(name)
+    g = v / '_사용법.md'
+    if g.exists() and '## 어사이드' not in g.read_text(encoding='utf-8'):
+        g.write_text(g.read_text(encoding='utf-8').rstrip() + '\n' + ASIDE_GUIDE, encoding='utf-8')
+        made.append('_사용법.md 어사이드 칸')
     if not (v / '.git').exists():
         git(v, 'init', '-q')
         git(v, 'config', 'user.name', 'vault')
@@ -711,11 +803,18 @@ def build(vault: Path = None, ctx: dict = None, log=print) -> dict:
         if write_if_changed(p, text):
             res['upd' if existed else 'new'] += 1
     try:
+        write_watch(v, ctx)
+        res['inbox_probs'] = inbox_check(v)
+    except Exception as e:
+        log(f'어사이드 목록·수집함 점검 실패: {e}')
+    try:
         res['journal'] = journal(v, ctx).name
     except Exception as e:                       # 일지가 실패해도 종목 노트는 그대로
         log(f'일지 실패: {e}')
     if commit(v, f"자동 갱신 {ctx['date']}"):
         res['commit'] = True
+    if res.get('inbox_probs'):
+        log(f"  수집함 확인 필요 {len(res['inbox_probs'])}건: " + ' · '.join(f'{f} {w}' for f, w in res['inbox_probs'][:3]))
     log(f"볼트 {v}: 새 노트 {res['new']} · 갱신 {res['upd']}" + (f" · 속성 깨져 건너뜀 {len(res['skip'])}: {', '.join(res['skip'][:5])}" if res['skip'] else ''))
     return res
 
@@ -746,6 +845,12 @@ def main(argv=None) -> int:
             print(f'볼트 {VAULT} 없음 — python3 vault.py init 먼저')
             return 1
         build()
+        return 0
+    if a[0] == 'inbox':
+        probs = inbox_check()
+        print(f'수집함 {len(list((VAULT / INBOX).glob("*.md")))}건 · 확인 필요 {len(probs)}건')
+        for f, w in probs:
+            print(f'  {f}: {w}')
         return 0
     if a[0] == 'journal':
         print(journal(day=a[1] if len(a) > 1 else None))

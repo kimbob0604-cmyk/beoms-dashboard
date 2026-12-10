@@ -138,5 +138,26 @@ class JournalTest(unittest.TestCase):
             self.assertNotIn('t.me/x/1', t)
 
 
+class AsideTest(unittest.TestCase):
+    def test_inbox_check_and_watch(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d)
+            V.init(v)
+            self.assertIn('## 어사이드', (v / '_사용법.md').read_text(encoding='utf-8'))
+            ib = v / '수집함'
+            (ib / 'a.md').write_text('---\ncode: "005930"\nkind: 영상\nurl: https://y/1\n---\n', encoding='utf-8')
+            (ib / 'b.md').write_text('---\ncode: "005930"\nkind: 유튜브\nurl: https://y/1\n---\n', encoding='utf-8')
+            (ib / 'c.md').write_text('---\nkind: IR\n---\n', encoding='utf-8')
+            (ib / 'd.md').write_text('속성 없음', encoding='utf-8')
+            probs = dict.fromkeys(f'{f}:{w}' for f, w in V.inbox_check(v))
+            got = ' | '.join(probs)
+            for want in ('b.md:같은 주소', "b.md:종류 '유튜브'", 'c.md:종목 코드 없음', 'c.md:원문 주소 없음', 'd.md:속성 없음'):
+                self.assertIn(want, got)
+            self.assertFalse([k for k in probs if k.startswith('a.md:')])
+            (v / '종목' / 'x (000660).md').write_text('---\ncode: "000660"\nstatus: 보유\n---\n', encoding='utf-8')
+            self.assertEqual(V.watch_list(v, CTX)[:2], ['000660', '005930'])     # 내 종목 먼저, 그다음 1티어
+            self.assertIn('- 삼성전자 (005930)', V.write_watch(v, CTX).read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()
