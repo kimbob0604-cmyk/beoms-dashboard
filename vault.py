@@ -10,6 +10,7 @@
 
   python3 vault.py init      # 볼트 폴더·_사용법·Bases·로컬 git (이미 있으면 빠진 것만)
   python3 vault.py build     # 종목 노트 만들기·자동 칸 갱신 (build_thesis.py 끝에서도 부름)
+  python3 vault.py journal [YYYY-MM-DD]   # 일지 한 장만 다시
   python3 vault.py migrate   # 처음 한 번: .private 의 메모·논지 글을 노트로
   python3 vault.py status    # 노트 수·내 칸이 찬 노트·할 일
 """
@@ -385,6 +386,60 @@ def migrate(vault: Path = None, log=print) -> dict:
     return {'list': n1, 'thesis': n2}
 
 
+# ---------- 3단계: 일지 ----------
+def journal(vault: Path = None, ctx: dict = None, day: str = None) -> Path:
+    """일지/날짜.md — 자동 블록(장 요약·내일 볼 것·할 일·1티어 새 신호·새 탐방 글) + '## 내 판단'(손대지 않음)"""
+    v = vault or VAULT
+    ctx = ctx or context()
+    day = day or ctx['date']
+    idx = index(v)
+    link = lambda c: f"[[{idx[c].stem}]]" if c in idx else ((ctx['list'].get(c) or {}).get('n') or c)
+    out = []
+    dl = sorted(p for p in (DATA / 'daily').glob('20*.json') if p.stem <= day)
+    D = _read(dl[-1]) if dl else None
+    if D:
+        lab = '' if D.get('date') == day else f" ({D.get('date')} 장)"
+        if D.get('head'):
+            out.append(f'### 장 요약{lab}\n' + '\n'.join(f'- {x}' for x in D['head']))
+        nxt = (D.get('judge') or {}).get('next') or []
+        if nxt:
+            out.append('### 다음에 볼 것\n' + '\n'.join(f'- {x}' for x in nxt))
+    due = []
+    for c, p in idx.items():
+        try:
+            fm, _ = read_note(p)
+        except OSError:
+            continue
+        if fm and fm.get('due') and str(fm['due']) <= day:
+            due.append((str(fm['due']), c, fm.get('next') or ''))
+    if due:
+        out.append('### 할 일 (기한 지남·오늘)\n' + '\n'.join(f'- {d} {link(c)} — {t}' for d, c, t in sorted(due)))
+    sig = [(c, x) for c, r in ctx['list'].items() if r.get('tier') == 1 for x in r.get('sig') or [] if x.get('d') == day]
+    if sig:
+        out.append('### 1티어 새 신호\n' + '\n'.join(f"- {link(c)} {x.get('t', '')}" for c, x in sig[:30]))
+    mine = set(idx)
+    vs = [(c, n) for c, r in ctx['visits'].items() for n in r.get('notes') or [] if n.get('d') == day]
+    vs.sort(key=lambda t: (t[0] not in mine, t[0]))
+    if vs:
+        out.append('### 새 탐방·텔레그램 글\n' + '\n'.join(
+            f"- {link(c)} · {(n.get('rooms') or [''])[0]} · " + (f"[{(n.get('t') or '').strip()[:60]}]({n['link']})" if n.get('link') else (n.get('t') or '').strip()[:60])
+            for c, n in vs[:20]) + (f'\n- 외 {len(vs) - 20}건' if len(vs) > 20 else ''))
+    if not out:
+        out.append('오늘 자동으로 붙일 것이 없음')
+    p = v / JOURNAL / f'{day}.md'
+    if p.exists():
+        fm, body = read_note(p)
+        fm = fm or {}
+    else:
+        fm, body = {}, '## 내 판단\n\n'
+    fm.update({'date': day, 'type': '일지'})
+    body = set_auto_block(body, '\n\n'.join(out))
+    if not p.exists():                                   # 새 일지는 자동 블록을 위에, 내 판단을 아래에
+        body = body.replace('## 내 판단\n\n', '').rstrip() + '\n\n## 내 판단\n\n'
+    write_if_changed(p, join(fm, body))
+    return p
+
+
 # ---------- 명령 ----------
 GUIDE = """# 사용법
 
@@ -655,6 +710,10 @@ def build(vault: Path = None, ctx: dict = None, log=print) -> dict:
         existed = p.exists()
         if write_if_changed(p, text):
             res['upd' if existed else 'new'] += 1
+    try:
+        res['journal'] = journal(v, ctx).name
+    except Exception as e:                       # 일지가 실패해도 종목 노트는 그대로
+        log(f'일지 실패: {e}')
     if commit(v, f"자동 갱신 {ctx['date']}"):
         res['commit'] = True
     log(f"볼트 {v}: 새 노트 {res['new']} · 갱신 {res['upd']}" + (f" · 속성 깨져 건너뜀 {len(res['skip'])}: {', '.join(res['skip'][:5])}" if res['skip'] else ''))
@@ -687,6 +746,9 @@ def main(argv=None) -> int:
             print(f'볼트 {VAULT} 없음 — python3 vault.py init 먼저')
             return 1
         build()
+        return 0
+    if a[0] == 'journal':
+        print(journal(day=a[1] if len(a) > 1 else None))
         return 0
     if a[0] == 'migrate':
         init()

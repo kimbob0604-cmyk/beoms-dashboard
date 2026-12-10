@@ -118,5 +118,25 @@ class ListNotesLinkTest(unittest.TestCase):
         self.assertEqual((r['thesis'], r['base_year'], r['status'], r['charts']), ('HBM 점유율', 2027, '공부 중', [{'k': 'op_est'}]))
 
 
+class JournalTest(unittest.TestCase):
+    def test_journal_keeps_my_part(self):
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d)
+            V.init(v)
+            (v / '종목' / '삼성전자 (005930).md').write_text('---\ncode: "005930"\nnext: IR\ndue: 2026-12-01\n---\n', encoding='utf-8')
+            ctx = {**CTX, 'list': {'005930': {**CTX['list']['005930'], 'sig': [{'d': '2026-12-10', 't': '52주 신고가'}]}},
+                   'visits': {'005930': {'notes': [{'d': '2026-12-10', 't': '탐방', 'rooms': ['방'], 'link': 'https://t.me/x/1'}]}}}
+            p = V.journal(v, ctx)
+            t = p.read_text(encoding='utf-8')
+            for want in ('2026-12-01 [[삼성전자 (005930)]] — IR', '[[삼성전자 (005930)]] 52주 신고가', '[탐방](https://t.me/x/1)'):
+                self.assertIn(want, t)
+            self.assertLess(t.index(V.A1), t.index('## 내 판단'))
+            p.write_text(t.replace('## 내 판단\n', '## 내 판단\n오늘은 관망\n'), encoding='utf-8')
+            V.journal(v, {**ctx, 'visits': {}})
+            t = p.read_text(encoding='utf-8')
+            self.assertIn('오늘은 관망', t)
+            self.assertNotIn('t.me/x/1', t)
+
+
 if __name__ == '__main__':
     unittest.main()
