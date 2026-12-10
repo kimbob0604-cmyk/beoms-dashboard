@@ -48,6 +48,9 @@
     });
   }
 
+  // U.more 안 보조 필터 중 기본값이 아닌 개수
+  const nMore = () => !!DET[st.who] + (st.unit !== 'amt') + (st.market !== 'all') + !!CAPS[st.cap] + !!st.streak + !!st.both + !!st.growth;
+
   function renderFilters() {
     $('view').innerHTML = '';
     $('filters').innerHTML = `
@@ -55,17 +58,19 @@
         ${pg.seg('who', Object.entries(MAIN))}
         ${pg.seg('days', Object.entries(DAYS))}
         ${pg.seg('dir', [['buy', '순매수'], ['sell', '순매도']])}
-        ${pg.seg('unit', [['amt', '금액 순'], ['pct', '시총 대비 순', '순매수 금액 ÷ 시가총액']])}
-      </div>
+        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+      </div>` + U.more(`
       ${data?.det ? `<div class="frow"><span class="muted small">기관 세부</span>${pg.seg('who', Object.entries(DET))}</div>` : ''}
       <div class="frow">
+        ${pg.seg('unit', [['amt', '금액 순'], ['pct', '시총 대비 순', '순매수 금액 ÷ 시가총액']])}
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
         ${pg.seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']])}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+      </div>
+      <div class="frow">
         ${pg.chk('streak', `연속 ${STREAK_MIN}일+`, `${STREAK_MIN}거래일 이상 연속 ${st.dir === 'buy' ? '순매수' : '순매도'}`)}
         ${pg.chk('both', '외국인·기관 동반', '같은 기간 외국인과 기관이 같은 방향')}
         ${pg.chk('growth', '이익 성장만', '내년 영업이익 증가 또는 흑자전환 추정 종목')}
-      </div>`;
+      </div>`, nMore());
   }
 
   function renderSummary() {
@@ -103,20 +108,12 @@
     ['reversal', '🔁 수급 반전', s => `직전 3거래일 외국인 순매도 → 당일 ${data.sig_min}억 이상 순매수`, s => s.f1, '외국인'],
   ];
 
-  function sigRow(s, key, val, who) {
-    const streak = key.startsWith('streak') ? `<span class="badge">${Math.abs(s.fs)}일 연속</span>`
-      : Math.abs(s.fs) >= data.sig_streak ? `<span class="badge">외국인 ${Math.abs(s.fs)}일 연속 ${s.fs > 0 ? '순매수' : '순매도'}</span>` : '';
-    return `<article class="row" ${Stock.hintAttr(s)}>
-      <div class="r-main">
-        <div class="r-top">
-          <div class="r-name">${Stock.link(s)}${s.w ? `<span class="tag">${U.esc(s.w)}</span>` : ''}${streak}</div>
-          <div class="r-growth"><small>${who}</small><b class="${U.cls(val(s))}">${U.eok(val(s), true)}</b></div>
-        </div>
-        <div class="r-line">외국인 <b class="${U.cls(s.f1)}">${U.eok(s.f1, true)}</b> · 기관 <b class="${U.cls(s.o1)}">${U.eok(s.o1, true)}</b>${key === 'reversal' ? ` · 직전 3일 외국인 <b class="${U.cls(s.fp3)}">${U.eok(s.fp3, true)}</b>` : ''}</div>
-        <div class="r-sub"><span>시총 <b>${U.eok(s.mc)}</b></span><span class="${U.cls(s.ch)}">${s.ch > 0 ? '+' : ''}${s.ch?.toFixed(2) ?? '–'}%</span>
-          <span>5일 외국인 <b class="${U.cls(s.f5)}">${U.eok(s.f5, true)}</b> · 기관 <b class="${U.cls(s.o5)}">${U.eok(s.o5, true)}</b></span></div>
-      </div>
-    </article>`;
+  // 시그널 칸은 종목명·당일 값만 (시총·5일 값 등은 아래 순위 행에 있다). 구성 값은 title 로
+  function sigRow(s, key, val) {
+    const strip = h => String(h).replace(/<[^>]+>/g, '');
+    const tip = `외국인 ${strip(U.eok(s.f1, true))} · 기관 ${strip(U.eok(s.o1, true))}${key === 'reversal' ? ` · 직전 3일 외국인 ${strip(U.eok(s.fp3, true))}` : ''}`;
+    return `<li class="sig-i" ${Stock.hintAttr(s)}>${Stock.link(s)}${key.startsWith('streak') ? ` <small class="muted">${Math.abs(s.fs)}일</small>` : ''}
+      <b class="${U.cls(val(s))}" title="${tip}">${U.eok(val(s), true)}</b></li>`;
   }
 
   function renderSignals() {
@@ -125,12 +122,12 @@
     if (!sig) return;
     const by = Object.fromEntries(data.stocks.map(s => [s.c, s]));
     const total = SIGNALS.reduce((a, [k]) => a + (sig[k]?.length || 0), 0);
-    $('sig-title').innerHTML = `<h2>수급 시그널</h2><span class="muted small">${U.dateLabel(data.date)} 하루 수급 · 전 종목에서 고름 · ${total ? '종목을 누르면 상세' : '오늘은 잡힌 시그널 없음'}</span>`;
+    $('sig-title').innerHTML = `<h2>수급 시그널</h2><span class="muted small">${U.dateLabel(data.date)} 하루 · 전 종목 · 쌍끌이 ${data.sig_min}억↑, 연속 ${data.sig_streak}일↑ · ${total ? '제목에 마우스를 올리면 조건' : '오늘은 잡힌 시그널 없음'}</span>`;
     $('signals').innerHTML = SIGNALS.map(([key, label, tip, val, who]) => {
       const items = (sig[key] || []).map(c => by[c]).filter(Boolean);
       if (!items.length) return '';
-      return `<div class="col"><div class="col-head"><h3>${label} <span class="muted">${items.length}종목</span></h3><span class="muted small">${tip()}</span></div>
-        ${items.map(s => sigRow(s, key, val, who)).join('')}</div>`;
+      return `<div class="sig-c"><h3 title="${tip()}">${label} <span class="muted">${items.length}</span></h3><small class="muted">${who} 당일</small>
+        <ol>${items.map(s => sigRow(s, key, val)).join('')}</ol></div>`;
     }).join('');
     $('list-title').innerHTML = '<h2>순매수 순위</h2><span class="muted small">위 필터(주체·기간·시장)를 따릅니다</span>';
   }
@@ -240,7 +237,9 @@
     }).join('');
     const axis = `<line class="fm-axis" x1="${P}" x2="${W - P}" y1="${Y(0)}" y2="${Y(0)}"/><line class="fm-axis" x1="${X(0)}" x2="${X(0)}" y1="${P}" y2="${H - P}"/>
       <text class="fm-lab" x="${W - P}" y="${Y(0) - 6}" text-anchor="end">찬집 → ${pc(LX)}</text><text class="fm-lab" x="${P}" y="${Y(0) - 6}">← 빈집 ${pc(-LX)}</text>
-      <text class="fm-lab" x="${X(0) + 6}" y="${P - 8}">담는 중 ${pc(LY)}</text><text class="fm-lab" x="${X(0) + 6}" y="${H - P + 18}">비우는 중 ${pc(-LY)}</text>`;
+      <text class="fm-lab" x="${X(0) + 6}" y="${P - 8}">담는 중 ${pc(LY)}</text><text class="fm-lab" x="${X(0) + 6}" y="${H - P + 18}">비우는 중 ${pc(-LY)}</text>
+      <text class="fm-qlab fm-emptyIn" x="${P + 4}" y="${P + 14}">◤ 빈집에 담기 시작</text><text class="fm-qlab fm-fullIn" x="${W - P - 4}" y="${P + 14}" text-anchor="end">찬집에 더 담는 중 ◥</text>
+      <text class="fm-qlab fm-emptyOut" x="${P + 4}" y="${H - P - 6}">◣ 빈집에서 더 빠지는 중</text><text class="fm-qlab fm-fullOut" x="${W - P - 4}" y="${H - P - 6}" text-anchor="end">찬집에서 비우는 중 ◢</text>`;
     const lists = QUADS.map(([k, label, tip]) => {
       const xs = pts.filter(p => qOf(p) === k).sort((a, b) => Math.abs(b.y) - Math.abs(a.y)).slice(0, 6);
       return `<div class="fm-q"><h4 class="fm-${k}" title="${tip}">${label} <small class="muted">${pts.filter(p => qOf(p) === k).length}</small></h4>
@@ -298,8 +297,9 @@
     $('etf-title').innerHTML = `<h2>ETF 기계적 수급</h2><span class="muted small">${D.date} 하루 · 구성종목을 아는 ETF ${D.n_etfs}개가 순유입의 ${D.coverage?.toFixed(0)}% 를 덮음(값은 하한)${old}</span>`;
     const chips = ['b2', 'b1', 's1', 's2'].map(k => `<span class="ef-st ${EST[k][1]}">${EST[k][0]} ${cnt(k)}</span>`).join('');
     box.innerHTML = `<div class="frow fm-ctl">${pg.seg('ep', [['d', '하루 판정', '그날 ETF 몫을 직전 20일 평균 거래대금과 견줘 매수·매도 세기를 매김'], ['1', '1일'], ['5', '5일'], ['20', '20일']])}
-        ${pg.seg('eth', [['2', '2%·5%'], ['5', '5%·10%'], ['10', '10%·20%']].map(([k, l]) => [k, l, `몫 ÷ ADV20 이 ±${l.split('·')[0]} 이상이면 매수·매도, ±${l.split('·')[1]} 이상이면 강한`]))}
-        ${pg.seg('ej', Object.entries(EJ).map(([k, v]) => [k, v[0]]))}${pg.seg('es', Object.entries(ESORT_D).map(([k, v]) => [k, v[0]]))}</div>
+        ${pg.seg('ej', Object.entries(EJ).map(([k, v]) => [k, v[0]]))}</div>
+      ${U.more(`<div class="frow fm-ctl"><span class="muted small">판정 문턱</span>${pg.seg('eth', [['2', '2%·5%'], ['5', '5%·10%'], ['10', '10%·20%']].map(([k, l]) => [k, l, `몫 ÷ ADV20 이 ±${l.split('·')[0]} 이상이면 매수·매도, ±${l.split('·')[1]} 이상이면 강한`]))}
+        <span class="muted small">정렬</span>${pg.seg('es', Object.entries(ESORT_D).map(([k, v]) => [k, v[0]]))}</div>`, (st.eth !== DEFAULTS.eth) + (st.es !== DEFAULTS.es))}
       <div class="ef-chips">${chips}<span class="muted small">판정 문턱 ±${th[0] * 100}% · 강한 ±${th[1] * 100}% (몫 ÷ 직전 ${D.adv_n}거래일 평균 거래대금) · 몫 ${EMIN}억 미만은 영향 작음</span></div>
       <div class="tbl-wrap"><table class="tbl ef-day" data-nosort><thead><tr><th>종목</th><th class="num">시총</th><th>판정</th><th class="num">ETF 몫</th>
         <th class="num" title="그날 ETF 몫 ÷ 직전 ${D.adv_n}거래일 평균 거래대금(ADV20)">÷ ADV20</th><th></th>
@@ -335,7 +335,8 @@
     const d = +st.ep, fo = s => (s && s[`f${d}`] != null && s[`o${d}`] != null ? s[`f${d}`] + s[`o${d}`] : null);
     const pc = v => (v == null ? '–' : `<b class="${U.cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</b>`);
     $('etf-title').innerHTML = `<h2>ETF 기계적 수급</h2><span class="muted small">ETF 설정·환매 × 구성 비중 → 종목 · ${P.start}~${P.end} · 구성종목을 아는 ETF ${P.n_etfs}개가 순유입의 ${P.coverage?.toFixed(0)}% 를 덮음(값은 하한) · KBJ ${U.timeLabel(etf.generated_at)} 내보냄 · PDF ${etf.holdings_asof}</span>`;
-    box.innerHTML = `<div class="frow fm-ctl">${pg.seg('ep', [...(etf.day ? [['d', '하루 판정']] : []), ['1', '1일'], ['5', '5일'], ['20', '20일']])}${pg.seg('es', Object.entries(ESORT).map(([k, v]) => [k, v[0]]))}</div>
+    box.innerHTML = `<div class="frow fm-ctl">${pg.seg('ep', [...(etf.day ? [['d', '하루 판정']] : []), ['1', '1일'], ['5', '5일'], ['20', '20일']])}</div>
+      ${U.more(`<div class="frow fm-ctl"><span class="muted small">정렬</span>${pg.seg('es', Object.entries(ESORT).map(([k, v]) => [k, v[0]]))}</div>`, +(st.es !== DEFAULTS.es))}
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>종목</th><th class="num">시총</th><th class="num">ETF 순유입 몫</th><th class="num" title="순유입 몫 ÷ 같은 기간 종목 거래대금">÷ 거래대금</th><th class="num">÷ 시총</th>
         <th class="num" title="같은 기간 외국인+기관 순매수(수량×종가 어림) — 수급 탭 날짜 기준">외국인+기관</th><th class="num">ETF 수</th><th>순유입 큰 ETF</th></tr></thead>
       <tbody>${rows.map(r => { const s = by[r.c];

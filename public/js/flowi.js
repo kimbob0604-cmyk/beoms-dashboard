@@ -2,6 +2,7 @@
 // - 증권사가 입력하는 시점(09:30 외국인만 · 10:00 · 11:20 · 13:20 · 14:30)마다 누적 순매수. 금액 = 수량 × 현재가(억)
 // - 시점·주체·방향·정렬을 고르면 표가 바뀐다. '흐름' 막대는 시점별 누적, '직전 대비'는 바로 앞 시점에서 늘어난 몫
 // - 기관 세부(연기금·투신 등)는 가집계 금액 상위 종목에만 있다. 저녁에 확정치가 들어오면 '확정' 열이 생긴다
+// - 확정치가 들어왔거나 지난 거래일 자료면 칸을 한 줄(details 닫힘)로 접는다. 장중에는 그대로 펼친다
 // 고른 값은 이 브라우저에만 저장한다 (수급 탭 날짜·필터와 따로 — 장중 칸은 늘 가장 최근 거래일)
 (() => {
   const box = document.getElementById('flowi'), title = document.getElementById('flowi-title');
@@ -9,6 +10,7 @@
   const KEY = 'flowiState', TOP = 20, MIN = 3;
   const WHO = { o: '기관', f: '외국인' };
   let D = null, st = { slot: 0, who: 'o', dir: 'buy', sort: 'pct', more: false };
+  let foldOpen = false;   // 접힌 날 사용자가 펼쳤는지 (다시 그려도 유지, 저장은 안 함)
   try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -45,9 +47,12 @@
       .sort((a, b) => (st.sort === 'pct' ? b.v / b.mc - a.v / a.mc : b.v - a.v) * (buy ? 1 : -1));
     const shown = rows.slice(0, st.more ? 60 : TOP);
     const today = D.date === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-    title.innerHTML = `<h2>장중 수급 잠정</h2><span class="muted small">${D.date.slice(5).replace('-', '/')}${today ? '' : ' (지난 거래일)'} · KIS 외인·기관 추정가집계 · 금액 = 누적 순매수 수량 × 현재가${D.final ? ' · 확정치 들어옴' : ''}</span>`;
+    const fold = D.final || !today;   // 장 마감 뒤 확정치가 들어왔거나 지난 거래일 → 한 줄로
+    const sub = `${D.date.slice(5).replace('-', '/')}${today ? '' : ' (지난 거래일)'} · KIS 외인·기관 추정가집계 · 금액 = 누적 순매수 수량 × 현재가${D.final ? ' · 확정치 들어옴' : ''}`;
+    title.innerHTML = fold ? '' : `<h2>장중 수급 잠정</h2><span class="muted small">${sub}</span>`;
+    title.hidden = fold;
     const W = WHO[st.who];
-    box.innerHTML = `<div class="frow fm-ctl">
+    const inner = `<div class="frow fm-ctl">
         ${seg('slot', D.slots.map(([g, tt], i) => [i, g === 1 ? `${tt} (외국인만)` : tt]))}
         ${seg('who', Object.entries(WHO).filter(([k]) => k === 'f' || gb >= 2))}
         ${seg('dir', [['buy', '순매수'], ['sell', '순매도']])}
@@ -71,7 +76,12 @@
       }).join('') || `<tr><td colspan="10" class="muted empty">해당 없음</td></tr>`}</tbody></table></div>
       ${rows.length > TOP ? `<button type="button" class="more" data-k="more" data-v="${st.more ? '' : '1'}">${st.more ? '접기' : `더 보기 (${Math.min(rows.length, 60)}개)`}</button>` : ''}
       <p class="muted small fm-note">잠정치는 증권사가 장중에 입력한 추정이라 확정치와 다르고, 수량은 1,000주 단위로 반올림돼 나옵니다. ${MIN}억 미만은 뺐습니다. 연속은 어제까지 확정 수급 기준.</p>`;
+    box.innerHTML = fold
+      ? `<details class="fi-fold"${foldOpen ? ' open' : ''}><summary><b>장중 수급 잠정</b><span class="muted">${sub} · 마지막 ${D.slots[D.slots.length - 1][1]}${D.final ? ' — 확정치는 아래 순위' : ''}</span></summary>${inner}</details>`
+      : inner;
   }
+
+  box.addEventListener('toggle', e => { if (e.target.classList?.contains('fi-fold')) foldOpen = e.target.open; }, true);
 
   box.addEventListener('click', e => {
     const b = e.target.closest('button[data-k]');

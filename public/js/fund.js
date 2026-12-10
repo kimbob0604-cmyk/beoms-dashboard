@@ -1,5 +1,5 @@
 // 펀더: 분기 비용 구조 (data/fund/{code}.json — build_fund.py). 종목 패널과 펀더 탭이 같이 쓴다
-//   Fund.render(el, d)  표(금액 ↔ 매출 대비 %, 묶음 ↔ 원본 줄) · OPM 브리지 · 리포트 문장 · 비용 구조 계산
+//   Fund.render(el, d)  실적 vs 예상치 · 표(금액 ↔ 매출 대비 %, 묶음 ↔ 원본 줄) · OPM 브리지 · 비용 구조 계산 · 부문 · 리포트 문장(한 곳)
 //   Fund.load(code)     없으면 null
 const Fund = (() => {
   const st = new WeakMap();   // el → {d, mode, unit, sel}
@@ -31,15 +31,9 @@ const Fund = (() => {
       const t = unit === 'pct' ? (d.rev[i] ? `${(v / d.rev[i] * 100).toFixed(Math.abs(v / d.rev[i]) < 0.1 ? 1 : 0)}%` : '–') : n1(v);
       return `<td class="num${v < 0 ? ' down' : ''}${cc(i)} ${cls}">${t}</td>`;
     };
-    const tag = e => {
-      const x = d.earn?.[e];
-      if (!x || !x.case || x.case === 'inline') return '';
-      const up = x.case !== 'miss';
-      return `<i class="fd-earn ${up ? 'up' : 'down'}" title="실적 발표 덱: 영업이익 예상 대비 ${x.or == null ? '–' : (x.or * 100).toFixed(0) + '%'}, 매출 ${x.sr == null ? '–' : (x.sr * 100).toFixed(0) + '%'}">${up ? '서프' : '미스'}</i>`;
-    };
     return `<div class="tbl-wrap fd-wrap"><table class="tbl fd-tbl">
       <thead><tr><th>${unit === 'pct' ? '매출액 대비 비중' : '억원'}</th>${d.q.map((e, i) => `<th class="num${cc(i)}" data-fq="${i}" title="${e} · 누르면 아래 분석이 이 분기로 바뀝니다${d.xb.includes(e) ? ' · 주석 XBRL 값' : ''}${isTail(d, i) ? ' · 성격별 주석 없음 — 손익계산서 매출원가·판관비' : ''}${d.chk[e] ? ` · 검증 어긋남: ${esc(d.chk[e])}` : d.inf?.[e] ? ` · 참고: ${esc(d.inf[e])}` : ''}">
-        ${d.ql[i]}${d.chk[e] ? '<i class="fd-warn">!</i>' : d.inf?.[e] ? '<i class="fd-info">i</i>' : ''}${tag(e)}</th>`).join('')}</tr></thead>
+        ${d.ql[i]}${d.chk[e] ? '<i class="fd-warn">!</i>' : d.inf?.[e] ? '<i class="fd-info">i</i>' : ''}</th>`).join('')}</tr></thead>
       <tbody>
         <tr class="fd-rev"><td>매출액</td>${d.rev.map((v, i) => `<td class="num${cc(i)}">${v == null ? '–' : n1(v)}</td>`).join('')}</tr>
         ${rows.map(([l, v, fix, g]) => `<tr><td title="${g ? `묶음: ${g}` : fix ? '고정비성(계산에서 금액 유지)' : ''}">${esc(l)}</td>${v.map((x, i) => cell(x, i)).join('')}</tr>`).join('')}
@@ -61,22 +55,35 @@ const Fund = (() => {
         <b class="${v > 0 ? 'down' : 'up'}" title="매출 대비 비중 변화. 비중이 늘면 그만큼 OPM 이 줄어듭니다">${pp(v)}</b></div>`).join('')}</div>`;
   }
 
-  function evHtml(d, e, top) {
-    const list = d.ev?.[e] || [];
-    const earn = d.earn?.[e];
-    const head = earn ? `<p class="small">실적 발표 ${earn.ts.slice(5, 16)} · 영업이익 예상 대비 <b class="${U.cls(earn.or)}">${earn.or == null ? '–' : (earn.or > 0 ? '+' : '') + (earn.or * 100).toFixed(0) + '%'}</b>
-      · 매출 <b class="${U.cls(earn.sr)}">${earn.sr == null ? '–' : (earn.sr > 0 ? '+' : '') + (earn.sr * 100).toFixed(0) + '%'}</b> <span class="muted">(실적 발표 덱)</span></p>` : '';
-    if (!list.length) return `<div class="fd-ev"><h4>증권사는 뭐라고 썼나</h4>${head}<p class="muted small">이 분기를 다룬 리포트에서 비용·마진 요인을 말한 문장이 없습니다 (리포트는 2026-08 부터 모았습니다).</p></div>`;
+  // 증권사 문장 — 한 곳에만. 비용·마진 요인 문장(ev)과 부문 문장(sev)을 리포트·문장별로 합친다
+  // (같은 리포트의 같은 문장이 '비용' 블록과 '부문' 블록에 두 번 나오던 것, 2026-12-10 정리)
+  function repsHtml(d, e, top) {
+    const by = new Map();
+    const at = (r, t) => {
+      const k = `${r.d}|${r.b}|${r.t}`;
+      if (!by.has(k)) by.set(k, { r, s: new Map() });
+      const ss = by.get(k).s;
+      if (!ss.has(t)) ss.set(t, { g: new Set(), m: new Set() });
+      return ss.get(t);
+    };
+    for (const r of d.ev?.[e] || []) for (const [gs, t] of r.s) { const x = at(r, t); gs.forEach(g => x.g.add(g)); }
+    for (const r of d.sev?.[e] || []) for (const [nm, t] of r.s) at(r, t).m.add(nm);
+    const head = n => `<h4>증권사는 뭐라고 썼나 <span class="muted small">${d.ql[d.q.indexOf(e)]}${n ? ` · ${n}건 · 비용 요인·부문 낱말이 든 문장` : ''}</span></h4>`;
+    if (!by.size) return `<div class="fd-ev">${head(0)}<p class="muted small">이 분기를 다룬 리포트에 비용·마진·부문 문장 없음 (리포트는 2026-08 부터 수집)</p></div>`;
     const said = {};
-    for (const r of list) for (const [gs] of r.s) for (const g of gs) said[g] = (said[g] || 0) + 1;
+    for (const r of d.ev?.[e] || []) for (const [gs] of r.s) for (const g of gs) said[g] = (said[g] || 0) + 1;
     const tops = top.slice(0, 2).map(([g]) => g);
     const miss = tops.filter(g => !said[g]);
-    return `<div class="fd-ev"><h4>증권사는 뭐라고 썼나 <span class="muted small">${list.length}건 · 요인 낱말이 든 문장</span></h4>${head}
-      <p class="small">리포트가 말한 요인: ${Object.entries(said).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<span class="fd-chip${tops.includes(g) ? ' on' : ''}">${g} ${n}</span>`).join('')}
-        ${miss.length ? `<span class="muted"> · 숫자가 크게 움직인 <b>${miss.join('·')}</b>은(는) 리포트에 언급이 없습니다</span>` : ''}</p>
-      ${list.map(r => `<article class="fd-rep"><header><span class="muted small">${r.d.slice(5)} · ${esc(r.b)}</span>
-          ${r.pdf ? `<a href="${esc(r.pdf)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>` : `<b>${esc(r.t)}</b>`}</header>
-        ${r.s.map(([gs, t]) => `<p>${gs.map(g => `<span class="fd-chip${tops.includes(g) ? ' on' : ''}">${g}</span>`).join('')}${esc(t)}</p>`).join('')}</article>`).join('')}</div>`;
+    const chip = (g, seg) => `<span class="fd-chip${!seg && tops.includes(g) ? ' on' : ''}"${seg ? ' title="부문·제품·지역"' : ''}>${esc(g)}</span>`;
+    const art = ({ r, s }) => `<article class="fd-rep"><header><span class="muted small">${r.d.slice(5)} · ${esc(r.b)}</span>
+        ${r.pdf ? `<a href="${esc(r.pdf)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>` : `<b>${esc(r.t)}</b>`}</header>
+      ${[...s].map(([t, x]) => `<p>${[...x.g].map(g => chip(g)).join('')}${[...x.m].map(g => chip(g, 1)).join('')}${esc(t)}</p>`).join('')}</article>`;
+    const list = [...by.values()].sort((a, b) => (a.r.d < b.r.d ? 1 : a.r.d > b.r.d ? -1 : 0));
+    return `<div class="fd-ev">${head(list.length)}
+      ${Object.keys(said).length ? `<p class="small">리포트가 말한 비용 요인: ${Object.entries(said).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<span class="fd-chip${tops.includes(g) ? ' on' : ''}">${esc(g)} ${n}</span>`).join('')}
+        ${miss.length ? `<span class="muted"> · 숫자가 크게 움직인 <b>${miss.map(esc).join('·')}</b>은(는) 언급 없음</span>` : ''}</p>` : ''}
+      ${list.slice(0, 3).map(art).join('')}
+      ${list.length > 3 ? `<details><summary class="muted small">리포트 ${list.length - 3}건 더 ▾</summary>${list.slice(3).map(art).join('')}</details>` : ''}</div>`;
   }
 
   // 비용 구조 계산: 변동비 = 매출 × 비율, 고정비 = 금액. 입력을 바꾸면 다시 계산
@@ -139,7 +146,6 @@ const Fund = (() => {
       if (list.length) contrib = `<div class="fd-br"><h4>${v.ql[last]} 매출은 어디서 늘었나 <span class="muted small">전년 동기 대비 · 줄별 기여</span><b class="${U.cls(g)}">${g == null ? '–' : (g > 0 ? '+' : '') + g.toFixed(1) + '%'}</b></h4>
         ${list.slice(0, 7).map(([nm, x]) => `<div class="fd-bar"><span title="${esc(nm)}">${esc(nm)}</span><i><em class="${x > 0 ? 'pos' : 'neg'}" style="width:${Math.abs(x) / max * 100}%"></em></i><b class="${U.cls(x)}">${pp(x)}</b></div>`).join('')}</div>`;
     }
-    const e = v.q[last], reps = (d.sev?.[e] || []).concat(d.sev?.[d.q[d.q.length - 1]] && e !== d.q[d.q.length - 1] ? d.sev[d.q[d.q.length - 1]] : []);
     const nchk = Object.keys(v.chk).length;
     return `<div class="fd-seg"><div class="st-sec-head"><h3>${v.name}별 매출 <small class="muted">${d.basis} · 분기(3개월) · 주석 XBRL ${v.ql[0]}~</small></h3>
         <div class="fd-ctl">${d.seg.length > 1 ? `<div class="seg">${d.seg.map(x => `<button data-sv="${x.k}" class="${x.k === v.k ? 'on' : ''}">${x.name}</button>`).join('')}</div>` : ''}
@@ -148,10 +154,7 @@ const Fund = (() => {
         ${v.q.map((q, i) => `<th class="num" title="${q}${v.chk[q] ? ` · 검증 어긋남: ${esc(v.chk[q])}` : v.inf?.[q] ? ` · 참고: ${esc(v.inf[q])}` : ''}">${v.ql[i]}${v.chk[q] ? '<i class="fd-warn">!</i>' : v.inf?.[q] ? '<i class="fd-info">i</i>' : ''}</th>`).join('')}</tr></thead>
         <tbody>${v.m.map(m => `<tr><td>${esc(m.n)}</td>${v.q.map((_, i) => `<td class="num">${fmt(m, i)}</td>`).join('')}</tr>`).join('')}${totRow}</tbody></table></div>
       <p class="muted small">회사가 주석에 XBRL 로 표시한 값입니다 — 표시를 시작한 뒤의 분기만 있습니다. ${v.adj ? '부문 값은 내부거래 제거 전이라 조정을 더해야 전체 매출이 됩니다. ' : ''}${nchk ? `<span class="down">줄의 합이 전체 매출보다 큰 분기 ${nchk}개 (! 표시).</span>` : '줄의 합이 전체 매출을 넘는 분기 없음.'}${Object.keys(v.inf || {}).length ? ` 일부 줄이 표시되지 않아 합이 모자란 분기 ${Object.keys(v.inf).length}개 (ⓘ — 보이는 숫자는 맞습니다).` : ''}</p>
-      ${contrib}
-      ${reps.length ? `<div class="fd-ev"><h4>증권사가 이 ${v.name}에 대해 쓴 문장 <span class="muted small">${reps.length}건</span></h4>
-        ${reps.slice(0, 5).map(r => `<article class="fd-rep"><header><span class="muted small">${r.d.slice(5)} · ${esc(r.b)}</span>${r.pdf ? `<a href="${esc(r.pdf)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>` : `<b>${esc(r.t)}</b>`}</header>
-          ${r.s.map(([nm, t]) => `<p><span class="fd-chip on">${esc(nm)}</span>${esc(t)}</p>`).join('')}</article>`).join('')}</div>` : ''}</div>`;
+      ${contrib}</div>`;
   }
 
   // @darthacking 실적 글 기준: 분기별 실제 vs 예상치 (최근 6분기)
@@ -180,15 +183,16 @@ const Fund = (() => {
         </div></div>
       ${earnHtml(d)}
       ${tableHtml(s)}
-      <p class="muted small">분기 값 = 3개월 값, 없으면 누적끼리 뺀 값(4Q = 연간 − 3Q 누적). ${d.xb.length ? `${d.ql[d.q.indexOf(d.xb[0])]} 부터는 주석 XBRL 값. ` : ''}${d.tail ? `<b>${d.ql[d.q.indexOf(d.tail)]} 부터는 회사가 분기보고서에 이 주석을 싣지 않아 손익계산서의 매출원가·판관비(세로선 오른쪽)로 이었습니다.</b> ` : ''}분기 머리글을 누르면 아래가 그 분기로 바뀝니다.
-        ${d.rep?.[e] ? `<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.rep[e]}" target="_blank" rel="noopener">${d.ql[i]} 보고서 원문 ↗</a>` : ''}
-        ${Object.keys(d.chk).length ? `<span class="down"> · 검증이 어긋난 분기 ${Object.keys(d.chk).length}개 (머리글의 ! 표시)</span>` : ' · 줄의 합 = 합계, 매출 − 비용 = 영업이익 검증 통과'}${Object.keys(d.inf || {}).length ? ` · <span title="회사 손익계산서 구성이나 주석 범위가 달라 생기는 차이 — 표는 맞게 읽혔습니다">참고 ${Object.keys(d.inf).length}개 분기 (ⓘ)</span>` : ''}</p>
+      <p class="muted small">${Object.keys(d.chk).length ? `<span class="down">검증 어긋난 분기 ${Object.keys(d.chk).length}개 (머리글 !)</span>` : '검증 통과: 줄의 합 = 합계, 매출 − 비용 = 영업이익'}${Object.keys(d.inf || {}).length ? ` · <span title="회사 손익계산서 구성이나 주석 범위가 달라 생기는 차이 — 표는 맞게 읽혔습니다">참고 ${Object.keys(d.inf).length}개 분기 (ⓘ)</span>` : ''}
+        ${d.tail ? ` · <b>${d.ql[d.q.indexOf(d.tail)]}부터 주석 없음 → 손익계산서 매출원가·판관비로 이음 (점선 오른쪽)</b>` : ''} · 머리글을 누르면 아래가 그 분기로
+        ${d.rep?.[e] ? ` · <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.rep[e]}" target="_blank" rel="noopener">${d.ql[i]} 보고서 원문 ↗</a>` : ''}</p>
+      <details><summary class="muted small">분기 값 계산 ▾</summary><p class="muted small">분기 값 = 3개월 값, 없으면 누적끼리 뺀 값(4Q = 연간 − 3Q 누적).${d.xb.length ? ` ${d.ql[d.q.indexOf(d.xb[0])]}부터는 주석 XBRL 값.` : ''}</p></details>
       ${(d.chk[e] || d.inf?.[e]) ? `<p class="small ${d.chk[e] ? 'down' : 'muted'}">${d.ql[i]}: ${esc(d.chk[e] || d.inf[e])}</p>` : ''}
       <div class="fd-brs"><div class="fd-br-head"><h4>${d.ql[i]} 영업이익률은 왜 변했나</h4><span class="muted small">비용 묶음의 매출 대비 비중 변화를 더하면 OPM 변화가 됩니다 (부호 반대)</span></div>
         <div class="fd-br-grid">${bars(b1, '직전 분기 대비', j1 >= 0 ? opm(d, j1) : null, opm(d, i))}${bars(b4, '전년 동기 대비', j4 >= 0 ? opm(d, j4) : null, opm(d, i))}</div></div>
-      ${evHtml(d, e, (b1 || []).filter(([, v]) => v > 0).concat((b1 || []).filter(([, v]) => v <= 0)))}
       ${i === d.q.length - 1 ? calcHtml(s) : ''}
       ${segHtml(s)}
+      ${repsHtml(d, e, (b1 || []).filter(([, v]) => v > 0).concat((b1 || []).filter(([, v]) => v <= 0)))}
     </section>`;
     const w = el.querySelector('.fd-wrap');
     if (w && !s.scrolled) { w.scrollLeft = w.scrollWidth; s.scrolled = true; } else if (w) w.scrollLeft = s.left || w.scrollWidth;

@@ -26,3 +26,11 @@
 .lst-tbl.lst-local { min-width: 1180px; }
 .lst-tbl.lst-local th:nth-child(1) { width: 170px; } .lst-tbl.lst-local th:nth-child(3) { width: 180px; }
 .lst-tbl.lst-local th:nth-child(4) { width: 110px; } .lst-tbl.lst-local th:nth-child(5) { width: 160px; }
+/* 반영 정도: 판단 배지 아래 계산식·보조 숫자를 줄마다 (12px) */
+.lst-pr .lst-l { display: block; font-size: 12px; line-height: 1.6; margin-top: 2px; color: var(--sub); }
+.lst-pr .lst-l b { font-weight: 600; }
+.lst-pr .lst-l b:not(.up):not(.down) { color: var(--text); }
+.lst-legend { margin: 4px 0 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lst-legend .muted { margin-right: 4px; }
+.lst-rv-line { margin: 18px 0 8px; font-size: 13px; color: var(--sub); }
+.lst-rv-line b { color: var(--text); margin-right: 6px; }

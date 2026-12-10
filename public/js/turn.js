@@ -34,10 +34,11 @@
   }
 
   // POR = 시총 ÷ 내년 영업이익 추정 (계산식을 숫자로)
+  const POR_TH = '<th>POR <small class="muted">시총 ÷ 내년 영업이익</small></th>';
   function porCell(r) {
     if (r.op == null) return '<td><span class="muted">컨센서스 없음</span></td>';
-    if (r.loss) return `<td><b>적자</b><small class="muted">내년 영업이익 추정 ${U.eok(r.op)}</small></td>`;
-    return `<td>POR <b>${U.mult(r.por)}</b><small class="muted">시총 ${U.eok(r.mc)} ÷ 영업이익 ${U.eok(r.op)}</small></td>`;
+    if (r.loss) return `<td><b>적자</b><small class="muted">영업이익 ${U.eok(r.op)}</small></td>`;
+    return `<td><b>${U.mult(r.por)}</b><small class="muted">${U.eok(r.mc)} ÷ ${U.eok(r.op)}</small></td>`;
   }
 
   function filters() {
@@ -50,7 +51,7 @@
   }
 
   function summary() {
-    const p = P(), ds = data.disc_stat;
+    const p = P();
     $('summary-head').innerHTML = `<b>조건 설명</b> <span class="muted small">세 칸이 어떤 종목을 모으는지 · 문턱값</span>`;
     $('summary').innerHTML = `<ul class="tn-rules">
       <li><b>정점 주의</b> — 최근 ${p.DISC_DAYS}일 안에 유상증자·전환사채·교환사채·신주인수권부사채 결정 또는 최대주주 지분 양도 계약 공시가 나왔고,
@@ -61,8 +62,11 @@
       <li><b>소외주</b> — 시총 ${U.eok(p.MIN_MCAP)} 이상, 52주 고점 대비 ${(p.EMPTY_DD * 100).toFixed(0)}% 아래, 최근 ${p.TV_SHORT}거래일 평균 거래대금이
         1년(${p.YEAR}거래일) 평균의 ${(p.EMPTY_TV * 100).toFixed(0)}% 아래. 조짐(최근 ${p.TURN_SHORT}일 거래대금이 ${p.TV_SHORT}일 평균의 ${p.TURN_X}배 이상 ·
         내년 영업이익 추정 1개월 +${(p.REV_MIN * 100).toFixed(0)}% 이상 · ${p.NEW_HIGH_DAYS}일 신고가)이 있는 종목을 위로 올립니다.</li>
-      ${ds && ds.stocks ? `<li class="muted">공시 쪽 확인: 창 안에 해당 공시가 있던 종목 ${ds.stocks}개 중 52주 고점 ${(-p.NEAR_HIGH * 100).toFixed(0)}% 안은 ${ds.near}개
-        (가장 고점에 가까운 종목은 ${pc(ds.closest)}). 자금 조달 공시는 주가가 많이 빠진 회사에서 나오는 경우가 많아 0건인 날이 흔합니다.</li>` : ''}
+      <li><b>셀온 수치</b> — 거래대금 배수 = 그날 거래대금 ÷ 직전 ${p.TV_BASE}거래일 평균. 윗꼬리 = 종가 ÷ 그날 고가 − 1.
+        과거에 이 조건이 맞았던 뒤 주가를 센 통계는 아직 쌓지 않았습니다 — 후보를 보는 눈일 뿐 매도 신호가 아닙니다.</li>
+      <li><b>소외주 자료</b> — 표본 ${data.n.toLocaleString('ko-KR')}종목 중 조건에 맞는 ${data.counts.empty}종목.${data.halted?.length ? ` 최근 20거래일 거래대금이 0인 거래정지 종목 ${data.halted.length}개(${data.halted.map(h => U.esc(h.n)).join(' · ')})는 뺐습니다.` : ''}
+        거래대금은 일봉 거래대금 열(억원)${data.tv_calc ? `이고, 빈 칸 ${data.tv_calc}건은 종가 × 거래량으로 채웠습니다` : '을 그대로 썼습니다(빈 칸 0건, 종가 × 거래량 계산 안 함)'}.
+        싸 보이는 종목이 아니라 아무도 안 보는 종목을 모은 것이라, 조짐이 없는 종목은 더 식을 수 있습니다.</li>
     </ul>`;
   }
 
@@ -72,20 +76,19 @@
 
   function watchSection() {
     const rows = data.watch.filter(match);
-    if (!data.watch.length) {
-      const ds = data.disc_stat;
-      return `<div class="sec-title"><h2>정점 주의 · 공시</h2><span class="muted small">0종목</span></div>
-        <section class="card tn-none"><p>지금은 조건에 맞는 종목이 없습니다.${ds && ds.stocks ? ` 최근 ${P().DISC_DAYS}일 자금 조달·지분 양도 공시 ${ds.stocks}종목 모두 52주 고점 ${(-P().NEAR_HIGH * 100).toFixed(0)}% 밖이고, 가장 가까운 종목도 ${pc(ds.closest)}입니다.` : ''}</p>
+    if (!data.watch.length) {   // 0종목인 이유(공시 종목 수·가장 가까운 낙폭)는 맨 위 결론 한 곳에만
+      return `<div class="sec-title"><h2>정점 주의 · 공시</h2><span class="muted small">0종목 · 이유는 맨 위 결론</span></div>
+        <section class="card tn-none"><p>지금은 조건에 맞는 종목이 없습니다.</p>
           <div class="tn-unc"><b>수집 안 됨</b> ${data.uncollected.map(u => `<span class="tn-chip tn-no" title="${U.esc(u.why)}">${U.esc(u.name)}</span>`).join('')}</div></section>`;
     }
     const body = rows.map(r => `<tr ${Stock.hintAttr(r)}>${nameCell(r)}
       <td class="tn-chips">${r.disc.map(discChip).join('')}</td>
-      <td class="num"><b class="${U.cls(r.dd)}">${pc(r.dd, 1)}</b><small class="muted">52주 고점 대비</small></td>
+      <td class="num"><b class="${U.cls(r.dd)}">${pc(r.dd, 1)}</b></td>
       ${porCell(r)}</tr>`).join('');
     return `<div class="sec-title"><h2>정점 주의 · 공시</h2>
         <span class="muted small">${rows.length}종목 · 최근 ${P().DISC_DAYS}일 공시 × 52주 고점 ${(-P().NEAR_HIGH * 100).toFixed(0)}% 안</span></div>
       <section class="card"><div class="tbl-wrap"><table class="tbl" data-nosort>
-        <thead><tr><th>종목</th><th>공시 (최근 순)</th><th>주가 위치</th><th>밸류</th></tr></thead>
+        <thead><tr><th>종목</th><th>공시 (최근 순)</th><th class="num">52주 고점 대비</th>${POR_TH}</tr></thead>
         <tbody>${body || `<tr><td colspan="4" class="muted empty">지금은 조건에 맞는 종목이 없습니다</td></tr>`}</tbody></table></div>
         <div class="tn-unc"><b>수집 안 됨</b> ${data.uncollected.map(u => `<span class="tn-chip tn-no" title="${U.esc(u.why)}">${U.esc(u.name)}</span>`).join('')}
           <small class="muted">— 이 칸은 이미 받는 공시에서만 찾습니다. 위 항목은 받는 곳이 없거나 방향을 알 수 없어 비어 있습니다 (칩에 올려 보면 이유).</small></div>
@@ -96,17 +99,17 @@
     const rows = data.sellon.filter(match);
     const body = rows.map(r => `<tr ${Stock.hintAttr(r)}>${nameCell(r)}
       <td>${md(r.d)}${r.times > 1 ? `<small class="muted">${r.times}번째 날 중 마지막</small>` : ''}</td>
-      <td class="num"><b class="up">${pc(r.run)}</b><small class="muted">전날까지 ${P().RUN_DAYS}거래일</small></td>
-      <td class="num"><b>${r.x.toFixed(1)}배</b><small class="muted">거래대금 ${U.eok(r.tv)}</small></td>
-      <td class="num"><b class="down">${pc(r.tail, 1)}</b><small class="muted">종가 vs 고가</small></td>
-      <td class="num"><b class="${U.cls(r.dd)}">${pc(r.dd, 1)}</b><small class="muted">52주 고점 대비</small></td>
+      <td class="num"><b class="up">${pc(r.run)}</b></td>
+      <td class="num"><b>${r.x.toFixed(1)}배</b><small class="muted">${U.eok(r.tv)}</small></td>
+      <td class="num"><b class="down">${pc(r.tail, 1)}</b></td>
+      <td class="num"><b class="${U.cls(r.dd)}">${pc(r.dd, 1)}</b></td>
       ${porCell(r)}</tr>`).join('');
     return `<div class="sec-title"><h2>셀온 후보 · 거래대금 클라이맥스</h2>
-        <span class="muted small">${rows.length}건 · 최근 ${P().SCAN_DAYS}거래일 · 종목당 가장 최근 날</span></div>
+        <span class="muted small">${rows.length}종목 · 최근 ${P().SCAN_DAYS}거래일 · 종목당 가장 최근 날</span></div>
       <section class="card"><div class="tbl-wrap"><table class="tbl" data-nosort>
-        <thead><tr><th>종목</th><th>그날</th><th>급등 뒤</th><th>거래대금 폭발</th><th>윗꼬리</th><th>주가 위치</th><th>밸류</th></tr></thead>
+        <thead><tr><th>종목</th><th>그날</th><th class="num">급등 <small class="muted">전날까지 ${P().RUN_DAYS}거래일</small></th><th class="num">거래대금 배수 <small class="muted">그날 금액</small></th>
+          <th class="num">윗꼬리 <small class="muted">종가 ÷ 고가 − 1</small></th><th class="num">52주 고점 대비</th>${POR_TH}</tr></thead>
         <tbody>${body || `<tr><td colspan="7" class="muted empty">해당 종목 없음</td></tr>`}</tbody></table></div>
-        <p class="note">거래대금 배수 = 그날 거래대금 ÷ 직전 ${P().TV_BASE}거래일 평균. 윗꼬리 = 종가 ÷ 그날 고가 − 1. 과거에 이 조건이 맞았던 뒤 주가를 센 통계는 아직 쌓지 않았습니다 — 후보를 보는 눈일 뿐 매도 신호가 아닙니다.</p>
       </section>`;
   }
 
@@ -121,20 +124,19 @@
     rows = rows.slice().sort((a, b) => (b.signs.length > 0) - (a.signs.length > 0) || key(b) - key(a) || b.mc - a.mc);
     const shown = st.more ? rows : rows.slice(0, SHOW);
     const body = shown.map(r => `<tr ${Stock.hintAttr(r)}>${nameCell(r)}
-      <td class="num"><b class="down">${pc(r.dd, 1)}</b><small class="muted">52주 고점 대비</small></td>
-      <td class="num"><b>${(r.r60 * 100).toFixed(0)}%</b><small class="muted">${P().TV_SHORT}일 ${r.t60.toFixed(1)}억 ÷ 1년 ${r.t1y.toFixed(1)}억</small></td>
+      <td class="num"><b class="down">${pc(r.dd, 1)}</b></td>
+      <td class="num"><b>${(r.r60 * 100).toFixed(0)}%</b><small class="muted">${r.t60.toFixed(1)}억 ÷ ${r.t1y.toFixed(1)}억</small></td>
       <td class="tn-chips">${r.signs.map(signChip).join('') || '<span class="muted">–</span>'}
-        <small class="muted">${r.r20 != null ? `20일 ÷ 60일 거래대금 ${r.r20.toFixed(2)}배` : ''}${r.m1 != null ? ` · 추정 1개월 ${pc(r.m1, 1)}` : ''}</small></td>
+        <small class="muted">${r.r20 != null ? `${r.r20.toFixed(2)}배` : '–'} · ${r.m1 != null ? pc(r.m1, 1) : '–'}</small></td>
       ${porCell(r)}</tr>`).join('');
     const more = rows.length > SHOW ? `<button class="linkish tn-more">${st.more ? '접기' : `나머지 ${rows.length - SHOW}종목 더 보기`}</button>` : '';
     return `<div class="sec-title"><h2>소외주 · 수급이 빈 곳</h2>
         <span class="muted small">${rows.length}종목 · 조짐 있는 종목 먼저, 안에서는 ${SORTS[st.sort][0]}</span></div>
       <section class="card"><div class="tbl-wrap"><table class="tbl" data-nosort>
-        <thead><tr><th>종목</th><th>낙폭</th><th>거래대금 (60일 ÷ 1년)</th><th>돌아서는 조짐</th><th>밸류</th></tr></thead>
+        <thead><tr><th>종목</th><th class="num">낙폭 <small class="muted">52주 고점 대비</small></th><th class="num">거래대금 <small class="muted">${P().TV_SHORT}일 ÷ 1년 평균</small></th>
+          <th>돌아서는 조짐 <small class="muted">20일 ÷ ${P().TV_SHORT}일 거래대금 · 추정 1개월</small></th>${POR_TH}</tr></thead>
         <tbody>${body || `<tr><td colspan="5" class="muted empty">해당 종목 없음</td></tr>`}</tbody></table></div>
         ${more}
-        <p class="note">표본 ${data.n.toLocaleString('ko-KR')}종목 중 조건에 맞는 ${data.counts.empty}종목입니다.${data.halted?.length ? ` 최근 20거래일 거래대금이 0인 거래정지 종목 ${data.halted.length}개(${data.halted.map(h => U.esc(h.n)).join(' · ')})는 뺐습니다.` : ''} 거래대금은 일봉 거래대금 열(억원)${data.tv_calc ? `이고, 빈 칸 ${data.tv_calc}건은 종가 × 거래량으로 채웠습니다` : '을 그대로 썼습니다(빈 칸 0건, 종가 × 거래량 계산 안 함)'}.
-          싸 보이는 종목이 아니라 아무도 안 보는 종목을 모은 것이라, 조짐이 없는 종목은 더 식을 수 있습니다. 참고용이며 매수·매도 신호가 아닙니다.</p>
       </section>`;
   }
 
@@ -147,25 +149,25 @@
   function verdict() {
     const c = data.counts, p = P(), ds = data.disc_stat;
     const er = data.empty_rows, so = data.sellon;
-    const hot = c.watch + c.sellon, cold = c.empty;
+    // 과열 쪽은 종목 수로 센다 (정점·셀온 둘 다 든 종목은 한 번) — 아래 원그래프 '과열 쪽'과 같은 단위
+    const hot = new Set([...data.watch.map(r => r.c), ...so.map(r => r.c)]).size, cold = c.empty;
     const head = cold >= hot * 3 ? '과열보다 소외가 훨씬 넓은 장' : hot > cold ? '소외보다 과열 신호가 많은 장' : '과열과 소외가 함께 있는 장';
     const days = data.days || [...new Set(so.map(r => r.d))].sort();
     const last5 = new Set(days.slice(-5));
     const lastDay = days[days.length - 1];
     const soLast = so.filter(r => r.d === lastDay);
     const soSec = top(countBy(so, r => r.w), 2).map(([w, n]) => `${U.esc(w)} ${n}`).join(' · ');
-    const erSec = top(countBy(er, r => r.w), 3).map(([w, n]) => `${U.esc(w)} ${n}`).join(' · ');
     const turned = er.filter(r => r.signs.length).sort((a, b) => b.mc - a.mc);
     const peakLine = c.watch
       ? `<b>${c.watch}종목</b> — ${names(data.watch)}`
-      : `<b>없음</b> — 최근 ${p.DISC_DAYS}일 자금 조달·지분 양도 공시 ${ds?.stocks ?? 0}종목 모두 고점 ${(-p.NEAR_HIGH * 100).toFixed(0)}% 밖${ds?.closest != null ? ` (가장 가까운 ${pc(ds.closest)})` : ''}`;
+      : `<b>없음</b> — 최근 ${p.DISC_DAYS}일 자금 조달·지분 양도 공시 ${ds?.stocks ?? 0}종목 모두 52주 고점 ${(-p.NEAR_HIGH * 100).toFixed(0)}% 밖${ds?.closest != null ? ` (가장 가까운 ${pc(ds.closest)})` : ''}`;
     const sellLine = c.sellon
-      ? `<b>${c.sellon}건</b> (최근 ${p.SCAN_DAYS}거래일) · 최근 5일 ${so.filter(r => last5.has(r.d)).length}건 · ${md(lastDay)} ${soLast.length}건${soLast.length ? ` ${names(soLast)}` : ''}${soSec ? ` · 많은 업종 ${soSec}` : ''}`
+      ? `<b>${c.sellon}종목</b> (최근 ${p.SCAN_DAYS}거래일) · 최근 5일 ${so.filter(r => last5.has(r.d)).length}종목 · ${md(lastDay)} ${soLast.length}종목${soLast.length ? ` ${names(soLast)}` : ''}${soSec ? ` · 많은 업종 ${soSec}` : ''}`
       : '<b>없음</b>';
     $('verdict').innerHTML = `
       <div class="tn-v-head"><span class="muted small">${md(data.date)} 종가 · 보통주 ${data.n.toLocaleString('ko-KR')}종목(시총 ${U.eok(p.MIN_MCAP)} 이상)</span>
         <h2>${head}</h2>
-        <p class="muted small">과열 쪽(정점 주의·셀온) ${hot}건 vs 소외 쪽 ${cold}종목(표본의 ${share(cold)})</p></div>
+        <p class="muted small">과열 쪽(정점 주의·셀온) ${hot}종목 vs 소외 쪽 ${cold}종목(표본의 ${share(cold)})</p></div>
       <div class="tn-kpis">
         <div><span>정점 주의</span><b>${c.watch}</b><small>공시 × 고점 근처</small></div>
         <div><span>셀온 후보</span><b class="${c.sellon ? 'up' : ''}">${c.sellon}</b><small>급등 뒤 거래대금 폭발·윗꼬리</small></div>
@@ -175,7 +177,7 @@
       <ul class="tn-v-list">
         <li><span class="tn-v-k">정점 주의</span><span>${peakLine}</span></li>
         <li><span class="tn-v-k">셀온 후보</span><span>${sellLine}</span></li>
-        <li><span class="tn-v-k">소외주</span><span><b>${cold}종목</b>${erSec ? ` · ${erSec} 순` : ''} · 돌아서는 조짐 ${c.empty_turn}종목${turned.length ? `, 시총 큰 순 ${names(turned)}` : ''}</span></li>
+        <li><span class="tn-v-k">소외주</span><span><b>${cold}종목</b> · 돌아서는 조짐 ${c.empty_turn}종목${turned.length ? `, 시총 큰 순 ${names(turned)}` : ''}</span></li>
       </ul>`;
   }
 
@@ -243,7 +245,7 @@
     return `<article class="card tn-vc">
       <h3>셀온 후보 날짜별 건수 <span class="muted small">최근 ${days.length}거래일 · 종목당 가장 최근 날</span></h3>
       <svg viewBox="0 0 ${W} ${H}" class="tn-svg" role="img"><line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" class="tn-base"/>${bars}${ticks}</svg>
-      <p class="note">막대에 올리면 그날 종목. 거래량이 터지는 이벤트 전에는 셀온이 잘 안 나옵니다.</p></article>`;
+      <p class="note">막대에 올리면 그날 종목</p></article>`;
   }
 
   function vizSectors() {
@@ -282,7 +284,7 @@
       <svg viewBox="0 0 ${W} ${H}" class="tn-svg" role="img">${xt}${yt}${pts}
         <text x="${W - R}" y="${H - Bm - 4}" text-anchor="end" class="tn-ax">52주 고점 대비 →</text>
         <text x="${L + 4}" y="${T + 10}" class="tn-ax">↑ 60일 ÷ 1년 거래대금</text></svg>
-      <ul class="tn-legend inline"><li><i style="background:var(--inv-org)"></i><span>조짐 있음 ${data.counts.empty_turn}</span></li><li><i style="background:var(--down)"></i><span>조짐 없음 ${data.counts.empty - data.counts.empty_turn}</span></li></ul></article>`;
+      <ul class="tn-legend inline"><li><i class="tn-lg-on"></i><span>조짐 있음 (테두리) ${data.counts.empty_turn}</span></li><li><i class="tn-lg-off"></i><span>조짐 없음 ${data.counts.empty - data.counts.empty_turn}</span></li></ul></article>`;
   }
 
   function viz() {

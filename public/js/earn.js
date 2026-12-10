@@ -93,7 +93,7 @@ const EarnDeck = (() => {
     const cases = (stats?.cases || [['both', '동반 서프'], ['op', '영업이익 서프'], ['sales', '매출 서프'], ['miss', '영업이익 미스'], ['inline', '부합']]);
     const th = stats?.th || { sales: 0.05, op: 0.1 };
     box.innerHTML = `<div class="sec-title"><h2>실적 발표 덱 <span class="muted small">${U.dateLabel(day)} · 예상치가 있는 첫 발표 ${cards.length}건${list.length !== cards.length ? ` · 보이는 것 ${list.length}` : ''}</span></h2>
-        <span class="muted small">매출 ±${th.sales * 100}% · 영업이익 ±${th.op * 100}%(흑적자 전환 포함)로 판정 · 미니 차트 세로선 = 발표 시각, 가로선 = 기준가</span></div>
+        <span class="muted small" title="미니 차트: 세로선 = 발표 시각, 가로선 = 기준가">판정 매출 ±${th.sales * 100}% · 영업이익 ±${th.op * 100}%·흑적전환</span></div>
       <section class="sig-deck ed-deck">${cases.map(([k, label]) => {
         const items = list.filter(c => c.case === k);
         if (!items.length) return '';

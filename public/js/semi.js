@@ -305,6 +305,8 @@
           <td class="small">${x.latest ? `${esc(x.latest.t || '')} <span class="muted">${esc(x.latest.d || '')}</span>${x.latest.src ? ` <a href="${esc(x.latest.src)}" target="_blank" rel="noopener">↗</a>` : ''}` : '–'}</td></tr>`).join('')}`).join('')}
       </tbody></table></div><p class="muted small">${esc(F.note || '')} 장비 반입 시점이 다가오는 팹 → 전공정 장비 칸 수주, 램프 중인 팹 → 소재·부품 칸 매출로 이어집니다.</p></div>`;
   }
+  // 참고 칸은 닫힌 details 로 (긴 세로 스크롤 줄이기). 제목 줄은 그대로 보인다
+  const fold = (title, sub, body, link = '') => `<details class="card sm-dcard sm-wide sm-fold"><summary><h4>${title} <span class="muted small">${sub}</span></h4>${link}</summary><div class="sm-fold-body">${body}</div></details>`;
   // 고객별 분기 수주: 전공정 장비·부품·후공정·테스트 칸 종목의 단일판매·공급계약 합계 (억원)
   function ordersHtml() {
     const o = data.orders_q;
@@ -314,10 +316,11 @@
     const max = Math.max(...tot, 1);
     const COL = ['var(--accent)', 'var(--up)', '#f59e0b', '#10b981', '#8b5cf6', '#64748b', '#ec4899', '#94a3b8'];
     const bars = qs.map((q, i) => { let y = 100; return `<g>${show.map((c, k) => { const v = o.cust[c][i] || 0, h = v / max * 96; y -= h; return v ? `<rect x="${i * (100 / qs.length) + 0.6}" y="${y}" width="${100 / qs.length - 1.2}" height="${h}" fill="${COL[k]}"><title>${L[i]} ${c} ${n0(v)}억</title></rect>` : ''; }).join('')}</g>`; }).join('');
-    return `<div class="card sm-dcard sm-wide"><h4>고객별 분기 수주 <span class="muted small">장비·부품·후공정·테스트 칸 국내 종목의 단일판매·공급계약(5년, 억원) — 고객 설비투자의 대리 지표 · 공시 의무가 매출의 10%(대기업 5%) 이상이라 '보이는 수주'만</span></h4>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sm-obars">${bars}</svg>
+    return fold('고객별 분기 수주', "장비·부품·후공정·테스트 칸 국내 종목의 단일판매·공급계약(5년, 억원) — 고객 설비투자의 대리 지표 · 공시 의무가 매출의 10%(대기업 5%) 이상이라 '보이는 수주'만",
+      `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sm-obars">${bars}</svg>
       <div class="sm-blab">${L.map((l, i) => `<span style="width:${100 / L.length}%">${i % 2 === L.length % 2 ? l : ''}</span>`).join('')}</div>
-      <div class="sm-legend">${show.map((c, k) => `<span><i style="background:${COL[k]}"></i>${esc(c)} <b>${n0(o.cust[c].slice(-4).reduce((a, v) => a + (v || 0), 0))}</b><small class="muted">억/최근 4분기</small></span>`).join('')}</div></div>`;
+      <div class="sm-legend">${show.map((c, k) => `<span><i style="background:${COL[k]}"></i>${esc(c)} <b>${n0(o.cust[c].slice(-4).reduce((a, v) => a + (v || 0), 0))}</b><small class="muted">억/최근 4분기</small></span>`).join('')}</div>`,
+      '<a class="sm-fold-link" href="dart.html?g=contract">공시 탭 수주·계약 →</a>');
   }
   // 신규시설투자 공시 (최근 5년) — 삼성·하이닉스 증설의 공식 신호, 장비·소재사 증설
   function facHtml() {
@@ -326,9 +329,9 @@
     const big = f.filter(x => ['005930', '000660', '000990'].includes(x.c));
     const rest = f.filter(x => !['005930', '000660', '000990'].includes(x.c)).slice(0, 12);
     const row = x => `<tr><td>${x.d.slice(2)}</td><td><a href="https://finance.naver.com/item/main.naver?code=${x.c}" data-code="${x.c}">${esc(x.n)}</a></td><td class="num">${x.amt == null ? '–' : x.amt >= 10000 ? (x.amt / 10000).toFixed(1) + '조' : n0(x.amt) + '억'}</td><td class="num">${x.pct == null ? '–' : x.pct + '%'}</td><td class="small">${esc((x.purpose || '').slice(0, 60))}</td><td class="small muted">${x.start ? x.start.slice(2) : ''}~${x.end ? x.end.slice(2) : ''}</td><td><a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.r}" target="_blank" rel="noopener">↗</a></td></tr>`;
-    return `<div class="card sm-dcard sm-wide"><h4>신규시설투자 공시 <span class="muted small">DART '신규시설투자등' — 금액·자기자본 대비·목적·기간</span></h4>
-      <table class="tbl sm-mini sm-fac"><tr><th>날짜</th><th>회사</th><th class="num">금액</th><th class="num">자기자본 대비</th><th>목적</th><th>기간</th><th></th></tr>
-        ${big.slice(0, 10).map(row).join('')}<tr class="sm-group"><td colspan="7">장비·소재·부품·기판사 (최근)</td></tr>${rest.map(row).join('')}</table></div>`;
+    return fold(`신규시설투자 공시 ${f.length}건`, "DART '신규시설투자등' — 금액·자기자본 대비·목적·기간 · 공시 탭엔 없는 종류라 여기만",
+      `<table class="tbl sm-mini sm-fac"><tr><th>날짜</th><th>회사</th><th class="num">금액</th><th class="num">자기자본 대비</th><th>목적</th><th>기간</th><th></th></tr>
+        ${big.slice(0, 10).map(row).join('')}<tr class="sm-group"><td colspan="7">장비·소재·부품·기판사 (최근)</td></tr>${rest.map(row).join('')}</table>`);
   }
   // 칸별 시차 상관: 수요 지표(k 분기 앞)의 전년 대비 증가율과 그 칸 국내 매출 합계 증가율
   function lagHtml() {
@@ -336,9 +339,9 @@
     if (!cs.length) return '';
     const D = ['빅테크 capex', '삼성+하이닉스 설비투자'];
     const cell = (r, best) => (r == null ? '<td class="num muted">–</td>' : `<td class="num${best ? ' sm-best' : ''}" style="background:${r > 0 ? `color-mix(in srgb, var(--up) ${Math.round(Math.abs(r) * 45)}%, var(--card))` : `color-mix(in srgb, var(--down) ${Math.round(Math.abs(r) * 45)}%, var(--card))`}">${r.toFixed(2)}</td>`);
-    return `<div class="card sm-dcard sm-wide"><h4>어느 칸이 투자를 몇 분기 늦게 따라오나 <span class="muted small">상관계수 · 칸 매출 전년 대비 vs 지표 전년 대비(0~3분기 앞) · 비교 구간 전체에 매출이 있는 국내 종목만 합산 · 분기 수가 적어(7~11개) 참고용</span></h4>
-      <div class="tbl-wrap"><table class="tbl sm-mini sm-lag"><thead><tr><th>칸</th><th class="num">종목</th>${D.map(d => `<th colspan="4" class="num">${d} — 0·1·2·3분기 앞</th>`).join('')}</tr></thead>
-      <tbody>${cs.map(c => `<tr><td>${esc(c.sn || c.name)}</td><td class="num">${c.lag.n_stocks}</td>${D.map(d => (c.lag[d]?.r || []).map((r, k) => cell(r, k === c.lag[d].best)).join('')).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    return fold(`어느 칸이 투자를 몇 분기 늦게 따라오나 <span class="badge">참고용</span>`, `상관계수 ${cs.length}칸 · 칸 매출 전년 대비 vs 지표 전년 대비(0~3분기 앞) · 비교 구간 전체에 매출이 있는 국내 종목만 합산 · 분기 수 7~11개라 표본 작음`,
+      `<div class="tbl-wrap"><table class="tbl sm-mini sm-lag"><thead><tr><th>칸</th><th class="num">종목</th>${D.map(d => `<th colspan="4" class="num">${d} — 0·1·2·3분기 앞</th>`).join('')}</tr></thead>
+      <tbody>${cs.map(c => `<tr><td>${esc(c.sn || c.name)}</td><td class="num">${c.lag.n_stocks}</td>${D.map(d => (c.lag[d]?.r || []).map((r, k) => cell(r, k === c.lag[d].best)).join('')).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
 
   // ---------- 종목 표 ----------

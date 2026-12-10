@@ -5,6 +5,7 @@
 // - 행을 누르면 계산식이 숫자로 펼쳐진다
 const Rebal = (() => {
   const open = new Set();
+  const foldOpen = { note: false, chk: false };   // 설명·신한 대조 details 열림 상태
   let Q = null;
 
   const pct = (v, nd = 3) => (v == null ? '–' : `${(v * 100).toFixed(nd)}%`);
@@ -147,13 +148,14 @@ const Rebal = (() => {
             ${on ? `<tr class="ef-det"><td colspan="${hasA ? 10 : 9}">${formula(x, I, D, D.A, R, data.dart && data.dart.win)}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
     }
     const C = data.check;
-    const chk = C && C.rows.length ? `<details class="rb-chk"><summary class="small">신한 숫자와 대조 · ${C.basis} 종가 · ${C.rows.length}개 · 오차 중앙 ${C.med_abs}%</summary>
+    const chk = C && C.rows.length ? `<details class="rb-chk"${foldOpen.chk ? ' open' : ''}><summary class="small">신한 숫자와 대조 · ${C.basis} 종가 · ${C.rows.length}개 · 오차 중앙 ${C.med_abs}%</summary>
       <table class="tbl" data-nosort><thead><tr><th>종목</th><th>항목</th><th class="num">신한</th><th class="num">이 화면</th><th class="num">차이</th><th>방법</th></tr></thead>
       <tbody>${C.rows.map(r => { const K = { w: ['비중', '%'], inflow: ['예상 유입', '억'], pe: ['패시브 효과', '%'] }[r.kind];
         return `<tr><td>${U.esc(r.n)}</td><td>${K[0]}</td><td class="num">${r.shinhan}${K[1]}</td><td class="num">${r.ours}${K[1]}</td><td class="num">${r.err > 0 ? '+' : ''}${r.err}%</td><td class="small">${r.src}</td></tr>`; }).join('')}</tbody></table>
       <p class="muted small">${U.esc(C.source)}. 같은 기준일 종가와 같은 추종 자금(1배 ETF·TR, 액티브 제외)으로 맞춘 값.</p></details>` : '';
     const cal = I.calib;
-    const note = `<p class="muted small fm-note">예상 유입 = 추종 자금 × 편입 후 지수 비중. 비중은 두 가지로 구합니다.
+    // 긴 계산 방법 설명은 접는다 (근거 칩 '확인 필요'·'DART 다름'은 표에 그대로)
+    const note = `<details class="rb-note"${foldOpen.note ? ' open' : ''}><summary>계산 방법·출처 · 행을 누르면 종목별 계산식</summary><p class="muted small fm-note">예상 유입 = 추종 자금 × 편입 후 지수 비중. 비중은 두 가지로 구합니다.
       PDF 역산은 같은 유동비율을 쓰는 KRX 지수 ETF(KRX300·KRX 헬스케어·KRX 섹터 등)의 구성 비중에서 거꾸로 구합니다.
       FnGuide 보정은 FnGuide 유동비율로 만든 유동시총을 지수 유동시총 ${jo(I.T)}로 나눕니다. 지수 유동시총은 기존 ${cal.n}종목으로 맞췄고, 종목별 오차 중앙값은 ${(cal.med_abs * 100).toFixed(1)}%입니다.
       12월 정기변경 때 KRX가 유동비율을 다시 매기므로 기본은 최신 지분을 담은 FnGuide 값을 씁니다. 두 유동비율이 ${Math.round(data.gap_pp * 100)}%p 넘게 다르면 사람이 DART로 확인한 쪽, 없으면 DART 자동 규칙을 따릅니다.
@@ -161,7 +163,7 @@ const Rebal = (() => {
       FnGuide가 DART 유동비율(1 − 최대주주 등 − 자사주)과 ${Math.round(data.dart.gap * 100)}%p 넘게 다르면 'DART 다름'으로 표시만 합니다.` : ''}
       실제 매매 금액은 ${U.dateLabel(data.event.rebalance)} 종가로 정해집니다. ETF만 넣었으므로 인덱스펀드·연기금 몫은 빠진 하한입니다.
       KODEX ${I.name} PDF ${I.pdf_asof}자(${U.dateLabel(data.basis)} 종가) 기준이고, 행을 누르면 계산식이 펼쳐집니다.
-      명단: ${data.event.sources.map(s => `<a href="${U.esc(s.url)}" target="_blank" rel="noopener">${U.esc(s.name)}</a>`).join(' · ')}</p>`;
+      명단: ${data.event.sources.map(s => `<a href="${U.esc(s.url)}" target="_blank" rel="noopener">${U.esc(s.name)}</a>`).join(' · ')}</p></details>`;
     return head + `<div class="tbl-wrap">${tbl}</div>` + chk + note;
   }
 
@@ -173,6 +175,10 @@ const Rebal = (() => {
       const d = dday(data.event.rebalance);
       title.innerHTML = `<h2>지수 정기변경 패시브 수급</h2><span class="muted small">${U.esc(data.event.title)} · ${U.dateLabel(data.event.announced)} 발표 ·
         ${U.dateLabel(data.event.rebalance)} 리밸런싱(종가)${d >= 0 ? ` D-${d}` : ''} · ${U.dateLabel(data.event.effective)} 적용 · 신한투자증권 방식</span>`;
+      if (!box.dataset.foldBound) {      // 행을 펼쳐 다시 그려도 열어 둔 설명·대조표는 열린 채로
+        box.dataset.foldBound = '1';
+        box.addEventListener('toggle', e => { const c = e.target.classList; if (c?.contains('rb-note')) foldOpen.note = e.target.open; else if (c?.contains('rb-chk')) foldOpen.chk = e.target.open; }, true);
+      }
       if (!typing || !box.querySelector('#rebal-body')) box.innerHTML = controls(data, st, pg);
       box.querySelector('#rebal-body').innerHTML = body(data, st);
     },

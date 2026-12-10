@@ -20,6 +20,8 @@ from build_naver import DATA, market_info, write_json
 from collect_fund import DB, connect
 
 OUT = DATA / 'fund'
+OPM_SANE = 100    # |OPM| 이 이보다 크면(매출이 거의 없는 분기) OPM 변화 비교에서 뺀다
+
 FROM = '2023-01-01'
 EARN_DB = DB.parent / 'earn.db'
 
@@ -495,13 +497,17 @@ def build():
         write_json(OUT / f'{code}.json', d)
         e = d['q'][-1]
         opm = lambda x: (inc['op'][x] / inc['rev'][x] * 100) if inc['op'].get(x) is not None and inc['rev'].get(x) else None
+        # OPM 변화는 두 분기 OPM 이 모두 ±100% 안일 때만 — 매출이 아주 작은 적자 회사(OPM −6,000% 같은 값)가
+        # '변화 큰 순' 맨 위를 차지하지 않게. OPM 값 자체는 그대로 둔다(화면에서 'n/m' 표시)
+        okm = lambda x: opm(x) is not None and abs(opm(x)) <= OPM_SANE
         p1, p4 = fund.months_back(e, 3), fund.months_back(e, 12)
         cross = d['tail'] and p1 < d['tail'] <= e        # 출처가 바뀌는 경계를 넘는 비교는 하지 않는다
         br = fund.bridge(groups.get(p1, {}), inc['rev'].get(p1), groups[e], inc['rev'].get(e)) if p1 in groups and not cross else []
         index.append({'c': code, 'n': d['n'], 'mk': d['mk'], 'mc': d['mc'], 'w': i.get('w'), 'p': i.get('p'), 'ch': i.get('ch'), 'ql': d['ql'][-1], 'nq': len(d['q']),
                       'rev': d['rev'][-1], 'op': d['op'][-1], 'opm': opm(e) and round(opm(e), 1),
-                      'dq': None if opm(e) is None or opm(p1) is None else round(opm(e) - opm(p1), 1),
-                      'dy': None if opm(e) is None or opm(p4) is None else round(opm(e) - opm(p4), 1),
+                      'dq': round(opm(e) - opm(p1), 1) if okm(e) and okm(p1) else None,
+                      'dy': round(opm(e) - opm(p4), 1) if okm(e) and okm(p4) else None,
+                      'ry': round((inc['rev'][e] / inc['rev'][p4] - 1) * 100, 1) if inc['rev'].get(p4) and inc['rev'].get(e) is not None and inc['rev'][p4] > 0 else None,   # 매출 전년 동기 대비 %
                       'top': [[g, round(v, 1)] for g, v in br[:2] if abs(v) >= 0.3],
                       'chk': len(d['chk']) + sum(len(v['chk']) for v in d['seg']),
                       'ev': sum(len(v) for v in d['ev'].values()), 'cns': bool(d['cns']['next']),

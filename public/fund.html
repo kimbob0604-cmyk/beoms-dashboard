@@ -6,6 +6,7 @@
 <title>펀더 · Beom's Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fund.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -39,7 +40,7 @@
 </header>
 
 <main>
-  <div class="page-head"><h1>펀더</h1><p>회사가 분기·사업보고서 주석에 적는 성격별 비용(원가·인건비·감가상각 …)을 분기마다 쌓습니다. 새 보고서가 나오면 저절로 늘어나고, 영업이익률이 왜 변했는지와 증권사 리포트·컨센서스를 같은 분기에서 이어 봅니다.</p></div>
+  <div class="page-head"><h1>펀더</h1><p>분기 보고서 주석의 성격별 비용을 쌓아 영업이익률 변화의 원인을 봅니다.</p></div>
   <section class="filters" id="filters"></section>
   <section class="card fd-detail" id="detail" hidden></section>
   <section class="card col" id="table"></section>

@@ -60,9 +60,17 @@
   function renderFilters() {
     $('view').innerHTML = '';
     const big = U.eok(data.big_mc);
+    // 기본 = 티어·검색. 시총·시장·정렬·신호 묶음·체크 칸은 '필터 더 보기' 안 (U.more)
+    const MORE = ['size', 'market', 'sort', 'grp', 'clean', 'moved', 'memo', 'ex'];
+    const nMore = MORE.filter(k => st[k] !== DEFAULTS[k]).length;
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('tier', [['12', '1·2티어'], ['1', '1티어'], ['2', '2티어'], ['3', '3티어'], ['123', '전체']])}
+        <input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off">
+        ${local() ? `<button class="lst-btn" data-import="1" title="이 브라우저에 담아 둔 관심종목(☆)을 공부 전 상태 메모로 한 번에 옮깁니다. 이미 메모가 있는 종목은 건드리지 않습니다">관심종목(☆) 리스트로 옮기기</button>
+        ${flash ? `<span class="lst-flash">${U.esc(flash)}</span>` : ''}` : ''}
+      </div>` + U.more(`
+      <div class="frow">
         ${pg.seg('size', [['all', '시총 전체'], ['big', `대형 (${big} 이상)`, '리비전 폭과 반영 정도로 본다'], ['small', '중소형', '탐방·컨콜로 본다']])}
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
       </div>
@@ -71,14 +79,11 @@
         ${pg.seg('grp', [['all', '신호 전체'], ...Object.entries(data.groups).filter(([g]) => g !== 'warn').map(([g, l]) => [g, l])])}
       </div>
       <div class="frow">
-        <input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off">
         ${pg.chk('clean', '경고 없는 종목만', '하향 리비전·실적 하회·자금조달·최대주주 변경·편출·보호예수 해제가 없는 종목')}
         ${pg.chk('moved', '어제와 달라진 종목만', '새로 들어왔거나 티어가 바뀐 종목')}
         ${local() ? `${pg.chk('memo', '내 메모 있는 종목만', '메모를 적은 종목')}
-        ${pg.chk('ex', '제외·메모만 있는 종목도 보기', '상태가 제외인 종목, 신호는 없는데 메모만 있는 종목')}
-        <button class="lst-btn" data-import="1" title="이 브라우저에 담아 둔 관심종목(☆)을 공부 전 상태 메모로 한 번에 옮깁니다. 이미 메모가 있는 종목은 건드리지 않습니다">관심종목(☆) 리스트로 옮기기</button>
-        ${flash ? `<span class="lst-flash">${U.esc(flash)}</span>` : ''}` : ''}
-      </div>`;
+        ${pg.chk('ex', '제외·메모만 있는 종목도 보기', '상태가 제외인 종목, 신호는 없는데 메모만 있는 종목')}` : ''}
+      </div>`, nMore);
   }
 
   // ---------- 내 메모 (로컬 serve.py 에서만) ----------
@@ -217,40 +222,41 @@
     const c = SUMMARY_COUNTS();
     const mv = rows.filter(r => r.chg === 'new' || r.chg === 'up').length;
     const pins = rows.filter(r => r.pin).length;
-    $('summary-head').innerHTML = `<h2>${U.dateLabel(data.date)} 공부 리스트 <span class="muted small">${rows.filter(r => r.tier).length}종목 · 최근 ${data.window}거래일(${md(data.cutoff)}~) 신호</span></h2>
+    $('summary-head').innerHTML = `<h2>${U.dateLabel(data.date)} 공부 리스트 <span class="muted small">${rows.filter(r => r.tier).length}종목 (1티어 ${c[1] || 0} · 2티어 ${c[2] || 0} · 3티어 ${c[3] || 0} · 새로·승급 ${mv}) · 최근 ${data.window}거래일(${md(data.cutoff)}~) 신호</span></h2>
       <span class="muted small">시총 ${data.min_mc.toLocaleString('ko-KR')}억 이상</span>`;
     const b = data.bench3 || {};
     $('summary').innerHTML = `
-      <div class="nh-counts">${[1, 2, 3].map(t => `<a href="#tier-${t}" class="nh-count" data-tier="${t}" title="${TIERS[t][1]}"><small>${TIERS[t][0]}</small><b>${c[t] || 0}</b></a>`).join('')}
+      <div class="nh-counts">${[1, 2, 3].map(t => `<a href="#tier-${t}" class="nh-count" data-tier="${t}"><small>${TIERS[t][0]}</small><b>${c[t] || 0}</b></a>`).join('')}
         <a class="nh-count" data-moved="1" title="직전 기록일보다 새로 들어왔거나 티어가 올라간 종목"><small>새로 들어옴·승급</small><b>${mv}</b></a></div>
       <ul class="lst-rules">
-        ${[1, 2, 3].map(t => `<li><b>${t}티어</b> ${TIERS[t][1]}</li>`).join('')}
-        <li><b>신호 묶음</b> ${Object.entries(data.groups).map(([g, l]) => `<span class="lst-chip g-${g}">${l}</span>`).join(' ')}
-          <span class="muted">숫자 = 리비전 상향·실적 상회·목표가 상향·큰 수주, 업황 = 범스 PQC·컨슈머의 계열 신호</span></li>
+        <li><b>신호 묶음</b> 숫자 = 리비전 상향·실적 상회·목표가 상향·큰 수주, 업황 = 범스 PQC·컨슈머의 계열 신호</li>
         <li><b>반영 정도</b> 시총 ${data.mc3_days}거래일 변화(같은 시장 지수 대비) ÷ 내년 영업이익 추정 3개월 변화.
           추정이 ${U.pct(data.rev_min, 0)} 넘게 오른 종목만 계산합니다. 같은 기간 코스피 ${U.pct(b.KOSPI)} · 코스닥 ${U.pct(b.KOSDAQ)}</li>
       </ul>
-      <p class="note">티어는 점수를 더한 것이 아니라 위 문장 규칙의 자동 초안입니다. 기업설명회 공시만 있는 종목, 경고만 있는 종목은 넣지 않습니다.${
+      <p class="note">티어는 점수를 더한 것이 아니라 티어 제목 옆 문장 규칙의 자동 초안입니다. 기업설명회 공시만 있는 종목, 경고만 있는 종목은 넣지 않습니다.${
         local() ? ` 내가 티어를 고정한 종목(${pins}개)은 <span class="badge lst-pin">고정</span> 으로 표시하고 자동 티어보다 우선합니다.` : ''}</p>`;
   }
 
   function chip(s) {
     const n = s.n ? ` <b>×${s.n}</b>` : '';
-    const lock = s.lock ? ` title="숫자는 ${SITE[s.lock] || s.lock}에서"` : '';
-    return `<span class="lst-chip g-${s.g}"${lock}>${U.esc(s.t)}${n} <i>${md(s.d)}</i></span>`;
+    const lock = s.lock ? ` · 숫자는 ${SITE[s.lock] || s.lock}에서` : '';
+    return `<span class="lst-chip g-${s.g}" title="${U.esc((data.groups[s.g] || s.g) + lock)}">${U.esc(s.t)}${n} <i>${md(s.d)}</i></span>`;
   }
 
   // 반영 정도: 추정 3개월 · 시총 3개월(시장 대비) → 한 줄 판단
   function pricedHtml(r) {
     if (r.r3 == null && r.mc3 == null) return '<span class="muted">–</span>';
     const rel = r.rel3 != null ? r.rel3 : r.mc3;
-    let verdict = '';
+    const relLab = r.rel3 != null ? '시장 대비 시총' : '시총';
+    // 판단이 있으면 계산식 한 줄(시장 대비 시총 ÷ 추정 = 배수) + 시총 자체 변화 한 줄, 없으면 추정·시총을 줄 나눠서
     if (r.pr != null) {
       const [txt, cls] = r.pr <= 0 ? ['미반영', 'lst-v0'] : r.pr < 1 ? ['덜 반영', 'lst-v1'] : ['반영 넘음', 'lst-v2'];
-      verdict = `<span class="lst-verdict ${cls}" title="시장 대비 시총 변화 ${U.pct(rel)} ÷ 추정 변화 ${U.pct(r.r3)} = ${r.pr.toFixed(2)}">${txt}</span>`;
+      return `<span class="lst-verdict ${cls}">${txt}</span>
+        <span class="lst-l">${relLab} <b class="${U.cls(rel)}">${U.pct(rel)}</b> ÷ 추정 <b class="${U.cls(r.r3)}">${U.pct(r.r3)}</b> = <b>${r.pr.toFixed(2)}</b></span>${
+        r.rel3 != null ? `<span class="lst-l muted">시총 자체 ${U.pct(r.mc3)}</span>` : ''}`;
     }
-    return `${verdict}<small>추정 <b class="${U.cls(r.r3)}">${U.pct(r.r3)}</b> · 시총 <b class="${U.cls(r.mc3)}">${U.pct(r.mc3)}</b>${
-      r.rel3 != null ? ` <span class="muted">(시장 대비 ${U.pct(r.rel3)})</span>` : ''}</small>`;
+    return `<span class="lst-l">추정 <b class="${U.cls(r.r3)}">${U.pct(r.r3)}</b>${r.r3 != null && r.r3 <= data.rev_min ? ` <span class="muted">(${U.pct(data.rev_min, 0)} 이하 — 판단 안 함)</span>` : ''}</span>
+      <span class="lst-l">시총 <b class="${U.cls(r.mc3)}">${U.pct(r.mc3)}</b>${r.rel3 != null ? ` <span class="muted">· 시장 대비 ${U.pct(r.rel3)}</span>` : ''}</span>`;
   }
 
   function growthHtml(r) {
@@ -291,7 +297,8 @@
     const shown = [1, 2, 3].filter(t => st.tier.includes(String(t)));
     if (st.ex && local()) shown.push(0);
     const cols = local() ? 6 : 5;
-    $('tiers').innerHTML = shown.map(t => {
+    const legend = `<p class="lst-legend"><span class="muted">신호 묶음</span> ${Object.entries(data.groups).map(([g, l]) => `<span class="lst-chip g-${g}">${l}</span>`).join('')}</p>`;
+    $('tiers').innerHTML = legend + shown.map(t => {
       const items = list.filter(r => r.tier === t);
       const head = TIERS[t] || ['제외·메모만 있는 종목', '상태가 제외이거나, 신호는 없는데 메모만 있는 종목'];
       return `<div class="sec-title" id="tier-${t}"><h2>${head[0]}</h2><span class="muted small">${items.length}종목 · ${SORTS[st.sort][0]} · ${head[1]}</span></div>
@@ -308,6 +315,11 @@
     const v = data.review;
     const el = $('review');
     if (!v) { el.innerHTML = ''; return; }
+    const span = v.first ? ` (${md(v.first)}~${md(v.last)})` : '';
+    if (Math.max(0, ...v.rows.map(x => x.n || 0)) < (v.min_n || 10)) {   // 어느 줄도 표본 문턱(min_n)을 못 넘으면 표 대신 한 줄
+      el.innerHTML = `<p class="lst-rv-line"><b>사후 점검</b> 기록 ${v.log_days}일째${span} · 새로 들어온 ${v.entries}건 · 첫 표본은 들어온 뒤 ${Math.min(...v.horizons)}거래일부터 — 표본 쌓이는 중</p>`;
+      return;
+    }
     const body = v.rows.map(x => {
       const med = x.med == null ? '–' : `<b class="${U.cls(x.med)}">${U.pct(x.med)}</b>`;
       const hit = x.hit == null ? '–' : `${(x.hit * 100).toFixed(0)}%`;
@@ -315,7 +327,7 @@
         <td class="num">${med}</td><td class="num">${hit}</td><td>${x.ok ? '' : '<span class="badge">표본 부족</span>'}</td></tr>`;
     }).join('');
     el.innerHTML = `<div class="sec-title"><h2>사후 점검 (참고용)</h2>
-        <span class="muted small">티어 기록 ${v.log_days}일${v.first ? ` (${md(v.first)}~${md(v.last)})` : ''} · 새로 들어온 ${v.entries}건 · n ${v.min_n}건 미만은 표본 부족</span></div>
+        <span class="muted small">티어 기록 ${v.log_days}일${span} · 새로 들어온 ${v.entries}건 · n ${v.min_n}건 미만은 표본 부족</span></div>
       <section class="card lst-rv"><div class="tbl-wrap"><table class="tbl" data-nosort>
         <thead><tr><th>티어</th><th>시점</th><th>들어옴</th><th>잰 것 n</th><th>아직 안 지남</th><th>초과수익 중앙값</th><th>시장 이긴 비율</th><th></th></tr></thead>
         <tbody>${body}</tbody></table></div>
@@ -352,8 +364,9 @@
   });
   $('tiers').addEventListener('click', onTiersClick);
   $('filters').addEventListener('click', e => { if (e.target.closest('[data-import]')) importWatch(); });
-  try { $('summary-box').open = (localStorage.getItem('lsSummaryOpen') ?? '1') === '1'; } catch (e) {}
-  $('summary-box').addEventListener('toggle', () => { try { localStorage.setItem('lsSummaryOpen', $('summary-box').open ? '1' : ''); } catch (e) {} });
+  // 요약 박스는 기본 접힘 (티어 수는 제목 줄에). 펼친 상태는 기억
+  try { $('summary-box').open = localStorage.getItem('lsSumOpen') === '1'; } catch (e) {}
+  $('summary-box').addEventListener('toggle', () => { try { localStorage.setItem('lsSumOpen', $('summary-box').open ? '1' : ''); } catch (e) {} });
 
   (async () => {
     try {

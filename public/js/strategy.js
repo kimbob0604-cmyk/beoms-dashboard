@@ -1,4 +1,4 @@
-// 전략 트래커: data/st/summary.json (전략별 방법·최근 호 요약·지금 구성, 일별 누적·기간별 성과·신호 성적) + data/st/{전략}.json (지금 보유·최근 글)
+// 전략 트래커 (카드 = 이름·수익률, 성적표, 상세 = 고르는 법·최근 호·지금 구성·보유 종목): data/st/summary.json (전략별 방법·최근 호 요약·지금 구성, 일별 누적·기간별 성과·신호 성적) + data/st/{전략}.json (지금 보유·최근 글)
 (() => {
   const DEFAULTS = { per: '1y', bm: 'k', view: 'cum', hold: '60', s: '', x: '' };
   const BM = { k: '코스피', q: '코스닥' };
@@ -35,11 +35,12 @@
   const W = tr => tr.t.w[st.per] || tr.t.w.all;
 
   function renderFilters() {
+    const nMore = ['bm', 'hold'].filter(k => st[k] !== DEFAULTS[k]).length;
     $('filters').innerHTML = `
       <div class="frow"><span class="flabel">기간</span>${pg.seg('per', PERS.map(p => [p[0], p[1]]))}
-        <span class="flabel">비교 지수</span>${pg.seg('bm', Object.entries(BM))}
-        <span class="flabel">보기</span>${pg.seg('view', [['cum', '누적 수익', '전략과 지수를 같은 출발점에서 비교'], ['rel', '지수 대비', '전략 수익에서 지수 수익을 뺀 누적 — 올라가면 지수를 이기는 중']])}
-        <span class="flabel">신호형 보유 기간</span>${pg.seg('hold', S.holds.map(h => [String(h), `${h}거래일`, `글에 실린 종목을 ${h}거래일 들고 간다고 가정 (신호형 전략에만 적용)`]))}</div>`;
+        <span class="flabel">보기</span>${pg.seg('view', [['cum', '누적 수익', '전략과 지수를 같은 출발점에서 비교'], ['rel', '지수 대비', '전략 수익에서 지수 수익을 뺀 누적 — 올라가면 지수를 이기는 중']])}</div>`
+      + U.more(`<div class="frow"><span class="flabel">비교 지수</span>${pg.seg('bm', Object.entries(BM))}</div>
+        <div class="frow"><span class="flabel">신호형 보유 기간</span>${pg.seg('hold', S.holds.map(h => [String(h), `${h}거래일`, `글에 실린 종목을 ${h}거래일 들고 간다고 가정 (신호형 전략에만 적용)`]))}</div>`, nMore);
   }
 
   // 창 안에서 선 하나의 값(%) — 누적: 늦게 시작한 전략은 그날의 지수 선 위에서 출발한다 / 지수 대비: 보유 종목이 없는 날은 지수도 쉰 것으로
@@ -76,8 +77,9 @@
     ? `창 안에서 늦게 시작한 전략은 그날의 ${BM[st.bm]} 선 위에서 출발 → ${BM[st.bm]} 선보다 위에 있으면 이긴 것`
     : `0 위로 올라가면 ${BM[st.bm]}를 이기는 중 · 보유 종목이 없는 날은 지수도 쉰 것으로 계산`}</p></div></div>
       <div class="sg-legend">${all.map(tr => `<button class="sg-leg${shown(tr) ? ' on' : ''}" data-flip="${tr.id}" title="눌러서 선 켜기·끄기"><i style="--c:${tr.color}" class="${tr.dash ? 'dash' : ''}"></i>${U.esc(tr.label)}</button>`).join('')}
-        ${st.view === 'cum' ? `<span class="sg-leg static"><i style="--c:var(--text)"></i>코스피</span><span class="sg-leg static"><i style="--c:var(--muted)" class="dash"></i>코스닥</span>` : ''}</div>
-      <div class="bt-plot"></div>`;
+        ${st.view === 'cum' ? `<span class="sg-leg static"><i style="--c:var(--text)"></i>코스피</span><span class="sg-leg static"><i style="--c:var(--muted)" class="dash"></i>코스닥</span>` : ''}
+        ${all.some(tr => tr.dash) ? '<span class="sg-legnote">점선 = 피할 종목(SHORT 판정) — 낮을수록 판정이 맞음</span>' : ''}</div>
+      <div class="sg-plotwrap"><div class="bt-plot"></div><div class="sg-ends" aria-hidden="true"></div></div>`;
     const ticks = [];
     const byYear = n > 520;
     days.forEach((d, i) => {
@@ -96,6 +98,27 @@
         .map(l => `<div><i style="--c:${l.tr.color}"></i>${U.esc(l.tr.label)}<b>${pct(l.vals[i])}</b></div>`).join('')}
         ${bms.map(b => `<div class="muted"><i style="--c:${b.k === 'k' ? 'var(--text)' : 'var(--muted)'}"></i>${BM[b.k]}<b>${pct(b.vals[i])}</b></div>`).join('')}`,
     });
+    endLabels(lines.map(l => ({ v: l.vals, label: l.tr.s.l + (l.tr.side === 'S' ? ' · 피할' : l.tr.s.sides.length > 1 ? ' · 살' : ''), color: l.tr.color, dash: l.tr.dash, on: l.tr.id === st.s }))
+      .concat(bms.map(b => ({ v: b.vals, label: BM[b.k], color: b.k === 'k' ? 'var(--text)' : 'var(--muted)', dash: b.k === 'q' }))));
+  }
+
+  // 선 끝 이름표: 색만으로 구분하지 않게 선마다 마지막 값 높이에 이름을 붙인다 (겹치면 위아래로 밀어 냄).
+  // plot.js 의 y 축은 폭과 무관(높이 고정)이라 크기가 바뀌어도 위치가 맞다. 오른쪽 58px 눈금 칸을 가로질러 이음선을 긋는다
+  function endLabels(items, tries = 0) {
+    const box = $('chart').querySelector('.sg-ends'), el = $('chart').querySelector('.bt-plot');
+    if (!box || !el) return;
+    const L = el._layout;
+    if (!L) { if (tries < 10) requestAnimationFrame(() => endLabels(items, tries + 1)); return; }
+    const P = L.layout[0], GAP = 15, top = P.top + 6, bot = P.top + P.h - 6;
+    const pts = items.map(x => {
+      let k = x.v.length - 1;
+      while (k >= 0 && x.v[k] == null) k--;
+      return k < 0 ? null : { ...x, y0: P.Y(x.v[k]) };
+    }).filter(Boolean).sort((a, b) => a.y0 - b.y0);
+    pts.forEach((p, k) => { p.y = Math.max(p.y0, k ? pts[k - 1].y + GAP : top); });
+    for (let k = pts.length - 1; k >= 0; k--) pts[k].y = Math.min(pts[k].y, k === pts.length - 1 ? bot : pts[k + 1].y - GAP);
+    box.innerHTML = `<svg>${pts.map(p => `<path d="M0,${p.y0.toFixed(1)} L52,${p.y0.toFixed(1)} L62,${p.y.toFixed(1)}" style="stroke:${p.color}"/>`).join('')}</svg>
+      ${pts.map(p => `<span class="sg-end${p.on ? ' on' : ''}" style="top:${p.y.toFixed(1)}px"><i class="${p.dash ? 'dash' : ''}" style="--c:${p.color}"></i>${U.esc(p.label)}</span>`).join('')}`;
   }
 
   function renderBoard() {
@@ -103,52 +126,30 @@
       .sort((p, q) => (p.tr.side === q.tr.side ? q.ex - p.ex : p.tr.side === 'L' ? -1 : 1));
     const len = winLen();
     $('board').innerHTML = `<div class="col-head bt-rhead"><div><h3>전략 성적표 <span class="muted">${PERS.find(p => p[0] === st.per)[1]} · ${BM[st.bm]} 대비</span></h3>
-        <p class="muted small">전략이 고른 종목을 규칙대로 사서 들고 간 수익률과, 같은 기간 ${BM[st.bm]} 수익률입니다. 기간보다 늦게 시작한 전략은 시작일부터 셉니다.
-          "피할 종목"은 SHORT 판정 종목을 샀다고 가정한 것이라 <b>낮을수록 판정이 맞은 것</b>입니다. 줄을 누르면 아래에 그 전략의 종목이 나옵니다.</p></div></div>
+        <p class="muted small">줄을 누르면 아래에 그 전략의 종목 · "피할 종목"은 낮을수록 판정이 맞은 것 · 계산 방법은 맨 아래 '읽는 법'</p></div></div>
       <div class="tbl-wrap bt-rwrap"><table class="tbl bt-rank sg-board">
         <thead><tr><th>전략</th><th>방식</th><th class="num">수익률</th><th class="num">${BM[st.bm]}</th><th class="num">차이</th><th class="num">최대 낙폭</th>
-          <th class="num" title="한 달 수익률이 ${BM[st.bm]}보다 높았던 달">이긴 달</th><th class="num">지금 보유</th><th>계산 시작</th><th>최근 글</th></tr></thead>
+          <th class="num" title="한 달 수익률이 ${BM[st.bm]}보다 높았던 달">이긴 달</th><th class="num">지금 보유</th></tr></thead>
         <tbody>${rows.map(({ tr, w, ex }) => {
     const s = tr.s, short = len != null && w.days < len - 5;
     const wins = st.bm === 'k' ? w.wk : w.wq;
-    return `<tr class="bt-row${tr.id === st.s ? ' on' : ''}${tr.side === 'S' ? ' sg-short' : ''}" data-track="${tr.id}">
-            <td><i class="sg-dot${tr.dash ? ' dash' : ''}" style="--c:${tr.color}"></i><b>${U.esc(tr.label)}</b><small class="muted"> ${U.esc(s.house)}</small></td>
+    return `<tr class="bt-row${tr.id === st.s ? ' on' : ''}${tr.side === 'S' ? ' sg-short' : ''}" data-track="${tr.id}" title="계산 시작 ${dot(w.from)} · 최근 글 ${dot(s.last)}">
+            <td><i class="sg-dot${tr.dash ? ' dash' : ''}" style="--c:${tr.color}"></i><b>${U.esc(tr.label)}</b><small class="muted"> ${U.esc(s.house)}</small>${short ? ` <small class="sg-tag" title="${dot(w.from)}부터 — 고른 기간보다 짧음">${dot(w.from)}~</small>` : ''}${s.pend ? ' <small class="sg-tag">매수 예정</small>' : ''}</td>
             <td class="muted small">${s.kind === 'port' ? `${s.cycle}마다 교체` : `${tr.h}거래일 보유`}</td>
             <td class="num"><b class="${U.cls(w.ret)}">${pct(w.ret)}</b></td><td class="num">${pct(w[st.bm])}</td>
             <td class="num" data-v="${ex}"><b class="${U.cls(ex)}">${pp(ex)}</b></td><td class="num down">${pct(w.mdd)}</td>
-            <td class="num">${wins}/${w.nm}</td><td class="num">${tr.t.now}종목</td>
-            <td class="muted small">${dot(w.from)}${short ? ' <span title="고른 기간보다 짧음">(짧음)</span>' : ''}</td>
-            <td class="muted small">${dot(s.last)}${s.pend ? ' · 매수 예정' : ''}</td></tr>`;
+            <td class="num">${wins}/${w.nm}</td><td class="num">${tr.t.now}종목</td></tr>`;
   }).join('')}</tbody></table></div>`;
   }
 
-  // 전략이 지금 무엇을 담고 있는지 한두 줄로
-  function compLine(s) {
+  // 지금 구성 요약 — 상세의 종목 칩에 없는 것만 (판정 건수·업종 비중·묶음). 종목 이름 목록은 칩과 겹쳐 뺀다
+  function compSum(s) {
     const c = s.comp || {};
     const list = (a, n) => a.slice(0, n).map(U.esc).join(', ') + (a.length > n ? ` 외 ${a.length - n}` : '');
-    const out = [];
-    if (c.stats) {
-      out.push(`<b>최근 20거래일 판정 ${c.stats.all}건</b> · 롱 ${c.stats.L} · 숏 ${c.stats.S} · 판정 없음 ${c.stats.all - c.stats.L - c.stats.S}`);
-      if (c.names.length) out.push(`<span class="up">롱</span> ${list(c.names, 6)}`);
-      if (c.short.length) out.push(`<span class="down">숏</span> ${list(c.short, 6)}`);
-      return out;
-    }
-    if (c.groups) {
-      out.push(`<b>${c.n}종목</b> · ${c.groups.map(g => `${U.esc(g[0])} ${g[1]}%`).join(' · ')}`);
-      out.push(`비중 상위 ${c.top.map(t => `${U.esc(t[0])} ${t[1]}%`).join(', ')}`);
-    } else if (c.blocks) {
-      out.push(`<b>${c.n}종목</b>`);
-      c.blocks.forEach(b => out.push(`<span class="muted">${U.esc(b[0])}</span> ${list(b[1], 6)}`));
-    } else if (c.short) {
-      out.push(`<span class="up">롱 ${c.n}</span> ${c.names.length ? list(c.names, 8) : '없음'}`);
-      out.push(`<span class="down">숏 ${c.ns}</span> ${list(c.short, 8)} <span class="muted">(★ 강한 확신)</span>`);
-    } else if (c.names) {
-      out.push(`<b>${c.n}종목</b> ${list(c.names, 10)}`);
-    }
-    if (c.add && (c.add.length || c.del.length)) {
-      out.push(`${c.add.length ? `<span class="muted">새로 넣음</span> ${list(c.add, 5)}` : ''}${c.add.length && c.del.length ? ' · ' : ''}${c.del.length ? `<span class="muted">뺌</span> ${list(c.del, 5)}` : ''}`);
-    }
-    return out;
+    if (c.stats) return [`최근 20거래일 판정 <b>${c.stats.all}건</b> · 롱 ${c.stats.L} · 숏 ${c.stats.S} · 판정 없음 ${c.stats.all - c.stats.L - c.stats.S}`];
+    if (c.groups) return [`<b>${c.n}종목</b> · ${c.groups.map(g => `${U.esc(g[0])} ${g[1]}%`).join(' · ')}`];
+    if (c.blocks) return c.blocks.map(b => `<span class="muted">${U.esc(b[0])}</span> ${list(b[1], 8)}`);
+    return [];
   }
   const title = t => t.replace(/^\[(?:DAOL퀀트 김경훈|실전 퀀트\(Quant MP\)|QWER)\]\s*/, '').replace('포커 s', '포커스');
   function latestHtml(s) {
@@ -160,14 +161,12 @@
 
   function renderCards() {
     const trs = tracks().filter(tr => tr.side === 'L');
+    const len = winLen(), per = PERS.find(p => p[0] === st.per)[1];
     $('cards').innerHTML = trs.map(tr => {
-      const s = tr.s, w = W(tr), ex = w.ret - w[st.bm];
+      const s = tr.s, w = W(tr), short = len != null && w.days < len - 5;
       return `<article class="card sg-card${tr.id === st.s ? ' on' : ''}" data-track="${tr.id}">
-        <header><i class="sg-dot" style="--c:${tr.color}"></i><b>${U.esc(s.l)}</b><small class="muted">${U.esc(s.house)} · ${U.esc(s.cycle)}${s.kind === 'port' ? '마다 교체' : ''}</small></header>
-        <p class="sg-how">${U.esc(s.how)}</p>
-        ${latestHtml(s)}
-        <div class="sg-comp"><span class="sg-lbl">지금 구성${s.comp && s.comp.as && !s.comp.stats ? ` ${dot(s.comp.as)}` : ''}</span>${compLine(s).map(x => `<p>${x}</p>`).join('')}</div>
-        <footer><span>${PERS.find(p => p[0] === st.per)[1]} <b class="${U.cls(w.ret)}">${pct(w.ret)}</b></span><span>${BM[st.bm]} 대비 <b class="${U.cls(ex)}">${pp(ex)}</b></span><span class="muted">자세히 ↓</span></footer>
+        <header><i class="sg-dot" style="--c:${tr.color}"></i><b>${U.esc(s.l)}</b><small class="muted">${U.esc(s.house)}</small></header>
+        <div class="sg-kpi"><b class="${U.cls(w.ret)}">${pct(w.ret)}</b><small class="muted">${short ? `${dot(w.from)}부터` : per}</small></div>
       </article>`;
     }).join('');
   }
@@ -239,7 +238,8 @@
     box.innerHTML = `<div class="sec-head"><div><h2><i class="sg-dot${tr.dash ? ' dash' : ''}" style="--c:${tr.color}"></i>${U.esc(tr.label)}</h2>
         <p class="muted small">${U.esc(s.d)} · 출처: ${U.esc(s.src)} · ${dot(s.first)}부터 ${s.docs.toLocaleString()}건</p>
         <p class="muted small">${rule} ${tr.side === 'S' ? '피할 종목 묶음은 비용 없이 계산.' : `살 때·팔 때 각 ${S.cost}% 비용.`}</p></div></div>
-      <div class="sg-about"><div><span class="sg-lbl">무엇을 어떻게 고르나</span><p>${U.esc(s.how)}</p></div>${latestHtml(s)}</div>
+      <div class="sg-about"><div><span class="sg-lbl">무엇을 어떻게 고르나</span><p>${U.esc(s.how)}</p></div>${latestHtml(s)}
+        ${compSum(s).length ? `<div class="sg-comp"><span class="sg-lbl">지금 구성${s.comp.as && !s.comp.stats ? ` ${dot(s.comp.as)}` : ''}</span>${compSum(s).map(x => `<p>${x}</p>`).join('')}</div>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl sg-win"><thead><tr><th>기간</th><th class="num">수익률</th><th class="num">${BM[st.bm]}</th><th class="num">차이</th><th class="num">최대 낙폭</th><th class="num">이긴 달</th><th>계산 시작</th></tr></thead>
         <tbody>${wins.map(p => {
     const w = tr.t.w[p[0]], ex = w.ret - w[st.bm];
@@ -254,11 +254,12 @@
   }
 
   function renderFoot() {
-    $('foot').innerHTML = `
+    $('foot').innerHTML = `<details><summary>읽는 법·주의 ▾</summary>
       <p><b>읽는 법</b> · 리포트·채널 글에서 종목과 방향만 뽑아 "그대로 따라 샀다면"을 계산합니다. 네이버에 올라온 리포트는 게시일 <b>다음 거래일 종가</b>에, 텔레그램 글은 ${S.cutoff} 전이면 그날 종가, 아니면 다음 거래일 종가에 산다고 가정합니다.
-        포트폴리오형은 리포트의 비중 그대로(없으면 같은 금액), 신호형은 보유 중인 종목을 매일 같은 비중으로 듭니다(종목당 최대 1/${S.min_n}, 모자라면 현금). 지수와 견줄 때는 그날 투자한 비율만큼만 지수를 셉니다. 살 때·팔 때 각 ${S.cost}% 비용. 지수는 종가 등락률이고 배당은 양쪽 다 뺐습니다.</p>
+        포트폴리오형은 리포트의 비중 그대로(없으면 같은 금액), 신호형은 보유 중인 종목을 매일 같은 비중으로 듭니다(종목당 최대 1/${S.min_n}, 모자라면 현금). 지수와 견줄 때는 그날 투자한 비율만큼만 지수를 셉니다. 살 때·팔 때 각 ${S.cost}% 비용. 지수는 종가 등락률이고 배당은 양쪽 다 뺐습니다.
+        고른 기간보다 늦게 시작한 전략은 시작일부터 셉니다(성적표의 'YY.MM.DD~' 표시). "피할 종목"은 SHORT 판정 종목을 샀다고 가정한 것이라 낮을수록 판정이 맞은 것입니다.</p>
       <p><b>주의</b> · 증권사·애널리스트가 직접 운용한 성과가 아니라, 공개된 글을 기계적으로 따라 한 가정입니다. 네이버에 리포트를 올리지 않는 증권사는 빠져 있고, 대부분 2025년 이후라 기간이 짧습니다.
-        종목 추출은 자동이라 일부 호는 표를 읽지 못해 빠집니다. 원문은 각 전략의 "최근 글"에서 확인하세요. 투자 권유가 아닙니다. ${S.built.replace('T', ' ').slice(0, 16)} 계산.</p>`;
+        종목 추출은 자동이라 일부 호는 표를 읽지 못해 빠집니다. 원문은 각 전략의 "최근 글"에서 확인하세요. 투자 권유가 아닙니다. ${S.built.replace('T', ' ').slice(0, 16)} 계산.</p></details>`;
   }
 
   function render() {

@@ -203,8 +203,8 @@
       $('filters').innerHTML = `<div class="frow">
         ${seg('tdir', [['up', '목표가 상향'], ['dn', '목표가 하향']])}
         ${seg('tdays', [['1', '오늘'], ['7', '1주'], ['30', '1개월']])}
-        ${marketSeg()}${capSeg()}${qBox()}
-      </div>`;
+        ${qBox()}
+      </div>` + U.more(`<div class="frow">${marketSeg()}${capSeg()}</div>`, ['market', 'cap'].filter(k => (state[k] || '') !== (DEFAULTS[k] || '')).length);
       return;
     }
     const mult = METRICS[state.metric][1];
@@ -212,6 +212,8 @@
     for (const s of data.stocks) if (pick(s) && s.w) sectors[s.w] = (sectors[s.w] || 0) + 1;
     const sectorOpts = Object.keys(sectors).sort((a, b) => a.localeCompare(b, 'ko'))
       .map(w => `<option value="${U.esc(w)}"${w === state.sector ? ' selected' : ''}>${U.esc(w)} (${sectors[w]})</option>`).join('');
+    // 밖: 기간·지표·정렬, 리비전 기간·방향·검색 / 접기(U.more): 시장·시총·업종·연속 증익·기저 제외
+    const nMore = ['market', 'cap', 'sector', 'st', 'nolb'].filter(k => (state[k] || '') !== (DEFAULTS[k] || '')).length;
     $('filters').innerHTML = `
       <div class="frow">
         ${seg('period', [['y0', '올해→내년'], ['y1', '내년→내후년']])}
@@ -220,16 +222,18 @@
           ['rev', '리비전 순', `FY${fy2(nextFy())}E 추정치의 ${RP()} 변화 큰 순`]])}
       </div>
       <div class="frow">
-        ${marketSeg()}${capSeg()}
-        <select id="sector" aria-label="업종"><option value="">업종 전체</option>${sectorOpts}</select>
-        ${qBox()}
-      </div>
-      <div class="frow">
         ${seg('rp', Object.entries(REV_PERIODS).map(([k, l]) => [k, `${l} 리비전`, `FY${fy2(nextFy())}E 추정치를 ${l} 전과 비교`]))}
         ${seg('rv', [['', '리비전 전체'], ['up', '상향만', '±0.1% 이상 올라간 종목'], ['dn', '하향만', '±0.1% 이상 내려간 종목']])}
+        ${qBox()}
+      </div>` + U.more(`
+      <div class="frow">
+        ${marketSeg()}${capSeg()}
+        <select id="sector" aria-label="업종"><option value="">업종 전체</option>${sectorOpts}</select>
+      </div>
+      <div class="frow">
         ${chk('st', '연속 증익만', `화면 5개 연도 중 ${STREAK_MIN}년 이상 연속 증가`)}
         ${chk('nolb', '기저 제외', '출발값이 30억 미만이거나 시총의 1% 미만인 종목')}
-      </div>`;
+      </div>`, nMore);
   }
 
   const onSeg = e => {

@@ -1,0 +1,35 @@
+/* 전략 트래커 전용 (카드·차트 선 끝 이름표·성적표 표시). 공용 .sg-* 기본 모양은 app.css */
+
+/* 카드: 이름·핵심 수익률만 */
+.sg-cards { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.sg-card { padding: 12px 14px; gap: 6px; }
+.sg-card header b { font-size: 14px; }
+.sg-kpi { display: flex; align-items: baseline; gap: 6px; }
+.sg-kpi b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sg-kpi small { font-size: 12px; }
+
+/* 범례: 점선 뜻을 글자로 */
+.sg-legnote { align-self: center; font-size: 12px; color: var(--sub); }
+
+/* 선 끝 이름표 — 차트 오른쪽 128px 칸. .sg-ends 왼쪽 끝 = plot.js 의 오른쪽 눈금 칸(58px) 시작 */
+.sg-plotwrap { position: relative; padding-right: 128px; }
+.sg-ends { position: absolute; top: 0; right: 0; width: 186px; height: 100%; pointer-events: none; }
+.sg-ends svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sg-ends path { fill: none; stroke-width: 1; opacity: .55; }
+.sg-end { position: absolute; left: 64px; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 5px;
+  font-size: 12px; line-height: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-end.on { color: var(--text); font-weight: 700; }
+.sg-end i { width: 12px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
+.sg-end i.dash { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+@media (max-width: 700px) {
+  .sg-plotwrap { padding-right: 0; }
+  .sg-ends { display: none; }   /* 좁은 화면은 범례 글자로 */
+}
+
+/* 성적표: 짧은 기간·매수 예정 표시 */
+.sg-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: var(--chip); color: var(--sub); font-size: 11px; font-weight: 600; }
+
+/* 하단 읽는 법·주의 접기 */
+#foot summary { font-size: 12px; color: var(--muted); }
+#foot summary:hover { color: var(--text); }
+#foot details p { margin: 6px 0 0; }

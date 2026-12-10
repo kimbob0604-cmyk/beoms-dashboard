@@ -12,7 +12,7 @@
     op_dn: ['영업이익 둔화', s => (s.accel.op || {}).st === '둔화'],
     rev_up: ['리비전 연속 상향', s => /상향$/.test(s.rev.st || '')],
     rev_dn: ['리비전 연속 하향', s => /하향$/.test(s.rev.st || '')],
-    peg: ['PER > 성장×1.5', s => s.peg && s.peg.flag],
+    peg: ['PER·POR > 성장×1.5', s => s.peg && s.peg.flag],
     out: ['밴드 이탈', s => s.charts.some(c => c.check && ['down', 'up'].includes(c.check.state))],
   };
   const $ = id => document.getElementById(id);
@@ -40,20 +40,24 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('src', [['all', '전체'], ['watch', '설정 종목', 'thesis_watch.json 에 적은 종목'], ['auto', '자동 초안', '공부 리스트 1티어 — 설정 없음']])}
-        ${pg.seg('flag', Object.entries(FLAGS).map(([k, [l]]) => [k, l]))}
+        ${pg.seg('flag', Object.entries(FLAGS).filter(([k]) => k !== 'out' || (!data.pub && data.counts.band_set)).map(([k, [l]]) => [k, k === 'peg' ? `${pegLabel()} > 성장×${data.rules.peg_x}` : l]))}
       </div>
       <div class="frow"><input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
   }
 
+  // 순이익 추정이 없어 POR(영업이익)로 판정한 종목이 있으면 라벨에 PER(POR n) 로 드러낸다
+  const pegLabel = () => { const n = data.stocks.filter(s => s.peg && s.peg.basis === 'op').length; return n ? `PER(POR ${n})` : 'PER'; };
   const TONE = { good: 'th-good', bad: 'th-bad', check: 'th-check' };
+  const SYM = { good: '▲', bad: '▼', check: '◆' };
 
   function renderSummary() {
     const c = data.counts, r = data.rules;
+    const pegLab = pegLabel();
     $('summary-head').innerHTML = `<h2>${U.dateLabel(data.date)} 논지 추적 <span class="muted small">${c.stocks}종목 · 설정 ${c.watch} · 자동 초안 ${c.auto}</span></h2>
       <span class="muted small">참고용이며 매매 신호가 아닙니다</span>`;
     const al = data.alerts.slice(0, 40).map(a => {
       const s = data.stocks.find(x => x.c === a.c) || { c: a.c, n: a.c };
-      return `<span class="th-alert ${TONE[a.tone] || ''}" ${Stock.hintAttr(s)}>${Stock.link(s)} ${U.esc(a.t)} <i>${md(a.d)}</i></span>`;
+      return `<span class="th-alert ${TONE[a.tone] || ''}" ${Stock.hintAttr(s)}><b class="th-sym">${SYM[a.tone] || '·'}</b>${Stock.link(s)} ${U.esc(a.t)} <i>${md(a.d)}</i></span>`;
     }).join('');
     $('summary').innerHTML = `
       <div class="nh-counts">
@@ -61,9 +65,10 @@
         <a class="nh-count" data-flag="op_dn"><small>둔화</small><b>${c.op_dn}</b></a>
         <a class="nh-count" data-flag="rev_up"><small>리비전 ${r.rev_streak}회 연속 상향</small><b>${c.rev_up2}</b></a>
         <a class="nh-count" data-flag="rev_dn"><small>연속 하향</small><b>${c.rev_dn2}</b></a>
-        <a class="nh-count" data-flag="peg"><small>PER > 성장률×${r.peg_x}</small><b>${c.peg_flag}<span class="muted small"> / ${c.peg_n}</span></b></a>
-        ${data.pub ? '' : `<a class="nh-count" data-flag="out"><small>밴드 이탈 칸</small><b>${c.band_out}<span class="muted small"> / ${c.band_set}</span></b></a>`}
+        <a class="nh-count" data-flag="peg" title="순이익 추정이 있으면 PER, 없으면 POR(영업이익) 로 판정"><small>${pegLab} > 성장률×${r.peg_x}</small><b>${c.peg_flag}<span class="muted small"> / ${c.peg_n}</span></b></a>
+        ${data.pub || !c.band_set ? '' : `<a class="nh-count" data-flag="out" title="밴드를 정한 차트 ${c.band_set}칸 중 이탈"><small>밴드 이탈 칸</small><b>${c.band_out}<span class="muted small"> / ${c.band_set}</span></b></a>`}
       </div>
+      <details class="th-rules"><summary>판정 규칙 4가지</summary>
       <ul class="lst-rules">
         <li><b>가속·둔화</b> 분기 전년비가 직전 분기보다 ${(r.accel_pp * 100).toFixed(0)}%p 넘게 커지면 가속, 작아지면 둔화, 사이는 비슷. 두 분기 모두 감소면 '감소 폭 축소·확대'로 씁니다.
           전년 같은 분기가 0 이하이면 전년비를 비우고, 한 분기라도 +300% 를 넘으면 기저가 작아 가리지 않습니다. 판정 없음 ${c.op_na}종목</li>
@@ -71,22 +76,26 @@
           스냅샷 ${data.src.cons ? `${data.src.cons[2]}벌 (${md(data.src.cons[0])}~${md(data.src.cons[1])})` : '없음'} — 기간이 짧아 아직 횟수가 적습니다</li>
         <li><b>PER 과 성장률</b> PER n배면 이익 성장 n% 가 이어져야 맞다는 규칙. PER = 시총 ÷ 내년 순이익 추정, 성장률 = 올해 → 2년 뒤 순이익 추정의 연율. PER 이 성장률(%)의 ${r.peg_x}배를 넘으면 표시합니다. 순이익 추정이 없으면 POR·영업이익으로 대신합니다</li>
         <li><b>밴드</b> Bear ≤ Base ≤ Bull. 숫자 지표는 Bear 아래가 이탈(논지가 틀렸을 수 있다), 시총·POR 은 Bull 위가 이탈(목표 도달 — 더 좋은 게 있는지 볼 때). 관측 단위로 정한 횟수만큼 연속 밖이어야 이탈로 봅니다.
-          자동 밴드('auto')는 최근 ${r.auto_years}년 관측의 25·50·75 분위를 기계적으로 뽑은 값이고 판단이 아닙니다${data.pub ? '. 공개판에는 밴드를 싣지 않습니다' : ''}</li>
-      </ul>
-      ${al ? `<div class="th-alerts"><b class="small">최근 ${r.alert_days}일 변화 ${data.alerts.length}건</b> <span class="muted small">초록 = 논지에 좋은 쪽 · 빨강 = 나쁜 쪽 · 노랑 = 목표 도달(밸류)</span><div>${al}</div></div>` : ''}`;
+          자동 밴드('auto')는 최근 ${r.auto_years}년 관측의 25·50·75 분위를 기계적으로 뽑은 값이고 판단이 아닙니다${data.pub ? '. 공개판에는 밴드를 싣지 않습니다' : ` · 밴드를 정한 차트 ${c.band_set}칸, 나머지 차트엔 밴드 줄이 없습니다`}</li>
+      </ul></details>
+      ${al ? `<div class="th-alerts"><b class="small">최근 ${r.alert_days}일 변화 ${data.alerts.length}건</b> <span class="muted small">▲ 논지에 좋은 쪽 · ▼ 나쁜 쪽 · ◆ 목표 도달(밸류)</span><div>${al}</div></div>` : ''}`;
   }
 
-  function accelBadge(a, lab) {
+  // 마지막 분기 전년비가 차트 아래 계산식(ch.text)에 같은 분기로 있으면 배지엔 직전 분기만 (같은 숫자 두 번 안 쓰기)
+  function accelBadge(a, lab, ch) {
     if (!a) return `<span class="th-badge muted">${lab} 판정 없음</span>`;
     const cls = a.st === '가속' ? 'th-good' : a.st === '둔화' ? 'th-bad' : '';
-    return `<span class="th-badge ${cls}" title="${a.pq} ${U.pct(a.prev, 0)} → ${a.q} ${U.pct(a.last, 0)}">${lab} ${a.word || a.st} <small>${U.pct(a.prev, 0)}→${U.pct(a.last, 0)} (${a.q})</small></span>`;
+    const inChart = ch && ch.text && ch.now_d === a.q;
+    const nums = inChart ? `직전 ${a.pq} ${U.pct(a.prev, 0)}` : `${U.pct(a.prev, 0)}→${U.pct(a.last, 0)} (${a.q})`;
+    return `<span class="th-badge ${cls}" title="${a.pq} ${U.pct(a.prev, 0)} → ${a.q} ${U.pct(a.last, 0)}">${lab} ${a.word || a.st} <small>${nums}</small></span>`;
   }
 
-  function revBadge(r) {
+  function revBadge(r, opEst) {
     const span = r.from ? `스냅샷 ${r.snaps}벌 ${md(r.from)}~${md(r.to)}, 리비전 ${r.n}번` : '스냅샷 없음';
     const steps = r.steps && r.steps.length ? r.steps.map(x => U.pct(x, 1)).join(', ') : '';
     const cls = /상향$/.test(r.st || '') ? 'th-good' : /하향$/.test(r.st || '') ? 'th-bad' : '';
-    const m = r.m1 != null ? ` · 1개월 ${U.pct(r.m1)} · 3개월 ${U.pct(r.m3)}` : '';
+    // 1·3개월 변화는 영업이익 추정 차트 아래 글에 있으면 거기 한 번만
+    const m = r.m1 != null && !(opEst && /1개월/.test(opEst.text || '')) ? ` · 1개월 ${U.pct(r.m1)} · 3개월 ${U.pct(r.m3)}` : '';
     return `<span class="th-badge ${cls}" title="${span}">${r.fy}E 영업이익 리비전 ${r.st || (r.n ? '연속 아님' : '없음')} <small>${steps ? `${steps} · ` : ''}${span}${m}</small></span>`;
   }
 
@@ -99,13 +108,13 @@
     const ratio = p.ratio != null ? `${M} ${p.mult.toFixed(1)}배 ÷ 성장 ${(p.g * 100).toFixed(1)} = <b>${p.ratio.toFixed(1)}</b>` : '';
     const flag = p.flag ? `<span class="th-badge th-bad">${M} > 성장률×${data.rules.peg_x}</span>` : (p.ratio != null ? '<span class="th-badge th-good">성장률이 배수를 받친다</span>' : '');
     const why = p.why ? `<span class="muted">${U.esc(p.why)}</span>` : '';
-    const fb = p.basis === 'op' ? '<span class="muted">순이익 추정이 없어 영업이익 기준(POR)으로 대신</span>' : '';
-    return [mult, g, ratio, flag, why, fb].filter(Boolean).join(' · ');
+    const fb = p.basis === 'op' ? '<span class="th-badge" title="순이익 추정이 없어 영업이익 기준으로 대신">POR 대신</span>' : '';
+    return [fb, mult, g, ratio, flag, why].filter(Boolean).join(' · ');
   }
 
   function bandHtml(ch) {
     if (ch.err) return `<p class="th-err">설정 오류: ${U.esc(ch.err)}</p>`;
-    if (!ch.band) return `<p class="th-band-none">${U.esc(ch.band_note || '밴드 미설정')}</p>`;
+    if (!ch.band) return '';   // 밴드 없는 차트는 줄을 싣지 않음 (설정 칸 수는 요약 규칙에 한 번)
     if (ch.band.hidden) {
       const ck = ch.check;
       return `<p class="th-band-none">밴드 숫자는 잠긴 자료라 싣지 않습니다${ck ? ` · 지금 <b>${ck.zone}</b>${stateBadge(ch)}` : ''}</p>`;
@@ -131,6 +140,15 @@
     return ` <span class="th-badge ${cls}">이탈 ${ck.since ? `${md(ck.since)}~` : ''} (${ck.run}${ch.obs})</span>`;
   }
 
+  // POR 차트 글의 '추정 POR = …' 문장은 PER 대 성장률 줄(th-peg)이 같은 POR 계산식을 쓸 때 뺀다
+  function chText(s, ch) {
+    let t = ch.text || '';
+    if (ch.k !== 'por') return t;
+    if (s.peg && s.peg.basis === 'op' && s.peg.mult != null && ch.year === s.peg.fy0 + 1) t = t.split(' · ').filter(x => !/^추정 POR =/.test(x)).join(' · ');
+    let n = 0;      // 한 문장 안 같은 시총 숫자는 첫 번째만
+    return t.replace(/시총 [^÷]+? ÷/g, m => (n++ ? '시총 ÷' : m));
+  }
+
   function chartBox(s, ch, i) {
     const id = `th-${s.c}-${i}`;
     const lock = ch.lock ? ' <span class="th-badge">잠긴 자료</span>' : '';
@@ -140,13 +158,14 @@
     return `<div class="th-chart">
       <div class="th-ch-head"><b>${U.esc(ch.label)}</b>${lock}${ch.src_name && !ch.lock ? ` <span class="muted small">${ch.src_name}</span>` : ''}</div>
       ${body}
-      ${ch.text ? `<p class="th-ch-text">${U.esc(ch.text)}</p>` : ''}
+      ${chText(s, ch) ? `<p class="th-ch-text">${U.esc(chText(s, ch))}</p>` : ''}
       ${data.pub ? '' : bandHtml(ch)}
       ${ch.memo ? `<p class="th-memo">${U.esc(ch.memo)}</p>` : ''}
     </div>`;
   }
 
   function stockCard(s) {
+    const kch = k => s.charts.find(ch => ch.k === k && !ch.nodata);
     const src = s.src === 'watch' ? '<span class="th-badge th-src">설정</span>' : '<span class="th-badge">자동 초안</span>';
     const status = s.status ? `<span class="th-badge th-check">${U.esc(s.status)}</span>` : '';
     const head = `<div class="th-head" ${Stock.hintAttr(s)}><h3>${Stock.link(s)}</h3>${src}${status}
@@ -154,7 +173,7 @@
     const thesis = !data.pub && (s.thesis || s.wrong_if) ? `<div class="th-thesis">${s.thesis ? `<div><span class="muted">논지</span> ${U.esc(s.thesis)}</div>` : ''}${
       s.wrong_if ? `<div><span class="muted">틀렸다고 볼 조건</span> ${U.esc(s.wrong_if)}</div>` : ''}${s.base_year ? `<div><span class="muted">기준 연도</span> ${s.base_year}</div>` : ''}</div>` : '';
     return `<section class="card th-card" id="s-${s.c}">${head}${thesis}
-      <div class="th-badges">${accelBadge(s.accel.op, '영업이익 전년비')}${accelBadge(s.accel.rev, '매출 전년비')}${revBadge(s.rev)}</div>
+      <div class="th-badges">${accelBadge(s.accel.op, '영업이익 전년비', kch('op_yoy'))}${accelBadge(s.accel.rev, '매출 전년비', kch('rev_yoy'))}${revBadge(s.rev, kch('op_est'))}</div>
       <p class="th-peg">${pegHtml(s.peg)}</p>
       ${s.warn ? `<p class="th-err">${U.esc(s.warn)}</p>` : ''}
       <div class="th-grid">${s.charts.map((ch, i) => chartBox(s, ch, i)).join('')}</div>
@@ -220,7 +239,7 @@
   function renderStocks() {
     pending.clear();
     const list = filtered();
-    $('stocks').innerHTML = `<div class="sec-title"><h2>${FLAGS[st.flag][0] === '전체' ? '종목' : FLAGS[st.flag][0]}</h2><span class="muted small">${list.length}종목 · 설정 종목 먼저, 그다음 시총 순</span></div>`
+    $('stocks').innerHTML = `<div class="sec-title"><h2>${st.flag === 'all' ? '종목' : st.flag === 'peg' ? `${pegLabel()} > 성장×${data.rules.peg_x}` : FLAGS[st.flag][0]}</h2><span class="muted small">${list.length}종목 · 설정 종목 먼저, 그다음 시총 순</span></div>`
       + (list.map(stockCard).join('') || '<section class="card"><p class="muted empty">해당 종목 없음</p></section>');
     drawVisible();
   }

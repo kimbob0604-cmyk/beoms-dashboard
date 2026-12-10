@@ -15,13 +15,13 @@
 .hx-single { margin-top: 6px; }
 .hx-single > summary { cursor: pointer; padding: 6px 0; }
 .hx-hist { margin-top: 10px; }
-.hx-hbars { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin-top: 4px; }
+.hx-hbars { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin-top: 4px; }
 .hx-hday { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
 .hx-hday i { display: block; width: 100%; max-width: 14px; height: 4px; border-radius: 2px; background: var(--chip); }
 .hx-hday.on i { background: var(--up); }
-.hx-hday small { font-size: 9px; color: var(--muted); }
+.hx-hday small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hx-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-.hx-tbl th { text-align: left; font-weight: 500; font-size: 11px; color: var(--muted); padding: 2px 6px 6px 0; }
+.hx-tbl th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 2px 6px 6px 0; }
 .hx-tbl td { padding: 5px 6px 5px 0; border-top: 1px solid var(--line); white-space: nowrap; }
 .hx-spark { display: block; }
 .badge.hx-sec { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); font-weight: 600; }

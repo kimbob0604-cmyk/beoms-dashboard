@@ -96,9 +96,10 @@
     const code = st.idx, mk = data.market[code], ms = mk.months;
     $('market-sub').textContent = `${data.start}년~${data.idx_full.slice(0, 4)}년 ${+data.idx_full.slice(5)}월 · 월말 종가 기준 · ${data.idx_date} 까지`;
     $('filters').innerHTML = `<div class="frow">${pg.seg('idx', [['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}</div>`;
+    // 막대 = 달별 중앙값 (아래 표에는 중앙값 줄을 두지 않는다 — 같은 값), 점선 = 올해
     Plot.chart($('market-chart'), {
       n: 12, height: 190, uid: 'snm',
-      panes: [{ h: 1, zero: true, fmt: v => `${v.toFixed(1)}%`, series: [
+      panes: [{ h: 1, zero: true, label: `막대 = 중앙값 · 점선 = ${data.year}년`, fmt: v => `${v.toFixed(1)}%`, series: [
         { type: 'bar', values: ms.map(x => (x.med == null ? null : x.med * 100)), cls: i => (ms[i].med >= 0 ? 'up' : 'dn') },
         { type: 'line', values: ms.map(x => (x.now == null ? null : x.now * 100)), color: 'var(--accent)', width: 1.4, dash: true }] }],
       xTicks: ms.map((x, i) => [i, MON(x.m)]),
@@ -107,7 +108,6 @@
         <span>오른 해</span><b>${rate(ms[i].up)} (n ${ms[i].n})</b><span>${data.year}년</span><b>${pct(ms[i].now)}${ms[i].now_part ? ' 진행 중' : ''}</b></div>`,
     });
     $('market-tbl').innerHTML = `<thead><tr><th></th>${ms.map(x => `<th>${MON(x.m)}</th>`).join('')}</tr></thead><tbody>
-      <tr><th>중앙값</th>${ms.map(x => `<td style="${heat(x.med)}">${b(x.med)}</td>`).join('')}</tr>
       <tr><th>평균</th>${ms.map(x => `<td>${pct(x.avg)}</td>`).join('')}</tr>
       <tr><th>오른 해 비율</th>${ms.map(x => `<td>${rate(x.up)}</td>`).join('')}</tr>
       <tr><th>n (해)</th>${ms.map(x => `<td class="muted">${x.n}</td>`).join('')}</tr>
@@ -133,16 +133,17 @@
       if (!x.n) return '<td class="sn-empty">–</td>';
       const tip = `중앙값 ${pct(x.med)} · 평균 ${pct(x.avg)} · 이긴 해 ${rate(x.up)} · n ${x.n}해`;
       const thin = x.n < c.n_min ? ' sn-thin' : '';
-      if (st.sv === 'up') return `<td class="${thin}" style="${heat(x.up - 0.5, 25)}" title="${tip}"><b>${rate(x.up)}</b></td>`;
-      return `<td class="${thin}" style="${heat(x.med, 4)}" title="${tip}"><b class="${U.cls(x.med)}">${pct(x.med)}</b></td>`;
+      const star = thin ? `<sup class="sn-star" aria-label="표본 부족">*</sup>` : '';
+      if (st.sv === 'up') return `<td class="${thin}" style="${heat(x.up - 0.5, 25)}" title="${tip}"><b>${rate(x.up)}</b>${star}</td>`;
+      return `<td class="${thin}" style="${heat(x.med, 4)}" title="${tip}"><b class="${U.cls(x.med)}">${pct(x.med)}</b>${star}</td>`;
     };
-    $('sector-sub').textContent = `${rows.length}업종 · ${data.start}년~${data.stock_full.slice(0, 4)}년 ${+data.stock_full.slice(5)}월 · 업종 구성 ${data.flow_day} 기준`;
+    $('sector-sub').textContent = `${rows.length}업종 · ${data.start}년~${data.stock_full.slice(0, 4)}년 ${+data.stock_full.slice(5)}월 · 업종 구성 ${data.flow_day} 기준 · * = n < ${c.n_min}해`;
     $('sector-tbl').innerHTML = `<table class="tbl sn-stbl"><thead><tr><th>업종</th><th>종목</th>${Array.from({ length: 12 }, (_, i) => `<th>${MON(i + 1)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr><td class="sn-w">${U.esc(r.w)}${r.from ? ` <small class="muted">${r.from}~</small>` : ''}</td><td><b>${r.k}</b></td>${r.cells.map(cell).join('')}</tr>`).join('')
         || '<tr><td colspan="14" class="muted empty">해당 업종 없음</td></tr>'}</tbody></table>`;
     $('sector-note').innerHTML = `칸 = 해마다 그달 업종 평균 초과수익(업종 종목의 월 수익률 − 같은 시장 지수, 단순 평균)을 구한 뒤 그 해들의 ${st.sv === 'up' ? '0보다 큰 해 비율' : '중앙값'}. 마우스를 올리면 중앙값·평균·이긴 해 비율·n.
-      종목 = 그달 전달 말 시총 ${U.eok(c.min_mc)} 이상(그달 첫날에 알 수 있는 값), 그달 ${c.min_members}종목 이상인 해만 넣는다. 흐린 칸은 n < ${c.n_min}해.
-      <b>생존 편향</b>: 업종은 지금 WICS 구성(수급 탭 ${data.n.sector_codes.toLocaleString('ko-KR')}종목)이라 상장폐지·업종 변경 종목이 빠지고, 지금 남아 있는 종목만 과거로 거슬러 센다.`;
+      종목 = 그달 전달 말 시총 ${U.eok(c.min_mc)} 이상(그달 첫날에 알 수 있는 값), 그달 ${c.min_members}종목 이상인 해만 넣는다.
+      <b>*</b> = 표본 부족(n < ${c.n_min}해, 흐리게). 업종 구성은 지금 기준 (<a href="#foot">생존 편향</a>).`;
   }
 
   // ---------- 3. 가설 ----------
@@ -174,8 +175,9 @@
       const r = h.years[y], k = r.KOSPI || {}, q = r.KOSDAQ || {};
       return `<tr><td>${y}</td><td>${b(k.q3)}</td><td>${b(k.oth)}</td><td>${b(k.d, pp)}</td><td>${b(q.q3)}</td><td>${b(q.oth)}</td><td>${b(q.d, pp)}</td></tr>`;
     });
-    return `<p class="note">달별 전체 모습은 위 1. 시장 달력. 아래는 해마다 7~9월 월평균과 다른 달 월평균.</p>
-      ${yrTbl(['해', '코스피 7~9월', '코스피 다른 달', '차이', '코스닥 7~9월', '코스닥 다른 달', '차이'], rows)}`;
+    return `<p class="note">달별 모습은 <a href="#sec-market">1. 시장 달력</a></p>
+      <details class="sn-more"><summary>해마다 7~9월 vs 다른 달 월평균 (${rows.length}해)</summary>
+      ${yrTbl(['해', '코스피 7~9월', '코스피 다른 달', '차이', '코스닥 7~9월', '코스닥 다른 달', '차이'], rows)}</details>`;
   }
 
   function detailH3(h) {
@@ -217,7 +219,7 @@
     }).join('<br>');
     return `<p class="note">${io}</p>
       ${yrTbl(['시즌 (9월~다음 해 1월)', ...names.map(k => `${k} 초과수익 합`)], rows)}
-      <p class="note">로봇 바구니: ${data.robots.map(r => U.esc(r[1])).join(' · ')} — 지금 이름으로 고른 목록이라 생존 편향이 크다(최근 로봇으로 사업을 바꾼 회사 포함). '~종목' = 그 시즌 가장 적었던 달의 자격 종목 수.</p>`;
+      <p class="note">로봇 바구니: ${data.robots.map(r => U.esc(r[1])).join(' · ')} — 지금 이름으로 고른 목록(최근 로봇으로 사업을 바꾼 회사 포함). '~종목' = 그 시즌 가장 적었던 달의 자격 종목 수.</p>`;
   }
 
   function detailH6(h) {
@@ -239,7 +241,7 @@
       case 'H2': return `코스피·코스닥 ${data.start}년~ · n = 7~9월이 끝난 해`;
       case 'H3': return `해마다 6월 말 시총 ${U.eok(c.h3_min_mc)} 이상 ${h.years.length ? `${Math.min(...h.years.map(y => y.n))}~${Math.max(...h.years.map(y => y.n))}종목` : ''} · ${h.years.length ? `${h.years[0].y}~${h.years[h.years.length - 1].y}` : ''} · 상장폐지 종목 포함`;
       case 'H4': return `${h.n_months}달 · 시즌 ${h.seasons.length}개${h.seasons.length ? ` (${h.seasons[0].y}~${h.seasons[h.seasons.length - 1].y})` : ''} · 상장폐지 종목 포함`;
-      case 'H5': return `바이오 ${data.n.bio}종목 · 로봇 ${data.n.robots}종목 (지금 구성 — 생존 편향)`;
+      case 'H5': return `바이오 ${data.n.bio}종목 · 로봇 ${data.n.robots}종목 (지금 구성)`;
       case 'H6': return h.na ? '범스 IPO 자료 없음' : `범스 IPO 일반 상장 ${h.from}~${h.to}, 공모금액 ${U.eok(c.ipo_big)} 이상 ${h.n}건 (기준 ${String(h.asof || '').slice(0, 10)})`;
       default: return '';
     }
@@ -254,8 +256,9 @@
       return `<article class="card sn-hyp" id="hyp-${h.id}">
         <header><span class="sn-id">${h.id}</span><h3>${U.esc(m.memo)}</h3></header>
         <div class="sn-tests">${h.na ? `<div class="sn-test">${vchip('자료 없음')}<span>${U.esc(h.na)}</span></div>` : h.tests.map(testLine).join('')}</div>
-        <dl class="sn-def"><dt>식</dt><dd>${U.esc(m.f)}</dd><dt>표본</dt><dd>${U.esc(sample(h))}</dd><dt>판정</dt><dd>${U.esc(m.th)}</dd></dl>
         ${h.na && h.id !== 'H6' ? '' : DETAIL[h.id](h)}
+        <details class="sn-more sn-def-box"><summary>식·표본·판정 기준</summary>
+          <dl class="sn-def"><dt>식</dt><dd>${U.esc(m.f)}</dd><dt>표본</dt><dd>${U.esc(sample(h))}</dd><dt>판정</dt><dd>${U.esc(m.th)}</dd></dl></details>
       </article>`;
     }).join('');
     for (const h of data.hyp) if (DRAW[h.id] && !h.na) DRAW[h.id](h);
@@ -266,10 +269,8 @@
     const now = kstMonth();
     $('cal').innerHTML = Array.from({ length: 12 }, (_, i) => i + 1).map(m => {
       const xs = data.calendar.filter(x => x.m === m);
-      const mk = data.market.KOSPI.months[m - 1], mq = data.market.KOSDAQ.months[m - 1];
       return `<div class="card sn-cm${m === now ? ' on' : ''}">
         <h3>${MON(m)}${m === now ? ' <small>이번 달</small>' : ''}</h3>
-        <div class="sn-cm-mk"><small>코스피 중앙값 ${b(mk.med)} · 오른 해 ${rate(mk.up)}</small><small>코스닥 중앙값 ${b(mq.med)} · 오른 해 ${rate(mq.up)}</small></div>
         <ul>${xs.map(x => `<li><span class="sn-k sn-k-${U.esc(x.k)}">${U.esc(x.k)}</span> <b>${U.esc(x.t)}</b>${x.h ? ` <a class="sn-h" href="#hyp-${x.h}">${x.h}</a>` : ''}
           <small class="muted">${U.esc(x.d || '')}</small>${x.note ? `<small class="sn-cnote">${U.esc(x.note)}</small>` : ''}</li>`).join('')}</ul>
       </div>`;
@@ -282,7 +283,7 @@
       <p><b>자료 기준일</b> · 종목 가격 ${data.date} (통계는 ${data.stock_full} 까지 완결된 달) · 지수 ${data.idx_date} · 업종 구성 ${data.flow_day} · 만든 시각 ${U.timeLabel(data.built)}</p>
       <p>종목 월 수익률 = 그달 일 등락률(권리락·분할 반영)을 곱한 값. 초과수익 = 종목 월 수익률 − 같은 시장(지금 소속) 지수 월 수익률, 평균 전에 ±${(c.clip * 100).toFixed(0)}% 로 자른다.
         하루 ±${c.chg_max}% 넘는 날이 있는 종목-달(재상장·정리매매·자료 오류, ${n.dropped_months.toLocaleString('ko-KR')}개)과 상장 첫 달은 뺀다. 종목-달 ${n.stock_months.toLocaleString('ko-KR')}개, ${n.codes.toLocaleString('ko-KR')}종목.</p>
-      <p><b>생존 편향</b>: 시장·H2·H3·H4 는 상장폐지 종목도 들어간다. 업종 표·H5(바이오·로봇)는 지금 상장 종목·지금 업종 구성만이라 과거가 실제보다 좋게 보일 수 있다. 시장 구분도 지금 기준(코스닥 → 코스피 이전 종목은 코스피로 센다).</p>
+      <p><b>생존 편향</b>: 시장·H2·H3·H4 는 상장폐지 종목도 들어간다. 업종 표·H5(바이오·로봇)는 지금 상장 종목·지금 업종 구성(WICS, 수급 탭 ${n.sector_codes.toLocaleString('ko-KR')}종목)만이라 상장폐지·업종 변경 종목이 빠지고 과거가 실제보다 좋게 보일 수 있다. 특히 H5 로봇 바구니는 지금 이름으로 고른 목록이라 편향이 크다. 시장 구분도 지금 기준(코스닥 → 코스피 이전 종목은 코스피로 센다).</p>
       <p>판정은 점수를 더한 것이 아니라 가설마다 문턱 두 개(크기·일관성)를 넘었는지의 문장입니다. 과거 통계는 참고용이며 투자 권유가 아닙니다.</p>`;
   }
 

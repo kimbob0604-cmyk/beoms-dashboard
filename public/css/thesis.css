@@ -7,6 +7,7 @@
 .th-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .th-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--chip); color: var(--sub); white-space: nowrap; }
 .th-badge small { font-weight: 400; margin-left: 4px; }
+@media (max-width: 560px) { .th-badge { white-space: normal; max-width: 100%; } }
 .th-good { background: color-mix(in srgb, #1f9d63 15%, transparent); color: #1f9d63; }
 .th-bad { background: color-mix(in srgb, #d6453d 15%, transparent); color: #d6453d; }
 .th-check { background: color-mix(in srgb, #e08a00 16%, transparent); color: #c77800; }
@@ -33,3 +34,6 @@
 .th-alert { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: var(--chip); }
 .th-alert i { font-style: normal; color: var(--muted); margin-left: 2px; }
 @media (max-width: 760px) { .th-grid { grid-template-columns: 1fr; } }
+.th-rules { margin: 8px 0 0; font-size: 13px; }
+.th-rules > summary { cursor: pointer; color: var(--sub); font-size: 12px; }
+.th-sym { margin-right: 4px; font-size: 11px; }

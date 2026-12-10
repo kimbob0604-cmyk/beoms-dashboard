@@ -68,19 +68,21 @@
   // ---------- 그리기 ----------
   function renderFilters() {
     const rooms = data.rooms.map(([r, n]) => `<option value="${U.esc(r)}"${st.room === r ? ' selected' : ''}>${U.esc(r)} (${n})</option>`).join('');
+    // 기본 = 기간·글 범위·방·검색. 정렬·시장·시총·차트 기간은 '필터 더 보기' 안 (U.more)
+    const nMore = ['sort', 'market', 'cap', 'rng'].filter(k => st[k] !== DEFAULTS[k]).length;
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('per', PERS)}
         ${pg.seg('kind', [['note', '탐방 노트만', '제목(처음 세 줄)에 탐방·NDR 이 있는 글'], ['all', '언급 글 포함', '본문에서 탐방을 한 줄 언급한 글(신고가 알림·뉴스·리포트 목록)까지']])}
-        ${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}
-      </div>
+        <select data-sel="room" aria-label="방"><option value="">모든 방</option>${rooms}</select>
+        <input type="search" data-q="q" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
+      </div>` + U.more(`
+      <div class="frow">${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}</div>
       <div class="frow">
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
         ${pg.seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']])}
-        <select data-sel="room" aria-label="방"><option value="">모든 방</option>${rooms}</select>
-        <input type="search" data-q="q" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
         ${pg.seg('rng', [['6m', '차트 6개월'], ['1y', '1년'], ['2y', '2년']])}
-      </div>`;
+      </div>`, nMore);
   }
 
   const chg = v => (v == null ? '' : `<b class="${U.cls(v)}">${U.pct(v)}</b>`);

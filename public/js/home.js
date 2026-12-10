@@ -56,7 +56,7 @@
       <div class="hm-ix-chart"></div>
       ${x.f != null ? `<div class="hm-ix-flow${isFut(x) ? ' three' : ''}">${flows.map(([n, v, k]) =>
         `<div class="inv-${k}"><span>${n}</span><b class="${U.cls(v)}">${ff(v)}</b></div>`).join('')}</div>` : ''}
-      ${isFut(x) ? `<p class="muted small">최근월물 · 순매수 억원 = 계약 수 × 선물 가격 × 25만 원. 위 카드 숫자는 네이버 값(15~20분 늦음), 장중 선은 다음 금융 계약 수로 계산한 근삿값</p>` : b ? `<div class="hm-breadth">
+      ${isFut(x) ? `<p class="muted small hm-fut-note" title="카드 숫자 = 네이버 값(15~20분 늦음) · 장중 선 = 다음 금융 계약 수로 계산한 근삿값">최근월물 · 억원 = 계약 수 × 선물 가격 × 25만 원 ⓘ</p>` : b ? `<div class="hm-breadth">
         <div class="hm-bd-bar"><i class="up-bg" style="flex:${b.up}"></i><i class="flat-bg" style="flex:${b.fl}"></i><i class="dn-bg" style="flex:${b.dn}"></i></div>
         <div class="small hm-bd-txt"><span class="up">상승 ${b.up}</span><span class="muted">보합 ${b.fl}</span><span class="down">하락 ${b.dn}</span>
           <span class="muted">상승 비율 ${Math.round(b.up / total * 100)}%</span></div>
@@ -191,9 +191,9 @@
         html: `<a href="https://finance.naver.com/item/main.naver?code=${s.c}" target="_blank" rel="noopener" data-code="${s.c}"><b>${U.esc(s.n)}</b></a><span>${chg(val(s))}</span>`,
         attrs: Stock.hintAttr(s),
         tip: `<div class="tt-h">${U.esc(s.n)} <span class="muted">${s.w ? U.esc(s.w) : ''}</span></div>
-          <div class="tt-v">${U.price(s.p)} ${chgHtml(s.ch)}</div>
+          <div class="tt-v">시총 ${U.eok(s.mc)} ${chgHtml(s.ch)}</div>
           <div class="tt-g"><span>1주</span><b>${chgHtml(s.w1)}</b><span>1개월</span><b>${chgHtml(s.m1)}</b><span>3개월</span><b>${chgHtml(s.m3)}</b></div>
-          <div class="muted">시총 ${U.eok(s.mc)}</div>`,
+          <div class="muted">주가 ${U.price(s.p)}</div>`,
       }));
     $('map').innerHTML = `<div class="sec-head">
         <div><h2>${sec ? '업종 지도' : '시총 상위 지도'}</h2>
@@ -252,8 +252,9 @@
   function flowCard() {
     const f = data.flow;
     if (!f) return '';
-    const row = (s, i) => item(s, `<b class="${U.cls(s.f + s.o)}">${U.eok(s.f + s.o, true)}</b>`,
-      `외국인 ${U.eok(s.f, true)} · 기관 ${U.eok(s.o, true)}`, i + 1);
+    // 종목 순위만: 오른쪽 = 외국인+기관 순매수, 나눈 값은 툴팁 (시장 합계는 위 지수 카드에)
+    const row = (s, i) => item(s, `<b class="${U.cls(s.f + s.o)}" title="외국인 ${U.eok(s.f, true)} · 기관 ${U.eok(s.o, true)}">${U.eok(s.f + s.o, true)}</b>`,
+      [s.w && U.esc(s.w), U.eok(s.mc)].filter(Boolean).join(' · '), i + 1);
     // 네이버가 그날 종목별 수급을 아직 안 올렸으면 이전 거래일 것 (올라오면 10분 안에 자동으로 바뀜)
     const late = f.d < data.date ? ` · ${U.dateLabel(data.date)} 종목별 수급은 네이버 공개 전` : '';
     return card('flow', { title: '외국인 + 기관', meta: `${U.dateLabel(f.d)} 하루 순매수 금액${late}`, href: 'flow.html?who=fo&days=1',
@@ -303,7 +304,7 @@
   }
 
   // 관심종목: 종목 패널의 ☆로 담은 종목 (이 브라우저에 저장). 시세는 data/quotes.json
-  let quotes = null;
+  let quotes = null, base = null;   // base = data/live_base.json 의 종목별 [시장, 시총(억), 그때 주가, …] → 지금 시총 = 시총 × 지금 주가 ÷ 그때 주가
   function watchCard() {
     const ws = Stock.watchList();
     if (!ws.length) {
@@ -312,8 +313,11 @@
     }
     const rows = ws.map(w => {
       const q = quotes?.[w.c];
-      const s = { ...w, p: q?.[0], ch: q?.[1] };
-      return item(s, q ? `<span class="muted">${U.price(s.p)}</span> ${pill(s.ch)}` : '<span class="muted small">시세 없음</span>');
+      const b = base?.[w.c];
+      const mc = b && q?.[0] ? b[1] * q[0] / b[2] : null;
+      const s = { ...w, p: q?.[0], ch: q?.[1], mc };
+      return item(s, q ? `${mc != null ? `<b class="hm-w-mc">${U.eok(mc)}</b>` : ''} ${pill(s.ch)}` : '<span class="muted small">시세 없음</span>',
+        q ? `주가 ${U.price(s.p)}` : '');
     });
     return card('watch', { title: '관심종목', meta: `${ws.length}종목 · ${isLive() ? `장중 ${hm(data.live)}` : U.dateLabel(data.date)}`, body: list(rows) });
   }
@@ -323,6 +327,9 @@
     try {
       quotes = await (await fetch(U.bust('data/quotes.json', 1), { cache: 'no-store' })).json();
     } catch (e) { quotes = {}; }
+    if (!base) {
+      try { base = (await U.json('data/live_base.json')).s; } catch (e) { base = {}; }
+    }
     const el = document.querySelector('[data-card="watch"]');
     if (el) el.outerHTML = watchCard();
   }
@@ -337,25 +344,45 @@
     if (!data.mab) return '';
     return card('mab', { title: '시장 폭', meta: '이동평균 위에 있는 종목 비율 · 높을수록 고르게 오름',
       body: `<div class="hm-mab-bar"><div class="seg" role="group">${[['KOSPI', '코스피'], ['KOSDAQ', '코스닥']].map(([k, l]) =>
-        `<button data-mab="${k}" class="${k === mabMk ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <span class="muted small hm-legend"><i style="--c:var(--ma20)"></i>20일 <i style="--c:var(--inv-org)"></i>60일 <i style="--c:var(--ma60)"></i>120일</span></div>
-        <div class="hm-mab-chart"></div><div class="hm-mab-now small"></div>` });
+        `<button data-mab="${k}" class="${k === mabMk ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="hm-mab-chart"></div>` });
   }
 
+  const MAB_SER = [['20', 'var(--ma20)', '20일'], ['60', 'var(--inv-org)', '60일'], ['120', 'var(--ma60)', '120일']];
   function drawMab() {
     const el = document.querySelector('.hm-mab-chart');
     if (!el || !data.mab) return;
     const m = data.mab, x = m[mabMk];
-    const ser = [['20', 'var(--ma20)', '20일'], ['60', 'var(--inv-org)', '60일'], ['120', 'var(--ma60)', '120일']];
     Plot.chart(el, {
       n: m.d.length, height: 200, uid: 'mab',
-      panes: [{ fmt: v => `${Math.round(v)}%`, series: ser.map(([k, c]) => ({ type: 'line', values: x[k], color: c, width: 1.6, last: true })) }],
+      panes: [{ fmt: v => `${Math.round(v)}%`, series: MAB_SER.map(([k, c]) => ({ type: 'line', values: x[k], color: c, width: 1.6, last: true })) }],
       xTicks: Plot.monthTicks(m.d),
-      tip: i => `<div class="tt-h">${Plot.dateStr(m.d[i])}</div>${ser.map(([k, c, l]) =>
+      tip: i => `<div class="tt-h">${Plot.dateStr(m.d[i])}</div>${MAB_SER.map(([k, c, l]) =>
         `<div><i style="--c:${c}"></i>${l} 위<b>${x[k][i] ?? '–'}%</b></div>`).join('')}`,
     });
-    const last = k => x[k][x[k].length - 1];
-    document.querySelector('.hm-mab-now').innerHTML = ser.map(([k, , l]) => `<span>${l} 위 <b>${last(k) ?? '–'}%</b></span>`).join('');
+    mabLabels(el);
+    // 폭이 바뀌면 차트가 다시 그려지므로(이름표가 지워짐) 그 뒤에 다시 붙인다
+    if (!el._labRO) {
+      el._labRO = new ResizeObserver(() => requestAnimationFrame(() => mabLabels(el)));
+      el._labRO.observe(el);
+    }
+  }
+
+  // 시장 폭 선 끝 이름표 ('20일 63%') — 색만으로 구분하지 않게. 겹치면 13px 씩 띄운다
+  function mabLabels(el) {
+    const L = el._layout, svg = el.querySelector('svg');
+    if (!L || !svg || svg.querySelector('.hm-mab-lab') || !data.mab) return;
+    const x = data.mab[mabMk], P = L.layout[0];
+    const tags = MAB_SER.map(([k, c, l]) => {
+      const v = x[k];
+      let i = v.length - 1;
+      while (i >= 0 && v[i] == null) i--;
+      return i < 0 ? null : { c, l, v: v[i], x: L.X(i), y: P.Y(v[i]) - 7 };
+    }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < tags.length; i++) if (tags[i].y - tags[i - 1].y < 13) tags[i].y = tags[i - 1].y + 13;
+    if (tags.length && tags[0].y < 11) { const sh = 11 - tags[0].y; tags.forEach(t => { t.y += sh; }); }
+    svg.insertAdjacentHTML('beforeend', tags.map(t =>
+      `<text class="hm-mab-lab" x="${(t.x - 6).toFixed(1)}" y="${t.y.toFixed(1)}" text-anchor="end" style="fill:${t.c}">${t.l} ${Math.round(t.v)}%</text>`).join(''));
   }
 
   // 거래대금 급증 (stocking 류의 거래량 급증 알림)
@@ -369,7 +396,7 @@
 
   function dartCard() {
     const t = data.dart;
-    if (!t) return '';
+    if (!t || (!t.items.length && !t.next.length)) return '';   // 눈에 띄는 공시·실적발표 예정 둘 다 없으면 카드 숨김
     const F = DartFmt;
     const rows = t.items.map(x => `<li ${Stock.hintAttr(x)}>
       <div class="hm-it-main"><div class="dt-name">${Stock.link(x)}<small class="muted">${F.KIND_LABEL[x.k]}</small>
@@ -405,10 +432,8 @@
   });
 
   function renderFoot() {
-    $('foot').innerHTML = `
-      <p>지수·분봉·투자자별 순매수·상승/하락 종목 수: 네이버 증권. 장중에는 10분마다 받아 올립니다 (당일 순매수 흐름은 그 10분 간격 값을 이은 선).</p>
-      <p>종목 시세: KRX 종가 (KRX 공개 전·장중에는 네이버 시세). 업종: WICS. 추정치: FnGuide 컨센서스(네이버 종목분석, 컨센 ${U.dateLabel(data.rev?.cns || data.date)}).</p>
-      <p>목표가·리포트: 네이버 증권 리서치(증권사 제공). 수급 금액은 순매수 수량 × 종가 어림. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
+    const src = `지수·분봉·투자자별 순매수·상승/하락 종목 수: 네이버 증권(장중 10분마다) · 종목 시세: KRX 종가(공개 전·장중은 네이버) · 업종: WICS · 추정치: FnGuide 컨센서스(${U.dateLabel(data.rev?.cns || data.date)}) · 목표가·리포트: 네이버 증권 리서치 · 수급 금액 = 순매수 수량 × 종가 어림`;
+    $('foot').innerHTML = `<p title="${src}">출처 네이버 증권·KRX·WICS·FnGuide ⓘ · 참고용, 정확성 보장 안 함</p>`;
   }
 
   // 위쪽 기준 시각. 장중인데 20분 넘게 새 시세가 없으면(맥이 꺼짐·잠듦 등) 지연이라고 분명히 보여 준다

@@ -36,46 +36,41 @@
   }
 
   function renderFilters() {
+    // 종류 버튼에 그날 건수를 붙인다 (0건인 종류는 고른 때만 보임) — 섹션 바로가기 칩을 대신함
+    const cnt = k => (k === 'all' ? data.items.length : data.items.filter(x => GROUPS[k][1].includes(x.k)).length);
+    const groups = Object.entries(GROUPS).map(([k, [l]]) => [k, l, cnt(k)]).filter(([k, , n]) => n || k === st.g || k === 'all')
+      .map(([k, l, n]) => [k, `${l} <small class="dt-gn">${n}</small>`]);
+    const nMore = ['market', 'cap', 'sort', 'hit'].filter(k => st[k] !== DEFAULTS[k]).length;
     $('filters').innerHTML = `
       <div class="frow">
-        ${pg.seg('g', Object.entries(GROUPS).map(([k, [l]]) => [k, l]))}
+        ${pg.seg('g', groups)}
+        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
         <button class="btn-copy" id="copy" title="아래 목록을 종류별 글로 복사 (텔레그램·메모용)">글로 복사</button>
       </div>
-      <div class="frow">
+      ${U.more(`<div class="frow">
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
         ${pg.seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']])}
+      </div>
+      <div class="frow">
         ${pg.seg('sort', [['time', '공시 순'], ['mc', '시총 순']])}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
         ${pg.chk('hit', '서프·쇼크·대형 수주만', '잠정실적 서프라이즈·쇼크, 매출액 대비 10% 이상 공급계약')}
-      </div>`;
+      </div>`, nMore)}`;
   }
 
   // ---------- 요약 ----------
+  // 건수·갱신 시각 + 실적발표 예정. 잠정실적·서프·쇼크 건수는 잠정실적 표 제목에 한 번만
   function renderSummary(xs) {
-    const cnt = {};
-    for (const x of data.items) cnt[x.k] = (cnt[x.k] || 0) + 1;
-    const earn = data.items.filter(x => x.k === 'earn');
-    const sp = earn.filter(x => x.s?.tag === '서프').length, sk = earn.filter(x => x.s?.tag === '쇼크').length;
     const sched = data.schedule.filter(e => e.earn);
     const byDay = {};
     for (const e of sched) (byDay[e.date] = byDay[e.date] || []).push(e);
-    const chips = F.SECTIONS.filter(([, , kinds]) => kinds.some(k => cnt[k]))
-      .map(([key, title, kinds]) => `<a class="chip" href="#sec-${key}">${title.split(' (')[0]} <b>${kinds.reduce((a, k) => a + (cnt[k] || 0), 0)}</b></a>`).join('');
     $('summary').innerHTML = `
       <div class="dt-sum-head">
-        <div><h2>${F.md(data.date)} 주요 공시 <span class="muted small">${data.items.length}건 · 보이는 것 ${xs.length}건</span></h2>
-          <p class="muted small">${U.timeLabel(data.built)} 갱신 · 장중에는 10분마다 새 공시를 받습니다</p></div>
-        <div class="dt-kpis">
-          <div><span>잠정실적</span><b>${earn.length}</b></div>
-          <div><span>서프라이즈</span><b class="up">${sp}</b></div>
-          <div><span>쇼크</span><b class="down">${sk}</b></div>
-        </div>
+        <div><h2>${F.md(data.date)} 주요 공시 <span class="muted small">${data.items.length}건${xs.length !== data.items.length ? ` · 보이는 것 ${xs.length}건` : ''}</span></h2>
+          <p class="muted small">${U.timeLabel(data.built)} 갱신 · 장중 10분마다</p></div>
       </div>
-      <div class="dt-chips">${chips}</div>
       ${Object.keys(byDay).length ? `<div class="dt-sched">${Object.entries(byDay).slice(0, 3).map(([d, es]) => `
-        <div><h3>${F.md(d)} 실적발표 예정 <span class="muted small">${es.length}종목</span></h3>
-          <p>${es.map(e => `<span ${Stock.hintAttr(e)}>${Stock.link(e)}${e.ir?.time ? `<small class="muted"> ${e.ir.time}</small>` : ''}</span>`).join('')}</p></div>`).join('')}
-        <p class="muted small">결산실적 공시 예고·실적 IR 공시로 확인된 회사만 (예고 없이 발표하는 회사는 빠집니다)</p></div>` : ''}`;
+        <div><h3 title="결산실적 공시 예고·실적 IR 공시로 확인된 회사만 (예고 없이 발표하는 회사는 빠짐)">${F.md(d)} 실적발표 예정 <span class="muted small">${es.length}종목</span></h3>
+          <p>${es.map(e => `<span ${Stock.hintAttr(e)}>${Stock.link(e)}${e.ir?.time ? `<small class="muted"> ${e.ir.time}</small>` : ''}</span>`).join('')}</p></div>`).join('')}</div>` : ''}`;
   }
 
   // ---------- 섹션 ----------
@@ -103,27 +98,31 @@
     </article>`;
   }
 
-  // 잠정실적: 표로 (실적 · 추정치 대비 · 전년 대비)
+  // 잠정실적: 표로. 칸 첫 줄 = 추정 대비(굵게), 아래 = 실적 · 추정 · YoY
+  const won = v => Math.round(v).toLocaleString('ko-KR');
   function earnCell(r, c, d, key) {
-    if (!r || r.v == null) return '<td class="num muted">–</td>';
-    const dd = d == null ? '' : `<small class="${U.cls(d)}">${c != null && Math.sign(r.v) !== Math.sign(c) ? (r.v > 0 ? '흑전' : '적전') : F.pct(d, Math.abs(d) < 0.01 ? 1 : 0)}</small>`;
-    return `<td class="num"><b class="${r.v < 0 ? 'down' : ''}">${Math.round(r.v).toLocaleString('ko-KR')}</b>
-      <small class="muted">${c != null ? `추정 ${Math.round(c).toLocaleString('ko-KR')}` : '추정 없음'}</small>${dd}
+    if (!r || r.v == null) return '<td class="num muted" data-v="">–</td>';
+    const flip = c != null && d != null && Math.sign(r.v) !== Math.sign(c);
+    const head = d == null ? '<span class="muted dt-vs">추정 없음</span>'
+      : `<b class="dt-vs ${U.cls(d)}">${flip ? (r.v > 0 ? '흑전' : '적전') : F.pct(d, Math.abs(d) < 0.01 ? 1 : 0)}</b>`;
+    return `<td class="num" data-v="${d ?? ''}">${head}
+      <small>실적 <span class="${r.v < 0 ? 'down' : ''}">${won(r.v)}</span></small>
+      ${c != null ? `<small class="muted">추정 ${won(c)}</small>` : ''}
       ${r.yoy != null && key !== 'np' ? `<small class="muted">YoY ${r.yoy > 0 ? '+' : ''}${r.yoy.toFixed(0)}%</small>` : ''}</td>`;
   }
 
   function earnTable(xs) {
-    return `<div class="tbl-wrap"><table class="tbl dt-earn">
+    return `<p class="muted small dt-crit">억원 · 칸 첫 줄 = 추정 대비 · <b class="up">서프</b> 영업이익 +10% 이상·흑자전환 · <b class="down">쇼크</b> −10% 이하·적자전환 · 추정 = FnGuide 분기 컨센서스(공시일 직전)</p>
+      <div class="tbl-wrap"><table class="tbl dt-earn">
       <thead><tr><th>회사</th><th class="num">매출</th><th class="num">영업이익</th><th class="num">순이익</th><th></th></tr></thead>
       <tbody>${xs.map(x => {
         const r = x.d.rows || {}, s = x.s?.mismatch ? null : x.s;
         const np = s?.np_basis === '지배' ? r.cnp : (r.np || r.cnp);
         return `<tr ${Stock.hintAttr(x)}>
-          <td class="name-cell">${Stock.link(x)} ${tagHtml(x)}<small class="muted">${x.mc != null ? F.eok(x.mc) : ''} · ${x.d.period || ''} ${x.d.basis || ''}</small></td>
+          <td class="name-cell">${Stock.link(x)} ${tagHtml(x)}<small class="muted">${x.mc != null ? F.eok(x.mc) : ''} · ${x.d.period || ''} ${x.d.basis || ''}${x.s?.mismatch ? ' · 별도라 추정과 비교 안 함' : ''}</small></td>
           ${earnCell(r.sales, s?.cns.sales, s?.d.sales, 'sales')}${earnCell(r.op, s?.cns.op, s?.d.op, 'op')}${earnCell(np, s?.cns.np, s?.d.np, 'np')}
           <td class="small"><a class="muted" href="${F.dartUrl(x.no)}" target="_blank" rel="noopener">원문 ↗</a></td></tr>`;
-      }).join('')}</tbody></table></div>
-      <p class="muted small dt-note">억원. 추정 = 네이버 종목분석 분기 컨센서스(FnGuide), 공시일까지 받은 마지막 값. 영업이익이 추정치보다 10% 이상 많으면 서프, 10% 이상 적으면(또는 적자전환) 쇼크.</p>`;
+      }).join('')}</tbody></table></div>`;
   }
 
   function renderSections(xs) {
@@ -131,8 +130,13 @@
       const items = xs.filter(x => kinds.includes(x.k));
       if (!items.length) return '';
       const wide = key === 'earn';
+      let n = `${items.length}건`;
+      if (wide) {
+        const sp = items.filter(x => x.s?.tag === '서프').length, sk = items.filter(x => x.s?.tag === '쇼크').length;
+        n += ` · <span class="up">서프 ${sp}</span> · <span class="down">쇼크 ${sk}</span>`;
+      }
       return `<section class="card dt-sec${wide ? ' wide' : ''}" id="sec-${key}">
-        <div class="col-head"><h3>${title} <span class="muted">${items.length}건</span></h3></div>
+        <div class="col-head"><h3>${title} <span class="muted">${n}</span></h3></div>
         ${wide ? earnTable(items) : `<div class="dt-items">${items.map(itemHtml).join('')}</div>`}
       </section>`;
     };
@@ -150,9 +154,7 @@
   }
 
   function renderFoot() {
-    $('foot').innerHTML = `
-      <p>공시: 금융감독원 DART Open API (유가증권·코스닥, 종류별 원문에서 항목을 읽음). 회사 옆 금액은 시가총액, 등락률은 그날 종가 기준.</p>
-      <p>장전·장후 표시는 장중 수집이 처음 본 시각 기준이라 지난 날 공시에는 없을 수 있습니다. 원문 확인 후 판단하세요. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
+    $('foot').innerHTML = `<p>DART Open API (유가증권·코스닥) · 회사 옆 금액 = 시가총액, 등락률 = 그날 종가 · 장전·장후는 장중 수집이 처음 본 시각 기준 · 참고용, 원문 확인 필요</p>`;
   }
 
   function render() {
@@ -192,7 +194,11 @@
     if (!data || !U.busyHours()) return;
     try {
       const d = await U.fresh(`data/dart/${data.date}.json`);   // 바뀌었을 때만 (캐시도 같이 바뀜)
-      if (d && d.date === data.date) { data = d; renderBody(); }
+      if (d && d.date === data.date) {
+        data = d;
+        if (document.activeElement?.dataset?.q == null) renderFilters();   // 종류별 건수 (검색 중이면 그대로)
+        renderBody();
+      }
     } catch (e) { /* 다음 때 */ }
   }
   setInterval(refreshSame, 60000);
