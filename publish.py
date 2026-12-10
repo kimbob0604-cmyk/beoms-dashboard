@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
 DATA = PUBLIC / 'data'
-DATED = ('growth', 'flow', 'high', 'highx', 'dart', 'digest', 'docpool')   # 날짜별 JSON + dates.json (docpool = 리포트 탭 @DOC_POOL 글 목록 — 제목·증권사·의견·목표가·링크만, 2026-11-17 사용자 승인으로 공개)
+DATED = ('growth', 'flow', 'high', 'highx', 'dart', 'digest', 'docpool', 'daily')   # 날짜별 JSON + dates.json (docpool = 리포트 탭 @DOC_POOL 글 목록 — 제목·증권사·의견·목표가·링크만, 2026-11-17 사용자 승인으로 공개, daily = 데일리 탭(daily_close.py → daily_page.py), 2026-12-09 사용자 승인으로 공개)
 CURRENT = ('stocks', 'chart', 'reports', 'events', 'bt', 'st', 'vchart', 'earn', 'fund', 'etf')   # 최신 파일만 (vchart = 탐방 탭 차트, earn = 실적 발표 덱 1년, etf = 종목별 ETF 편입)
 FILES = ('home.json', 'names.json', 'quotes.json', 'events.json', 'digest_index.json', 'digest_weekly.json',
          'etf_flow.json', 'rebal.json', 'semi.json', 'live_base.json', 'live_high.json', 'flowi.json', 'season.json', 'turn.json')   # season.json = 계절성 판(build_season.py, 집계 통계만), turn.json = 정점·빈 수급(build_turn.py)   # semi.json = 반도체·AI 인프라 탭, live_base.json·live_high.json = 맥이 잘 때 Actions 장중 갱신 기준(cloud_live.py — 홈·시세, 신고가)   # rebal.json = 수급 탭 지수 정기변경 칸(build_rebal.py)   # flowi.json = 수급 탭 장중 잠정 칸(flow_intraday.py)   # 최신 단일 파일. 소비재(consumer·trends·naver_trends·news·altdata)는 2026-11-26 Beom's Consumer(로컬 사이트)로 옮겨 올리지 않는다. 바이오(bio.json·bio.html)도 2026-11-30 Beom's Bio(로컬)로 옮겨 올리지 않는다
@@ -140,7 +140,11 @@ def ensure_repo(remote: str):
         git('remote', 'add', 'origin', remote, cwd=REPO)
     git('remote', 'set-url', 'origin', remote, cwd=REPO)
     # 원격 gh-pages 를 받아 두면 push 가 이미 있는 파일을 빼고 보낸다
-    subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True)
+    try:   # 받기 실패는 원래도 무시한다. 연결이 끊긴 채 멈추지만 않게
+        subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True, timeout=600,
+                       env={**os.environ, 'GIT_HTTP_LOW_SPEED_LIMIT': '1000', 'GIT_HTTP_LOW_SPEED_TIME': '60'})
+    except subprocess.TimeoutExpired:
+        print('fetch 시간 초과(600초), 받지 않고 계속')
 
 
 def repo_slug(remote: str) -> str | None:
@@ -245,8 +249,15 @@ def _publish() -> int:
                             env={**os.environ, **env}).stdout.strip()
     git('update-ref', f'refs/heads/{BRANCH}', commit, cwd=REPO)
     # .env 의 GITHUB_TOKEN 으로 푸시하면 403(2026-11-20 부터 권한 거부) → 본인 gh 로그인으로 (publish_study·cloud_sync 와 같음)
-    subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO, check=True,
-                   capture_output=True, text=True, env=gh_env())
+    # 연결이 끊긴 채 끝없이 기다리지 않게: 1KB/s 아래 60초면 git 이 끊고, 전체 600초면 여기서 끊는다
+    # (2026-12-09 범스 컨슈머 push 가 22시간 멈춰 daily.py 가 막혔다). 다음 실행이 다시 시도한다
+    try:
+        subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO, check=True,
+                       capture_output=True, text=True, timeout=600,
+                       env={**gh_env(), 'GIT_HTTP_LOW_SPEED_LIMIT': '1000', 'GIT_HTTP_LOW_SPEED_TIME': '60'})
+    except subprocess.TimeoutExpired:
+        print('푸시 시간 초과(600초), 다음 실행 때 다시 시도')
+        return 1
     git('update-ref', f'refs/remotes/origin/{BRANCH}', commit, cwd=REPO)
     subprocess.run(['git', 'prune', '--expire=now'], cwd=REPO, capture_output=True)   # 지난 배포의 파일 정리
     if not dispatch(remote, commit):   # 푸시만으로는 사이트가 안 바뀐다 (Pages 소스 = Actions). 실패하면 다음 차례에 redeploy_reason 이 다시 부른다

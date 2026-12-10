@@ -286,6 +286,10 @@ def steps(log, problems: list):
         problems.append('홈 JSON 빌드 실패')
     if run('차트 빌드', ['build_charts.py'], log) != 0:
         problems.append('종목 차트 JSON 빌드 실패')
+    # 장 마감 데일리(daily_close.py → 데일리 탭 data/daily + logs/daily/YYMMDD 노션 요약 초안). 저녁 실행에서만.
+    # 신고가·수급·공부 리스트 빌드 뒤, 배포 앞. 실패해도 daily 실패로 세지 않는다(로그만) — docs/daily-close-plan.md
+    if datetime.now().hour >= 15 and run('장 마감 데일리', ['daily_close.py'], log) not in (0, 3):
+        log.write(f'=== {datetime.now():%H:%M:%S} 장 마감 데일리 실패 (daily 결과에는 안 셈)\n')
 
     if built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')

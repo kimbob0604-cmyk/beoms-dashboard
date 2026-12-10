@@ -10,7 +10,7 @@ const U = (() => {
   // 날짜별 파일(data/<폴더>/<날짜>.json)은 그날이 시세 날짜보다 앞이면(지난날 화면) 건드리지 않는다.
   let Q = null, qText = null, qP = null, qVer = 0;   // qVer: 시세가 바뀔 때마다 1씩 — 한 화면의 여러 확인 타이머가 모두 알아채게
   const orig = new WeakMap();
-  const NO_OVERLAY = /(^|\/)(quotes|home|live_base|live_high|names)\.json|\/dates\.json|^data\/(stocks|chart|vchart|bt|st|events|earn|dart\/s)\//;
+  const NO_OVERLAY = /(^|\/)(quotes|home|live_base|live_high|names)\.json|\/dates\.json|^data\/(stocks|chart|vchart|bt|st|events|earn|daily|dart\/s)\//;
   const DATED = /^data\/[\w-]+\/(\d{4}-\d{2}-\d{2})\.json/;
   const overlayable = url => !NO_OVERLAY.test(url) && (!DATED.test(url) || !Q?.d || url.match(DATED)[1] >= Q.d);
   function setQuotes(text) {
