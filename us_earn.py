@@ -1511,7 +1511,7 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
     L.append('시각은 야후 예정 기준(장전 ≈ 22시, 장후 ≈ 06시 KST). PER = 주가 ÷ 최근 4분기 GAAP EPS. ⭐ 관심 종목')
     text = '\n'.join(L).strip()
     deliver(c, key, 'upcoming', d, '', text, dry, {'n': len(pick)})
-    return 0
+    return [r['sym'] for r in past]
 
 
 CATCHUP_DAYS = 4                 # 맥이 꺼져 있었을 때 며칠 전 발표분까지 따라잡나
@@ -1550,7 +1550,10 @@ def catchup(dry: bool) -> int:
     # 발표 예정: 18시 KST(=ET 04시)부터 그날 장후 발표(ET 16시 ≈ KST 06시) 전까지는 늦게라도 보낸다 (12/07 18시 꺼져 있어 빠짐)
     if now_et.weekday() < 5 and 4 <= now_et.hour < 16 and not was_sent(c, f'upcoming:{now_et.date()}'):
         print('· 따라잡기: 오늘 발표 예정')
-        upcoming(dry, now_et.date())
+        past = upcoming(dry, now_et.date())
+        if past:                                       # 맥이 꺼진 사이 이미 나온 발표 — 같은 양식의 실적 글을 바로 (12/10 CIEN·BIRK·UEC)
+            print(f'· 따라잡기: 이미 나온 발표 {", ".join(past)}')
+            run('am', now_et.date(), dry, False, only=set(past))
     calls(dry, False)
     return 0
 
@@ -1623,7 +1626,8 @@ def main() -> int:
             except Asleep as e:
                 print(f'  {e} — 오늘 발표 예정 알림 건너뜀')
                 return 1
-        return upcoming(dry, d, force)
+        upcoming(dry, d, force)
+        return 0
     print(__doc__)
     return 2
 
