@@ -10,6 +10,7 @@
 
   python3 vault.py init      # 볼트 폴더·_사용법·Bases·로컬 git (이미 있으면 빠진 것만)
   python3 vault.py build     # 종목 노트 만들기·자동 칸 갱신 (build_thesis.py 끝에서도 부름)
+  python3 vault.py pull      # 어사이드 떨굼 폴더(~/.aside/u/0/beom-inbox) → 수집함, 노트 갱신
   python3 vault.py inbox     # 어사이드 수집함 점검(코드·원문 주소·종류·중복)
   python3 vault.py journal [YYYY-MM-DD]   # 일지 한 장만 다시
   python3 vault.py migrate   # 처음 한 번: .private 의 메모·논지 글을 노트로
@@ -448,25 +449,27 @@ WATCH_N = 10
 
 ASIDE_GUIDE = """
 ## 어사이드 (Aside 브라우저 에이전트)
-- 할 일(한 번): Aside 로그인 → `Settings > Memories > Sources` 에 이 볼트를 Obsidian 소스로(쓰기 **Ask first**) →
-  `Settings > Permissions` 허용 폴더에 `~/Beom's Vault/수집함` 과 `~/Beom's Vault/_어사이드` 만 → 터미널에서 `aside login` 승인.
+- 설정(2026-12-10): 메모리 소스 = 이 볼트(**먼저 묻기**), 권한 = 확인받기, 읽기 허용 = 볼트 전체, 쓰기 허용 = `수집함`.
+- 어사이드는 볼트에 직접 쓰지 못한다(메모리 소스가 '먼저 묻기'라 무인 루틴은 승인을 못 받음). 그래서 루틴은 어사이드 기본 쓰기 폴더
+  `~/.aside/u/0/beom-inbox/` 에 파일을 떨구고, 매일 밤 daily(논지 추적 뒤 볼트 갱신)나 손으로 돌리는 `python3 vault.py pull` 이 `수집함/` 으로 옮긴 뒤
+  종목 노트 자동 블록에 링크를 단다. 같은 원문 주소가 이미 있으면 버린다.
 - Claude Code(범스보드 폴더)에는 `aside mcp` 가 연결돼 있다(`claude mcp remove aside -s local` 로 뗄 수 있음).
-- 무료: 주 125크레딧·루틴 3개. `Settings > Models` 에서 Claude 구독을 연결하면 모델 호출은 크레딧을 안 쓴다. 맥이 깨어 있고 Aside 가 열려 있어야 루틴이 돈다.
+- 무료: 주 125크레딧·루틴 3개. 맥이 깨어 있고 Aside 가 열려 있어야 루틴이 돈다.
 - 관심 종목 목록 `_어사이드/관심종목.md` 은 매일 자동으로 다시 써진다(내 종목 먼저, 없으면 1티어 중 신호 많은 순 10개).
 
 ### 루틴 1 — 평일 08:30, 권한 Guard
 ```
 ~/Beom's Vault/_어사이드/관심종목.md 의 종목마다, 그 회사의 공식 IR 페이지·공식 유튜브 채널·DART 에서 지난 24시간 안에 올라온
-새 자료(실적 발표, IR 자료, 영상, 공시 설명)를 찾아라. 새 자료 하나마다 ~/Beom's Vault/수집함/ 에 'YYYY-MM-DD 회사명 제목.md' 파일을 만든다.
+새 자료(실적 발표, IR 자료, 영상, 공시 설명)를 찾아라. 새 자료 하나마다 ~/.aside/u/0/beom-inbox/ 에 'YYYY-MM-DD 회사명 제목.md' 파일을 만든다(볼트에는 직접 쓰지 않는다).
 파일 맨 위 속성: code(6자리 종목 코드, 따옴표), kind(영상/IR/리포트/기사/기타 중 하나), src(사이트 이름), url(원문 주소), date(자료 날짜 YYYY-MM-DD), checked: false
 본문: 핵심 3~5줄. 숫자는 원문에 있는 그대로 단위와 함께 쓰고, 원문에 없는 숫자는 만들지 않는다. 영상은 몇 분 몇 초에 나온 말인지 적는다.
-이미 같은 url 의 파일이 수집함에 있으면 만들지 않는다. 새 자료가 없으면 아무 파일도 만들지 않는다. 사이트에 글을 쓰거나 로그인 정보를 바꾸지 않는다.
+이미 같은 url 의 파일이 ~/Beom's Vault/수집함/ 에 있으면 만들지 않는다. 새 자료가 없으면 아무 파일도 만들지 않는다. 사이트에 글을 쓰거나 로그인 정보를 바꾸지 않는다.
 ```
 
 ### 루틴 2 — 토 10:00, 권한 Guard (로그인 필요한 사이트 — 사이트는 직접 골라 넣기)
 ```
 내가 로그인해 둔 [사이트 이름·주소] 에서 지난 7일 새 글 중 ~/Beom's Vault/_어사이드/관심종목.md 종목이 나오는 글만 골라,
-글마다 ~/Beom's Vault/수집함/ 에 루틴 1과 같은 형식으로 파일을 만든다. 본문은 요약 3줄과 원문 주소만, 원문을 길게 옮기지 않는다.
+글마다 ~/.aside/u/0/beom-inbox/ 에 루틴 1과 같은 형식으로 파일을 만든다. 본문은 요약 3줄과 원문 주소만, 원문을 길게 옮기지 않는다.
 ```
 
 ### 루틴 3 — 비워 둠 (무료는 3개까지)
@@ -496,6 +499,53 @@ def write_watch(vault: Path, ctx: dict) -> Path:
     p = vault / ASIDE / '관심종목.md'
     write_if_changed(p, '\n'.join(lines) + '\n')
     return p
+
+
+# 어사이드는 볼트(메모리 소스 '먼저 묻기')에 직접 못 쓴다 — 무인 루틴은 승인을 받을 수 없어서. 그래서 어사이드 기본 쓰기 폴더에
+# 떨군 파일을 여기서 수집함으로 옮긴다(2026-12-10 시험에서 확인). 볼트는 계속 '먼저 묻기'로 둔다.
+DROP = Path(os.environ.get('BEOM_ASIDE_DROP') or Path.home() / '.aside' / 'u' / '0' / 'beom-inbox')
+
+
+def pull(vault: Path = None, drop: Path = None, log=print) -> list:
+    """어사이드 떨굼 폴더의 .md → 수집함. 같은 원문 주소가 이미 있으면 버림. 옮긴 파일 이름 목록"""
+    v, d = vault or VAULT, drop or DROP
+    if not d.exists():
+        return []
+    have = {}
+    for q in (v / INBOX).glob('*.md'):
+        try:
+            fm, _ = read_note(q)
+        except OSError:
+            continue
+        if fm and fm.get('url'):
+            have[str(fm['url']).strip()] = q.name
+    moved = []
+    for src in sorted(d.glob('*.md')):
+        try:
+            text = src.read_text(encoding='utf-8')
+        except OSError:
+            continue
+        fm, _ = split(text)
+        url = str((fm or {}).get('url') or '').strip()
+        if url and url in have:
+            src.unlink()
+            log(f'  수집함에 이미 있음(같은 주소) → 버림: {src.name}')
+            continue
+        name = BAD.sub(' ', src.stem).strip() or 'untitled'
+        dst = v / INBOX / f'{name}.md'
+        i = 2
+        while dst.exists():
+            dst = v / INBOX / f'{name} ({i}).md'
+            i += 1
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(text, encoding='utf-8')
+        src.unlink()
+        if url:
+            have[url] = dst.name
+        moved.append(dst.name)
+    if moved:
+        log(f'어사이드 → 수집함 {len(moved)}건: ' + ', '.join(moved[:5]))
+    return moved
 
 
 def inbox_check(vault: Path = None) -> list:
@@ -780,6 +830,11 @@ def build(vault: Path = None, ctx: dict = None, log=print) -> dict:
     init(v)
     ctx = ctx or context()
     idx = index(v)
+    try:                                     # 떨굼 폴더는 진짜 볼트로만 (시험용 임시 볼트가 진짜 파일을 가져가지 않게)
+        if v == VAULT:
+            pull(v, log=log)
+    except Exception as e:
+        log(f'어사이드 떨굼 폴더 옮기기 실패: {e}')
     inbox = inbox_items(v)
     mine = [c for c, p in idx.items()]
     res = {'new': 0, 'upd': 0, 'skip': []}
@@ -846,7 +901,13 @@ def main(argv=None) -> int:
             return 1
         build()
         return 0
+    if a[0] == 'pull':                         # 떨굼 폴더 → 수집함 → 종목 노트 링크까지
+        if not VAULT.exists():
+            return 1
+        build()
+        return 0
     if a[0] == 'inbox':
+        pull()
         probs = inbox_check()
         print(f'수집함 {len(list((VAULT / INBOX).glob("*.md")))}건 · 확인 필요 {len(probs)}건')
         for f, w in probs:
