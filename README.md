@@ -84,7 +84,7 @@ python3 serve.py                          # http://127.0.0.1:8765 (이 컴퓨터
 
 ## 4단계: 매일 자동 실행 (완료)
 
-`daily.py`가 차례로 돌린다: 가격 → 컨센서스 → 이익 성장 빌드 → 네이버(리포트·신고가·수급·지수) 수집·빌드 → 홈·종목 차트 빌드 → GitHub Pages 배포. 장중 10분 간격 홈 갱신은 `live.py`(아래 6단계).
+`daily.py`가 차례로 돌린다: 가격 → 컨센서스 → 이익 성장 빌드 → 네이버(리포트·신고가·수급·지수) 수집·빌드 → 홈·종목 차트 빌드 → GitHub Pages 배포. 장중 1분 간격 홈 갱신은 `live.py`(아래 6단계).
 launchd가 월~토 07:10·12:10, 월~금 20:40에 부른다. 20:40은 그날 수급·신고가·임시 종가를 저녁에 반영하기 위해서다. 네이버 투자자별 매매동향은 넥스트레이드 시간외가 끝난 뒤 20:20 무렵 올라온다(2026-11-03 확인).
 KRX 일별 가격은 다음 날 아침에 열리므로, 그 전까지는 네이버 전 종목 시세(시간외 포함 통합 가격)로 그날 종가를 임시로 채우고 KRX 가 열리면 덮어쓴다.
 
@@ -162,7 +162,7 @@ python3 live.py --force           # 장중 갱신 한 번 (index + quotes → bu
 
 - 지수 카드(코스피·코스닥·코스피200 선물 최근월물): 당일(1분봉, 전일 종가 위는 빨강·아래는 파랑), 3개월(캔들 + 20·60일 이동평균 + 거래량), 1년(종가 선). 마우스를 올리면 헤더 숫자가 그 시각 값으로 바뀐다.
   선물은 네이버 `index/FUT` 응답을 쓴다. 선물 투자자별 순매수는 네이버가 단위를 표시하지 않아 받은 숫자 그대로 보여준다(지수는 억원). 거래량은 계약.
-  당일 아래 칸은 투자자별 누적 순매수 흐름이다. 네이버의 시간대별 순매수 API 가 없어져서, 장중 실행(10분마다)이 받은 누적값을 이어 그린다. 그래서 장중 실행이 두 번 이상 돌아야 보인다.
+  당일 아래 칸은 투자자별 누적 순매수 흐름이다. 네이버의 시간대별 순매수 API 가 없어져서, 장중 실행(1분마다)이 받은 누적값을 이어 그린다. 그래서 장중 실행이 두 번 이상 돌아야 보인다.
 - 업종 지도 / 시총 상위 지도: 크기 = 시총의 0.6제곱(반도체·삼성전자가 화면을 다 차지하지 않게), 색 = 등락률(±3%에서 가장 진함).
 - 카드: 급등·급락, 외국인+기관, 52주 신고가, 추정치 리비전, 목표가 변경, 최신 리포트. 상승/하락 탭과 해당 탭으로 가는 링크.
 - 종목 패널 차트: 3개월·6개월·1년 일봉, 주봉(1년). 5·20·60일(주봉은 13·26주) 이동평균과 거래량. 일봉은 KRX 일별매매정보(가격 수집과 같은 호출)에서 받는다(`ohlc_daily`).
@@ -171,19 +171,59 @@ python3 live.py --force           # 장중 갱신 한 번 (index + quotes → bu
 ### 장중 갱신 (live.py)
 
 브라우저에서 네이버 JSON 을 바로 부를 수 없어서(CORS 403) 맥이 받아 올린다.
-launchd(`com.kimbob.beomdashboard.live`)가 10분마다 부른다. daily.py 가 돌고 있으면 건너뛰고, 새로 받은 것이 없으면 배포하지 않는다.
-- 평일 09:00~15:50: 지수·분봉·투자자별 순매수, 전 종목 시세, 52주 신고가
-- 평일 07:00~19:30: DART 새 공시, 새 증권사 리포트
+launchd(`com.kimbob.beomdashboard.live`)가 1분마다 부른다(2026-11-19 10분 → 1분). 앞 실행이 아직 돌고 있으면 그 차례는 건너뛰고, 새로 받은 것이 없으면 배포하지 않는다.
+- 평일 09:00~15:50 매분: 지수·분봉·투자자별 순매수, 전 종목 시세, 52주 신고가(`build_naver.py --high` — 신고가만 2초)
+- 평일 07:00~19:30 매분: DART 새 공시·KIND 시각, 새 증권사 리포트. DB 에 새 행이 들어왔을 때만 공시·리포트를 다시 빌드한다
+- 평일 장 마감 뒤: 장중에 맥이 자서 그날 시세가 없으면 한 번 받는다 → 그날 신고가(잠정)·홈
+- 느린 수집(`live.py --slow`, 1분 갱신과 따로 도는 프로세스): 5분 텔레그램 실적 글(실적 덱)·@DOC_POOL(리포트 탭), 15분 탐방 노트·컨콜·섹터 뉴스(컨콜·뉴스는 Beom's Consumer 용), 30분 투자전략 리포트(전략 트래커).
+  텔레그램 수집기들은 같은 세션 파일을 열어 차례로만 돌고, daily.py 가 돌 때는 쉰다. 탐방·컨콜은 전체 방 검색이라 텔레그램 속도 제한 때문에 15분.
+- 화면(2026-11-19): 모든 탭이 1분마다(화면이 보일 때, 매일 06:00~24:00) 데이터와 `quotes.json` 을 다시 확인한다.
+  종목 행({c, p, ch, mc})의 가격·등락률·시총은 `quotes.json` 장중 시세를 덧입힌다(`util.js` overlay — 지난 날짜 화면은 그대로).
+  날짜별 탭은 최신 날짜를 보고 있으면 새 날짜(예: 장중 새 거래일 신고가)로 저절로 넘어간다.
+- 맥이 잘 때(cloud-live): 홈·시세에 더해 신고가도 계산한다. 맥이 올린 `live_high.json`(어제까지의 축별 창 최고 등, `build_newhigh.live_base`)에
+  장중 등락률을 붙여 판정 → `data/high/<오늘>.json`·홈 신고가 카드 (11-17·11-18 로 맥 결과와 같음을 확인).
+  공시·리포트·수급은 아래 '맥이 잘 때 클라우드 수집'이 맡는다. 텔레그램 탭(실적 덱·DOC_POOL·탐방·컨콜)은 로그인이 맥에만 있어 맥이 깨어나야 갱신된다.
+
+### 맥이 잘 때 클라우드 수집 (cloud-data, 2026-11-19)
+
+맥이 자는 동안 GitHub Actions(`.github/workflows/cloud-data.yml`)가 공시(DART·KIND)·증권사 리포트·종목별 수급을 맥과 같은 코드로 받아 빌드해 올린다.
+- 맥 신호: `live.py` 가 5분마다 `cloud_sync.py beat` → mac 브랜치에 빈 커밋. 15분 넘게 없으면 클라우드가 일한다(맥이 30분째 깨어 있으면 클라우드는 끝남).
+- DB 이력: `live.py` 가 6시간마다 `cloud_sync.py snapshot` → dashboard.db 를 lzma+AES-256-GCM 으로 잠가 릴리스 `dbsnap` 첨부로 덮어 올림(약 47MB, 1분).
+  암호는 `.env` 의 CLOUD_DB_PASS(처음 `python3 cloud_sync.py new-pass` 로 만듦). 첨부를 덮어써서 저장소가 불어나지 않는다.
+- 클라우드 한 차례(2분마다, `cloud_data.py cycle`): 수급 새 거래일(매일 06시~) · DART 공시·KIND 시각·리포트(평일 07:00~19:30, 사본 뒤 빈 날 최대 7일)
+  → build_dart·build_events·build_naver --no-high·build_digest → 홈의 공시·리포트·수급·목표가 카드 → gh-pages → pages.yml.
+  사이트 data 폴더를 그대로 public/data 로 이어 빌드하므로 다른 탭 파일은 그대로이고 바뀐 파일만 올라간다. 11-19 시험에서 맥 결과와 같았다(기관 세부 제외).
+- 빠지는 것: 기관 세부(KIS 키), 텔레그램 탭(로그인), 신고가는 cloud_live 가 따로. 맥이 깨어나 배포하면 맥 것으로 덮인다.
+- 처음 한 번, 저장소 비밀값 두 개를 직접 등록한다(값은 화면에 나오지 않음):
+
+```bash
+grep '^CLOUD_DB_PASS=' .env | cut -d= -f2- | gh secret set CLOUD_DB_PASS -R kimbob0604-cmyk/beoms-dashboard
+grep '^DART_API_KEY=' ~/stock-dashboard/.env | cut -d= -f2- | tr -d '"\r ' | gh secret set DART_API_KEY -R kimbob0604-cmyk/beoms-dashboard
+```
+- 시험: `gh workflow run cloud-data.yml -R kimbob0604-cmyk/beoms-dashboard -f force=true` (맥이 깨어 있어도 한 차례).
 - 매일 06:00~23:59: 종목별 수급이 새 거래일로 올라왔는지 삼성전자 1종목으로 확인하고, 올라왔으면 전 종목 수급(약 9분)을 받는다.
   네이버가 KRX 종목별 투자자 매매동향을 올리는 시각이 날마다 다르다(11/3 분은 20:20 무렵, 11/4 분은 다음 날 05시까지도 안 올라옴). 그 전에는 홈 '외국인 + 기관' 카드에 이전 거래일 값과 '네이버 공개 전' 표시가 나온다.
-화면은 장중에 1분마다 home.json 이 바뀌었는지 확인해 다시 그린다. GitHub Pages 반영까지 1분 안팎이 더 걸린다.
-10분 간격은 GitHub Pages 빌드 한도(시간당 10회 안팎) 때문이다.
+화면은 장중에 1분마다 home.json 이 바뀌었는지 확인해 다시 그린다. GitHub Pages 반영까지 30~40초가 더 걸린다.
+배포: Pages 소스를 'GitHub Actions' 로 두고 publish.py 가 gh-pages 를 푸시한 뒤 `.github/workflows/pages.yml` 을 부른다.
+브랜치 배포(legacy)는 시간당 빌드 10회 한도가 있어 10분 간격이 한계였고, 사용자 워크플로 배포에는 그 한도가 없다(2026-11-19 전환).
+되돌리기: `gh api -X PUT repos/kimbob0604-cmyk/beoms-dashboard/pages -f build_type=legacy -f 'source[branch]=gh-pages' -f 'source[path]=/'` 하고 live plist 를 600초로.
 
 publish.py 는 배포용 저장소(`.publish/`, gitignore)를 지우지 않고 두어 원격에 이미 있는 파일은 다시 올리지 않는다. 장중 배포는 home.json 만 바뀌어 몇 초면 끝난다.
 
 ```bash
 cp launchd/com.kimbob.beomdashboard.live.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kimbob.beomdashboard.live.plist
+```
+
+탐방 전체판(1:1·공개 채널 원문 포함)은 공개 사이트에도 Study 와 같은 암호(`.env` 의 STUDY_PASS)로 잠가 올린다(`data/visits_full.json.enc` + `visits_lock.json`, publish.py).
+탐방 탭의 '전체판 열기'에 암호를 넣으면 그 기기에서 전체판으로 바뀌고, Study 를 이미 연 기기는 자동으로 전체판이다(2026-11-20).
+
+로컬 서버(serve.py, http://127.0.0.1:8765)는 `com.kimbob.beomdashboard.serve` 가 늘 켜 둔다(로그인하면 뜨고 꺼지면 다시 뜸, 2026-11-20).
+공개 사이트에 없는 전체판(탐방 비공개 방 원문 등)은 이 주소로 본다. 미리보기 도구는 이 포트와 겹치지 않게 8766(`dashboard-2`)을 쓴다.
+
+```bash
+cp launchd/com.kimbob.beomdashboard.serve.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kimbob.beomdashboard.serve.plist
 ```
 
 ## 7단계: 공시 (DART)
@@ -203,7 +243,7 @@ python3 build_dart.py
   2026-11-04 공시를 사용자가 붙여 준 정리와 대조해 카카오뱅크·대웅제약·롯데하이마트·산일전기·고려아연 비율이 일치하는 것을 확인했다.
 - '글로 복사' 버튼은 보이는 공시를 `[11월 4일(수) 주요 공시]` 양식 글로 클립보드에 넣는다(다음 거래일 실적발표 예정 종목 포함).
 - 실적발표 예정: 결산실적 공시 예고와 '실적' 내용이 있는 IR 공시로 확인된 회사만. 이미 잠정실적을 낸 회사의 다음 날 컨퍼런스콜은 뺀다. 예고 없이 발표하는 대형주(HMM·카카오 등)는 빠진다.
-- 장전·장후 표시는 장중 수집(live.py, 평일 07:00~19:30 10분마다)이 처음 본 시각 기준이다.
+- 장전·장후 표시는 장중 수집(live.py, 평일 07:00~19:30 1분마다)이 처음 본 시각 기준이다.
 - 홈 '오늘의 공시' 카드: 서프·쇼크 실적(4개까지), 최대주주 변경, 매출액 대비 10%·500억 이상 수주, 100억 이상 자사주·자금조달, 주요경영사항. 정정 공시는 뺀다.
 - DART 키는 `DART_API_KEY`(.env 또는 ~/stock-dashboard/.env).
 
@@ -256,6 +296,30 @@ python3 build_dart.py
 - 배포: 보통 푸시 30~40초 뒤 반영. 가끔 GitHub 쪽 'syncing_files' 10분 타임아웃으로 실패 → publish.py 가 지난 배포가 실패·취소면 내용이 같아도 다시 올린다.
 - 화면: CDN 이 10분 캐시하고 no-cache 요청을 무시한다 → 데이터 주소에 시각을 붙여 우회(`U.bust`). 장중 20분 넘게 새 시세가 없으면 '⚠ 갱신 지연', 장 마감 뒤 종가 반영 전이면 '장중 시세 (그날 종가 반영 전)'으로 표시. 차트에 마우스를 올려 둔 중에 온 데이터는 받아 두었다가 떼면 그린다. 신고가·수급 등 다른 탭도 같은 날 장중 갱신을 받는다.
 
+## 13단계: 리포트 탭 · 카드덱 (2026-11-09)
+
+- 리포트 탭(`public/report.html`, `js/report.js`, 데이터 `data/digest/{작성일}.json` — build_digest.py, 3초): 그날 나온 증권사 종목 리포트를 종목별 카드로. 리포트마다 증권사·의견(직전 대비 변경)·목표가(같은 증권사 직전 대비)·상승여력·소제목·요약·키워드. 그날 리포트들이 유난히 많이 쓴 말(최근 90일 대비)을 칩으로 보여 주고 누르면 걸러진다. '소외주 첫 리포트' = 최근 90일 리포트가 없던 종목. '글로 복사'로 종목별 정리 글. 장중 새 리포트가 들어오면 live.py 가 다시 빌드한다.
+  - 보기: 일별 / 날짜별 한눈에(최근 30거래일 날짜 카드: 건수·상향·하향·많이 쓴 말·많이 다룬 종목·목표가 변화 큰 리포트, `data/digest_index.json`) / 주간 핵심 리포트(주마다 같은 증권사 직전 대비 목표가 변경률 상향·하향 Top 10, 종목당 한 건, `data/digest_weekly.json`). 과거 컨센서스 기록이 11/3부터라 주간 순위는 목표가 변경률로 매기고, 종목의 지금 컨센서스 리비전(1주·1개월)을 카드에 함께 보인다.
+- 카드덱: 신고가·컨센 리비전·수급·공시 탭의 `<main class="deck">` — 종목(공시) 하나가 카드 하나, 시장·종류별 덱으로 나눠 쌓는다. CSS 만 바꿨다(app.css '카드덱' 블록).
+- 공개 보류: `publish_hold.txt` 에 적은 경로는 배포에서 빠지고 다른 화면의 탭 링크도 지워진다(바이오 탭은 2026-11-30 Beom's Bio 로 옮겨 이 사이트에서 빠짐).
+
+## 14단계: 수급 NXT 합산 · 이벤트 기업 리스트 (2026-11-10)
+
+- 수급: 네이버 종목별 투자자 매매동향을 `exchangeType=krx` 로만 받아 넥스트레이드(NXT) 거래분이 빠져 있었다. `exchangeType=all` 로 받아 KRX+NXT 를 합친다. KRX 분이 아직 안 올라온 날(NXT 만 있는 저녁)은 건너뛴다. `collect_naver.py flow --refill` 로 전 종목 60거래일을 다시 받았다.
+- 공시 시각: DART 목록 API 는 시각이 없고, 네이버 종목 공시 목록의 시각은 다음 날 06:50 일괄 시각이라 못 쓴다. 한국거래소 KIND 상세검색(`collectors/kind.py`)의 공시 시각을 받아 종목코드·날짜·종류로 DART 이벤트에 붙인다(`dart_event.tm`, 1년치 98% 매칭). 백필 `collect_dart.py times --days 370`, 매일 `times`, 장중 `times --latest`.
+- 이벤트 스터디: 장전(<09:00)·장중·장후(15:30~)로 나누고 장후 공시는 다음 거래일을 반응일로 본다. 반응일 초과수익(d0)·주가 수익, 반응일 거래량 배수(직전 20일 평균 대비), 공시별 t-5~t+20 경로, 원문을 읽은 최근 공시의 핵심 내용(계약금액·컨센 대비 등). 공시 종류를 누르면 `data/events/{종류}.json` 을 받아 기업 리스트(시간대·기간·시장·종목 필터, 머리글 정렬, 100건씩 더 보기, 미니 차트)를 보여 준다.
+
+## 15단계: 전략 트래커 (2026-11-10)
+
+증권사 전략 리포트와 퀀트 채널이 고른 종목을 "그대로 따라 샀다면" 코스피·코스닥보다 얼마나 벌었는지 본다 (`strategy.html`, 계획은 `docs/strategy-tracker-plan.md`).
+
+- `collect_strategy.py` → `db/strategy.db`. 네이버 리서치 "투자전략" 목록에서 추적 시리즈만 담고 PDF 본문을 읽는다. 텔레그램 공개 미리보기(`t.me/s/채널`)로 다올 퀀트 채널 글을 받는다. 옛 종목명을 그 시점의 코드로 바꾸려고 분기마다 KRX 종목명을 `nmhist`에 쌓는다.
+- `strategy_parse.py`: 시리즈별 종목 추출(네트워크·DB 없는 순수 함수). 시리즈를 더하려면 `SERIES`·`NAVER_RULES`·`PARSERS`에 넣는다.
+- `build_strategy.py` → `public/data/st/`. 포트폴리오형은 다음 호까지 보유, 신호형은 20·60·120거래일 보유. 살 시점은 네이버 게시일 다음 거래일 종가(텔레그램 장중 글은 그날 종가). 비용 편도 0.3%.
+- 지금 추적: 하나 실전 퀀트 MP, 대신 국내 주식 10선, 대신 이번 주 포커스, 유안타 QWER, 다올 실적 판정(바텀업 채널), 다올 Active Quant(탑다운 채널).
+- 화면에는 종목·방향과 원문 링크만 싣는다. 리포트 본문은 옮기지 않는다.
+- 전략 카드의 "최근 호 요지"는 `strategy_notes.json`(문서 id → 직접 쓴 한두 문장)에서 온다. 예약 작업 `strategy-notes`(평일 13:30, Claude 앱)가 `strategy_notes.py pending` 으로 요지 없는 최근 호를 찾아 원문을 읽고 `strategy_notes.py add` 로 써 넣는다.
+
 ## 테이블
 
 - `consensus_annual`: (as_of, code, fy, fy_month)별 실적/추정
@@ -272,3 +336,349 @@ python3 build_dart.py
 - `dart_filing`: (rcept_no) DART 공시, 종류(kind)와 원문에서 읽은 항목(data JSON)
 - `dart_event`: (rcept_no) 이벤트 스터디용 공시 목록 (제목으로 정한 종류)
 - `cns_quarter`: (as_of, code, period) 네이버 분기 추정치 스냅샷
+
+## 탐방 노트 탭 + 시총·POR 표시 (2026-11-10)
+
+내 텔레그램 계정이 들어가 있는 방에서 '탐방'이 들어간 글을 모아 종목별로 정리한다. 비공개 방은 공개 미리보기(`t.me/s/`)로 못 읽어서 본인 계정으로 로그인한 클라이언트(Telethon)를 쓴다. 읽기만 한다.
+
+```bash
+# 준비 (한 번): my.telegram.org → API development tools 에서 api_id·api_hash 발급 → .env 에 TG_API_ID, TG_API_HASH
+python3 collect_visits.py login           # 전화번호 → 앱으로 온 코드 → 2단계 비밀번호 (본인이 직접 입력)
+python3 collect_visits.py                 # 새 글만 (처음이면 최근 365일, --days N / --all)
+python3 collect_visits.py scan "방 이름"   # 검색이 놓친 글 보충: 그 방을 통째로 훑는다
+python3 collect_visits.py import result.json   # API 없이: 텔레그램 데스크톱 '채팅 기록 내보내기'(JSON)
+python3 collect_visits.py rooms           # 글이 잡힌 방과 건수
+python3 collect_visits.py logout          # 이 컴퓨터의 로그인 정보 지우기 (텔레그램 쪽 세션도 끊음)
+python3 build_visits.py                   # → public/data/visits.json
+python3 visit_notes.py pending            # 요약이 없는 노트 / add <id> "요약" 으로 저장 (visit_notes.json)
+```
+
+- 로그인 정보는 `db/tg_user.session` 에 남는다. 계정 열쇠라서 `.gitignore`(`*.session`)에 넣었고 배포에도 들어가지 않는다.
+- 텔레그램 검색은 낱말 앞부분으로 찾아서 '탐방'으로는 '기업탐방'이 안 잡힌다. 그래서 검색어를 여러 개 돌리고(`TG_KEYWORDS`), 담을 때 본문에 '탐방'이 실제로 있는 글만 남긴다 → `db/visits.db`.
+- `visits.py`(순수 함수, `tests/test_visits.py`): 탐방 노트 판별(150자·3줄 이상), 종목 찾기(제목 구역·코드 표기 우선, '대상' 같은 흔한 말·두 글자 이름은 제목이나 코드가 있을 때만), 여러 방에 전달된 같은 글 묶기, 숫자가 든 핵심 줄 고르기.
+- 화면(`public/visit.html`, `js/visit.js`): 종목 카드마다 시총, POR 표, 탐방 당시 시총 → 지금 시총, 글(요약·핵심 줄·원문 접기). 종목을 못 정한 글은 맨 아래 따로.
+- 공개 (2026-11-10 사용자 결정): 탐방 탭을 공개 사이트에 올린다. 다만 이 컴퓨터용 `visits.json`(받은 글 전부)은 올리지 않고,
+  `build_visits.public_view` 가 줄인 `visits_pub.json` 을 `publish.py` 가 배포본의 `data/visits.json` 으로 올린다.
+- 원본 보관 (2026-11-17): 원본 DB·전체 JSON 은 비공개 저장소 `kimbob0604-cmyk/beoms-dashboard-private` 에 쌓는다.
+  작업 폴더는 `.private/`(gitignore), `daily.py` 가 탐방 빌드 뒤에 `backup_private.py` 를 불러 새 글이 있을 때만 커밋·푸시한다.
+  DB 는 매일 바이너리로 올리면 저장소가 불어나서 SQL 텍스트(`db/visits.sql`)로 둔다.
+  - 주소가 없는 비공개 방의 글: 원문까지 (사용자가 그 방 사람들의 허락을 받았다고 한 범위)
+  - 주소가 있는 공개 채널의 글: 제목·날짜·방 이름·링크만 (남의 글 원문은 옮기지 않고 링크로)
+  - 1:1 대화의 글: 싣지 않는다. 같은 글이 1:1 대화에도 있었으면 방 목록에서 그 이름도 뺀다. 전달 출처(fwd)도 뺀다
+  - 2026-11-10 기준 공개용 782건(261종목) 가운데 원문 포함 26건. 차트용 `data/vchart/` 도 함께 올라간다
+- `daily.py` 가 매 실행마다 수집·빌드한다. 키·로그인이 없으면 종료 코드 4로 조용히 건너뛴다.
+
+증권사 자료 — 콥데이·NDR 기업별 노트 PDF (2026-11-26)
+
+받은 PDF 를 글로 풀어 회사별로 나눠 탐방 탭의 같은 종목 카드에 넣는다(출처 칸 = 자료 이름, '증권사 자료' 표시).
+
+```bash
+python3 visit_docs.py import 파일.pdf --id imcd261120 --date 2026-11-20 --source "iM증권 Corporate Day"
+python3 visit_docs.py list                                  # 회사·종목 코드·요약 유무
+python3 visit_docs.py show imcd261120 3                     # 3번째 회사 본문
+python3 visit_docs.py sum imcd261120 3 "요약"                # 요약 저장 (20~400자)
+python3 visit_docs.py code imcd261120 3 011070              # 종목 코드 고치기
+python3 visit_docs.py fix imcd261120 12 "39월" "3~9월" "원본에서 물결표 빠짐"   # 원본 오탈자 (내역이 남고 다시 뽑아도 유지)
+python3 build_visits.py && python3 collect_visits_chart.py  # 탐방 탭에 반영
+```
+
+- 저장: `visit_docs/<id>.json`(본문·요약·바로잡은 내역), 원본 PDF 는 `visit_docs/src/`. 증권사 자료 원문이라 gitignore, 비공개 저장소에만(`backup_private.py`, PDF 제외).
+- 공개판(`visits_pub.json`)에는 제목·요약만 가고 본문·핵심 줄은 빠진다. 본문은 이 컴퓨터와 암호 건 전체판에만.
+- 글 뽑기(PyMuPDF): 워드 변환 PDF 는 한글·영문 글꼴이 바뀌는 자리에 가짜 공백이 생겨('SK 하이닉스', '’27 년') `TEXT_INHIBIT_SPACES` 로 뽑는다.
+  줄은 오른쪽 여백까지 찬 줄만 다음 줄과 잇고(40pt 안, 문장이 안 끝났으면 62pt 안), 머리 기호·굵게 시작하는 줄·표·큰 글씨 제목은 새 줄. 표는 칸별로 읽어 '칸 | 칸', 세로 병합 칸은 앞 줄에 합친다.
+- 회사 나누기: 목차의 회사 이름 줄 다음 줄이 'iM증권 …(애널리스트)'인 자리. 종목 코드는 지금 종목명(옛 이름 포함)에 띄어쓰기 무시로 맞추고, 안 맞으면 `ALIAS`(SM엔터테인먼트→에스엠 등).
+- 첫 자료: 2026-11-20 iM증권 Corporate Day 24개사(70쪽). 원본에서 물결표가 빠진 6곳(SK이노베이션 '39월'·'1011월', OCI홀딩스 '2030%' 등)은 `fix` 로 바로잡았다.
+- 같이 고친 것: 탐방 당시 시총(`build_visits.mcap_then`)이 과거 DB 에 그날이 빠져 있으면 전날 값을 쓰던 문제 → 과거 DB·가격 DB 중 그날에 가까운 값.
+
+시총·POR 표시 (모든 탭 공통)
+
+- POR 표(`U.porTable`): `POR = 시총 ÷ 영업이익`을 전년 실적~내후년 추정까지 연도별로 보여 주고 내년 열을 강조한다. 종목 파일의 `pv`(`build_naver.por_series`)에 연도별 영업이익만 싣고 배수는 화면이 지금 시총으로 계산한다(장중 시총 반영).
+- 종목 패널은 시총 기준이다: 헤더 큰 숫자 = 시총(주가는 작은 글씨), 차트 축·툴팁·52주 범위·수급 표·리포트 목표가 = 시총. 목표가는 '목표 시총'으로 바꾸고 평균 목표 시총 기준 내년 POR 을 붙였다.
+  과거 값은 `주가 × (지금 시총 ÷ 지금 주가)` 로 환산한 값이라 그 사이 증자·감자가 있었다면 당시 실제 시총과 다르다(화면에 고지). 탐방 탭의 '당시 시총'은 과거 가격 DB 의 실제 시총이다.
+- 목록 화면(이익 성장·컨센 리비전·신고가·수급)의 '주가 …' 표기는 시총으로 바꿨다. EPS 지표를 볼 때만 주가를 남긴다(주가 ÷ EPS 라서). 홈·리포트 탭의 목표가 표기는 그대로다.
+
+## 탐방 차트 · 신고가 재계산 · 수급 시그널 (2026-11-10)
+
+탐방 탭 차트
+
+- `collect_visits_chart.py`: 탐방 노트가 있는 종목만 네이버 증권 일봉 500거래일(약 2년, 수정주가, 장중 값 포함)을 받아 `public/data/vchart/{코드}.json`.
+  종목 패널용 차트(`data/chart/`)는 1년 안쪽이라 1년 전 탐방을 덮지 못해 따로 둔다. 하루 한 번(`daily.py`), 30초 안팎.
+- 카드마다 POR 표 옆에 차트. 축은 시총(주가 × 지금 주식 수), 탐방 노트가 올라온 날에 세로 점선과 점. 점 근처를 누르면 그 노트로 이동한다.
+  차트 기간(6개월·1년·2년)은 필터 줄에서 고른다. 화면에 들어온 카드만 받아 그린다.
+- `plot.js` 에 날짜 표시 기능(`marks`, `onMark`)을 넣었다. 같이 고친 것: 칸의 Y 눈금 함수가 그린 뒤에 쓰이면 어긋나던 문제(여러 칸 차트의 마우스 점).
+
+신고가 탭 — 가격 이력으로 직접 계산 (`newhigh.py`, `build_newhigh.py`)
+
+- 예전: 네이버 '52주 신고가' 목록을 날마다 저장(장중 고가 기준, 시총 제한 없음, 저장 시작 뒤 6거래일치뿐).
+  지금: **종가 기준**으로 역사적·52주·120일·60일 신고가를 직접 계산한다. 규칙은 KBJ 보드 엔진·장마감 시황과 같다.
+  - 대상: 보통주, 회사 시총 1,000억 이상. 당일 종가 > 창의 최고 종가(같으면 아님), 당일은 창에 넣지 않는다.
+  - 역사적 = 보유 이력 전체(2010-01-04 이후 또는 상장 이후, 60거래일 미만은 제외), 52주 = 달력 364일, 120일·60일 = 시장 거래일.
+  - 권리락·분할은 KRX 등락률로 이어 붙인 수정 종가로 비교. 창을 못 채운 신규 상장 종목은 그 축을 판정하지 않는다.
+  - 종목은 가장 높은 축 하나에만 들어간다(역사적 > 52주 > 120일 > 60일).
+- 가격: `price_daily` 가 있는 날(2026-09-29~)은 그 값, 그 전은 `history.db`. 바뀌지 않는 옛 이력은 `.cache/newhigh/` 에 한 번 계산해 둔다(약 10초, 이후 0.6초).
+  KRX 공개 전인 당일은 네이버 시세(장중 10분마다, 저녁엔 수급 응답의 정규장 종가)로 **잠정** 판정하고 화면에 표시한다. 다음 날 아침 확정 종가로 다시 계산된다.
+- 화면: 축별 카드 묶음, 종목마다 등락률·시총·당일(없으면 5일) 외국인·기관 순매수·거래대금·POR. 날짜별 신고가 종목 수 차트(120거래일), 최근 20거래일 안에 52주 이상 신고가를 낸 종목.
+- 과거 26거래일을 새 형식으로 다시 썼다(`python3 build_newhigh.py --backfill 25`). 네이버 목록 수집(`collect_naver.py high`)은 더 쓰지 않는다 — `live.py` 에서 뺐다.
+- 2026-11-10 장 마감 직후 값으로 맞춰 본 결과: 역사적 2종목(한진칼·NHN) 동일, 52주 8(기준 7)·120일 4(6)·60일 14(13). 차이는 통합 시세와 KRX 종가의 차이, 대상 종목 수(1,247 대 1,206) 차이로 보인다.
+
+같이 고친 것: `collect_history.py sync` 가 KRX 공개 전 임시 종가를 과거 가격 DB 에 복사하고 다시 덮지 않던 문제. 2026-11-09 의 2,243종목 종가가 확정값과 달랐다.
+이제 시가가 채워진(확정) 날만 복사하고, 임시로 들어간 날은 다음 실행에서 덮는다.
+
+수급 시그널 카드 (수급 탭 위쪽)
+
+- `build_naver.flow_signals`: 쌍끌이 순매수·순매도(외국인·기관 둘 다 50억 이상), 외국인 연속 순매수·순매도(3일 이상, 당일 25억 이상), 수급 반전(직전 3거래일 외국인 순매도 → 당일 50억 이상 순매수).
+  예전 stock-dashboard 의 '수급 시그널' 텔레그램 알림(`server.py _analyze_flow_signals`)과 같은 규칙이고 시그널마다 6종목.
+- 수급은 네이버 투자자별 매매동향이라 저녁(20:20 무렵)에 그날 값이 올라온다. 장 마감 직후 잠정치(KIS)는 이 대시보드에 없다.
+
+## 소비재 → Beom's Consumer 로 옮김 (2026-11-26)
+
+소비재 탭(관세청 수출 통계·업황·밸류체인·예측 계산식·EU/미국 수입·방한 관광객·외국인 의료 소비·검색 관심도·대체데이터·컨콜)은
+별도 로컬 사이트 `~/Beom's Consumer`(http://127.0.0.1:8790)로 옮겼다. 사용법과 2026-11-10~11-17 기록은 그 폴더 README.
+
+이 폴더에 남은 연결: `daily.py` 의 `컨콜 수집`(텔레그램 로그인이 여기 있다 → `db/concall.db`) 뒤 `범스 컨슈머`(그 폴더 `run_daily.py`),
+`live.py --slow` 의 컨콜 바뀌면 다시 빌드·섹터 뉴스, `earn_alert.py` 관심 종목(그 폴더 `consumer_assets.json`·`export_watch.json`).
+그 사이트는 이 폴더의 `config`·`db`·`build_naver`·`visits`·`tg_notify` 모듈과 DB·`public/` 파일을 읽기만 한다(`dash.py`). 이 사이트의 GitHub Pages 에서는 소비재가 빠졌다.
+
+## 바이오 → Beom's Bio 로 옮김 (2026-11-30)
+
+바이오 탭(관심 종목 40개: 미장 24·국장 16 — 시장 TAM→SOM·트리거 Bear/Base/Bull·rNPV/옵션/DCF·'내 가정으로 다시 계산')은
+별도 로컬 사이트 `~/Beom's Bio`(http://127.0.0.1:8780)의 **감시 종목**(`watch.html`, 코드 `watch/`)으로 옮겼다. 회사 하나를 깊게 정리한 화면(디앤디파마텍 등)도 그 사이트에 있다.
+빌드는 그 폴더 launchd(`com.kimbob.beomsbio.daily`, 평일 21:10·월~토 07:40)가 이 폴더 daily 수집 뒤에 한다.
+
+이 폴더에 남은 연결: `live.py` 장중에 그 폴더 `watch/build_watch.py --live`(국장 종목 가격만 `quote_live` 로 덧입힘, 네트워크 없음),
+Study 기업 색인의 `bio` 링크(로컬에서만 그 사이트로). 그 사이트는 이 폴더의 `config`·`db` 모듈과 DB(`price_daily`·`quote_live`·`dart_event`·`dart_filing`·`research`·컨센서스)·
+`public/` 의 `util.js`·`app.css`·`data/quotes.json` 을 읽기만 한다(`watch/dash.py`, `serve.py`). 전략 리포트 수집이 쓰던 PDF 글자 뽑기는 `pdftext.py` 로 남겼다.
+이 사이트의 GitHub Pages 에서는 바이오가 빠졌다. 화면에서 고친 가정(localStorage `bioCalc`)은 주소(포트)가 달라져 새 사이트로 따라가지 않는다.
+
+### 수급 기관 세부 (2026-11-12)
+
+- **출처**: 한국투자증권 Open API 종목별 투자자 매매동향(일별, TR `FHPTJ04160001`, `collectors/kis.py`). 기관을 금융투자·투신·사모·은행·보험·기타금융(종금)·연기금으로 나누고, 기타법인·국가/지자체도 준다. 금액은 실제 순매수 거래대금(백만원).
+  KRX 정보데이터시스템(종목별 투자자 12구분)은 로그인 없이 부르면 데이터 대신 안내 페이지만 돌아와서(2026-11-12 확인) 쓰지 않았다.
+- **기준**: 통합(`UN`, KRX+넥스트레이드)으로 받는다. 외국인·기관·개인 수량은 네이버 투자자별 매매동향과 같다(삼성전자 11/11 일치). 기관 세부 7개를 더하면 기관 계와 같다(2만여 행, 반올림 차이만).
+- **수집** (`collect_kis_flow.py` → `flow_detail`): 대상은 수급 탭과 같다(약 1,400종목). 기준일은 네이버 수급의 마지막 거래일(KIS 는 15:40 전에는 오늘 날짜 조회를 거절한다). 한 번 호출에 30거래일, 처음 받는 종목은 한 번 더 불러 60거래일. 이미 받은 거래일이면 API 를 부르지 않고 10 으로 끝난다.
+  `daily.py`(네이버 수집 뒤)와 `live.py`(수급 확인 시간대)가 부른다. 토큰은 `.cache/kis_token.json`(없으면 stock-dashboard 의 캐시)을 쓰고 만료됐을 때만 새로 받는다.
+- **화면**: 수급 탭의 주체 선택 아래 '기관 세부' 줄(금융투자·연기금·투신·사모·보험·은행·기타금융·기타법인)로 순위를 바꿔 볼 수 있고, 위 합계 카드에 시장별 세부 합이 붙는다(누르면 그 주체 순위). 종목 상세에는 '투자자 세부' 표(1·5·20·60일)가 붙는다.
+
+### 실적 발표 덱 · 서프/미스 반응 (2026-11-12) — 계획 `docs/earnings-reaction-plan.md`
+
+- **글** (`collect_earn.py posts` → `db/earn.db` `earn_post`): 사용자 텔레그램 계정으로 공개 채널 @darthacking 을 '예상치' 로 검색한다(실적 글에만 있는 낱말).
+  감지 시각(초)·시총·매출/영업익/순익 실제·예상치를 파싱해 숫자만 남긴다(원문 저장 안 함). 두 형식(2023 무렵 `매출: X(예상치: Y)`, 지금 `매출액 : X(예상치 : Y, +Z%)`)을 다 읽고,
+  예전 형식의 `예상치: 0억`은 예상치 없음으로 본다. 텔레그램 검색은 한 번에 1만 개까지라 가장 오래된 글 시각 앞부터 다시 불러 2021-02 까지 내려간다.
+- **이벤트** (`build_earn.pick_events`): 예상치가 있는 그 분기의 첫 발표만 — 잠정실적, 또는 잠정 없이 낸 정기보고서(`잠정실적 : N`). 정정·재게시(`잠정실적 : Y`)는 뺀다.
+- **판정** (`earn.py`): 매출 ±5%, 영업이익 ±10%(적자 예상→흑자는 서프, 흑자 예상→적자는 미스). 덱 묶음 = 동반 서프 / 영업이익 서프 / 매출 서프 / 영업이익 미스 / 부합.
+  시간대 = 장전(<09:00) / 장중(09:00~15:20) / 장후(≥15:20, 반응은 시간외·다음 거래일). 휴장일 발표는 다음 거래일 장전.
+- **분봉** (`collect_earn.py minutes`, KIS): 지난 날은 주식일별분봉조회(`FHKST03010230`, 약 1년 전까지, 한 번 120분), 오늘은 주식당일분봉조회(`FHKST03010200`, 한 번 30분 — 일별분봉조회에 오늘 날짜를 주면 엉뚱한 옛날 분봉을 섞어 준다).
+  통합(UN, 넥스트레이드 08:00~20:00 포함)으로 받되, 넥스트레이드에 없는 종목은 통합 응답이 거래량 0 인 가짜 줄이라 15:30 앞 한 쪽으로 확인하고 KRX(J)로 받는다.
+  발표일 08:00~20:00, 장후 발표면 다음 거래일도. `minute_day`(종목·날짜별 JSON, `mk` = 받은 시장).
+- **반응**: 분봉 — 장중은 발표 직전 체결가, 장후는 그날 정규장 종가, 장전은 전날 종가 기준으로 +5·30·60분, 시간외 마지막, 다음 날 시가·종가.
+  일봉(2021~) — 반응일 시가 갭·종가, D+1·D+5·D+20 과 같은 시장 지수를 뺀 초과수익.
+- **화면** (공시 탭, `earn.js`): 그날 발표를 묶음별 카드 열로(매출·영익 실제 vs 예상, 반응 숫자, 발표 시각 세로선이 있는 분봉 미니 차트).
+  아래 '서프·미스별 주가 반응'(접이식): 묶음 × 시간대 평균·오른 비율 표, 장중 발표 전후 평균 경로(−30~+120분).
+- **운영**: `daily.py` 가 글 → 분봉 → 빌드, `live.py`(07:00~19:30)는 새 글과 오늘 발표 종목 분봉을 이어 받는다(가진 마지막 분 뒤만). 배포본 `data/earn/`(최근 1년 카드 + stats).
+
+### 펀더: 분기 비용 구조 축적 (2026-11-12) — 계획 `docs/fundamental-plan.md`
+
+- **무엇**: 회사가 정기보고서 주석에 적는 '비용의 성격별 분류'(원재료·종업원급여·감가상각비 …)를 분기(3개월) 값으로 쌓는다. 새 보고서가 나오면 다음 실행에서 열이 하나 늘어난다.
+  한양디지텍 1Q23~3Q26 15개 분기가 손으로 만든 엑셀과 줄 단위로 일치한다(원재료 3Q26 2,486.6억, 합계 2,743.2억, OP 14.5억).
+- **출처** (`collect_fund.py` → `db/fund.db`): 주석 표는 DART 원문(`document.xml`), 손익(매출·영업이익)은 XBRL(`fnlttXbrl.xml`).
+  원문 형식이 셋이다 — ① 설명 문장('…성격별로 분류한 내역…') 바로 뒤의 표, ② 설명 뒤에 '(단위: 백만원)'만 든 작은 표가 먼저 오는 꼴(삼성전자 2023),
+  ③ 새 형식 `<TABLE-GROUP ACLASS="{XBRL}NT_C_D834300">`(기간·단위 표 → 숫자 표가 번갈아, 이름 칸이 두 개일 수 있음). `fund.note_tables` 가 셋 다 읽는다.
+  주석 XBRL 은 회사 규모별로 시작이 달라(삼성전자 2023 사업보고서~, 한양디지텍 2025 사업보고서~) 원문이 없는 기간의 보충으로만 쓴다 — 한 기간에 두 출처를 섞지 않는다.
+  원문은 `.cache/fund_docs/` 에 gzip 으로 남겨, 파서·규칙을 고치면 `--reparse` 로 네트워크 없이 다시 읽는다.
+- **분기 환산** (`fund.quarterize`): 3개월 값이 있으면 그대로, 없으면 누적끼리 뺀다(2Q = 상반기 − 1Q, 4Q = 연간 − 3Q 누적). 보고서에 실린 전년 같은 기간 값도 쓴다. 중간 분기가 없으면 지어내지 않는다.
+- **줄 이름** (`fund.key_of`): 회사·보고서마다 다른 이름을 공통 키(inv·raw·emp·dep …)와 묶음(원가·인건비·감가상각비 …)으로. 같은 키의 줄(급여·퇴직급여·복리후생비)은 한 표 안에서 더한다.
+  규칙에 없는 줄은 조사·꼬리말을 뗀 이름이 키('재고자산의 매입' = '재고자산 매입액').
+- **검증** (`build_fund.py`): 줄의 합 = 합계, 매출 − 비용합계 = 영업이익. 어긋난 분기는 화면 머리글에 ! 로 표시한다(숨기지 않는다). 연결이 있으면 연결, 없으면 별도 — 섞지 않는다.
+- **리포트와 잇기**: ① 분기마다 그 분기를 다룬 증권사 리포트에서 요인 낱말(원가·판가·ASP·믹스, 인건비·성과급, 감가상각·증설 …)이 든 문장을 뽑아 OPM 브리지 옆에 —
+  숫자가 크게 움직였는데 리포트에 언급이 없는 요인도 알려 준다. ② 다음 분기 컨센서스 매출을 비용 구조에 넣은 영업이익(변동비 = 최근 4분기 매출 대비 비율, 고정비성 묶음 = 직전 분기 금액)과
+  컨센서스 영업이익의 차이, 컨센서스가 맞으려면 필요한 원가 비율 — 입력을 바꾸면 다시 계산. ③ 실적 발표 덱의 서프/미스를 분기 머리글에.
+- **화면**: 펀더 탭(`fund.html`, 퀀트 자리) — 쌓아 둔 종목 목록과 직전 분기 대비 OPM 변화·큰 요인, 줄을 누르면 분기 표(금액 ↔ 매출 대비 %, 묶음 ↔ 원본 줄, 복사).
+  종목 패널에도 같은 구역이 붙는다(`fund.js`).
+- **대상**: `fund_watch.json`(한양디지텍 + 탐방 노트·소비재 탭 종목 + 대형주 몇 개). `python3 collect_fund.py --add 종목코드` 로 더한다. `daily.py` 가 새 보고서만 받는다.
+- **퀀트 탭 제거**: `quant.html`·`quant.js`·`build_factors.py`·`factors.json` 삭제. 조건 백테스트는 전략 탭의 하위 탭으로 옮겼다.
+- **부문·제품·지역별 매출** (2026-11-13): 주석 XBRL 의 매출·영업이익 × 부문/지역/제품 축 사실을 읽는다(`fund_xbrl.seg_class`·`settle_views`·`leaves_only`, 저장 topic `seg:rev`·`seg:op`·`prod:rev`·`geo:rev`).
+  회사가 주석 XBRL 을 시작한 뒤의 분기만 있다. XBRL 압축은 `.cache/fund_xbrl/` 에 남기고(`--xbrl-cache` 로 채움) `--reparse` 가 원문·XBRL 을 함께 다시 읽는다.
+  이중 집계는 맨 아래 구성요소만 쓰기 → 주석 표 코드별 분류 벌 중 전체 매출과 맞는 벌 고르기 → 맞는 줄 묶음 찾기(`fund.best_subset`) 순으로 막고, 줄의 합 = 전체 매출 검증을 화면에 표시한다.
+  화면은 비용 구조 아래 '부문별 매출'(매출·비중·전년 대비·영업이익·이익률, 매출 증가 기여, 부문 이름이 든 리포트 문장).
+
+### 수급 지도 · ETF 기계적 수급 (2026-11-16)  — 같은 날 만든 월간 수출 확정치·EU 수입 등은 Beom's Consumer README
+
+- **수급 지도 · 찬집 / 빈집** (수급 탭, `flow.js` `renderMap`): 가로 = 중기(120·60일) 누적 순매수 ÷ 시총, 세로 = 단기(20·5일) ÷ 시총. 주체(외국인·기관·합)·시장·시총·검색 필터를 따르고
+  시총 큰 순 250종목까지 그린다. 네 칸(빈집에 담기 시작 · 찬집에 더 담는 중 · 찬집에서 비우는 중 · 빈집에서 더 빠지는 중)마다 단기 크기 순 6종목. 120일 누적은 `build_naver.MAP_MID`.
+- **ETF 기계적 수급** (`build_etf_flow.py` → `data/etf_flow.json`, 수급 탭): KBJ(`kbj/engines/etf/stock_flows.py`)가 `~/kbj-site/data/etf/stocks*.json` 으로 내보낸
+  종목별 ETF 순유입 몫(순설정·환매 × 운용사 PDF 비중)을 기간(1·5·20일)마다 합친다. 거래대금·시총 대비, 같은 기간 외국인+기관 순매수, 순유입 큰 ETF. 구성종목을 아는 ETF 만 덮어(14~41%) 값은 하한.
+  - **하루 판정** (2026-11-20, newsbot 커버리지의 '기계적 수급'을 본뜸): KBJ 컨테이너(`kbj-api-1`)가 돌면 `kbj_etf_days.py` 를 그 안에서 읽기 전용으로 돌려
+    날짜별·전 종목 1일 몫을 받아 `db/etf_flow.db` 에 쌓는다(운용사 PDF 가 처음 쌓인 2026-10-20 부터. 빈 날 + 최근 2거래일만 다시 받음, `--refetch` 로 전부).
+    판정 = 그날 몫 ÷ 직전 20거래일 평균 거래대금(ADV20, `price_daily` 거래대금 · 없는 날은 `ohlc_daily` 종가×거래량): ±5% 매수·매도, ±10% 강한(화면에서 2·5 / 5·10 / 10·20 으로 바꿈), 몫 1억 미만은 영향 작음.
+    행을 펼치면 일별 막대(최근 30거래일)·RSI(14) 60일 선, RSI 가 1년 중 상위·하위 10% 면 색. 순유입 큰 ETF 의 구성 비중이 7일 넘게 묵었으면 ⚠.
+    파일에는 |몫 ÷ ADV20| ≥ 2% 이거나 순유입 몫 상위 120 종목만 싣는다. 컨테이너가 없으면(클라우드) 쌓인 날로 만든다.
+
+## Beom's Study (공부 탭, 2026-11-17)
+
+리포트·책 PDF를 그림·표 한 장씩 카드로 풀어 쌓는 화면(`public/study.html`). 계획: `docs/study-plan.md`.
+증권사 그림·문장을 잘라 쓰므로 기본은 **이 컴퓨터에서만** 본다(`publish_hold.txt`에 study.html·js/study.js·css/study.css·data/study).
+**별도 사이트 (2026-11-18)**: Study 는 대시보드와 다른 주소 https://kimbob0604-cmyk.github.io/beoms-study/ (저장소 `beoms-study`)로 배포한다.
+대시보드 화면들에서 Study 탭을 뺐고, Study 화면은 자기 머리글(대시보드 ↗ 링크)만 둔다. 종목·반도체·바이오 링크는 그 사이트에서 대시보드 주소로 열린다.
+`.env` 에 `STUDY_PASS=…` 를 적으면 `publish.py` 가 대시보드 배포 뒤 `publish_study.py` 를 불러 `study_crypt.py` 로 data/study 전부(JSON·그림)를
+AES-256-GCM 으로 잠가 `<경로>.enc` 로 올린다(첫 배포 때 GitHub Pages 를 켠다). 원래 이름의 파일은 올라가지 않는다. 혼자 돌리려면 `python3 publish_study.py`. 푸시할 때는 config.py 가 읽는 `GITHUB_TOKEN`(대시보드 저장소 전용)을 빼고 본인 gh 로그인을 쓴다 — 그대로 두면 403. 화면은 `data/study/lock.json` 이 있으면
+암호를 물어 브라우저 안에서 풀고 열쇠를 그 기기에 기억한다(로컬 화면은 lock.json 이 없어 그대로). study.html 은 `noindex`.
+`python3 study_crypt.py --check` 로 암호 유무·잠글 크기 확인. 암호를 바꾸면 다음 배포 때 전부 다시 잠근다(약 240MB 다시 올라감).
+
+```bash
+python3 study_extract.py study_src/pdf/<doc>.pdf --doc <doc> --offset 2 [--part 120:voronoi]   # 그림·표 잘라내기 + 쪽별 본문
+python3 build_study.py            # study/ 검증 → public/data/study/ (오류면 중단, 카드 없는 그림은 경고)
+python3 build_study.py --check    # 검증만
+```
+
+- 원본(손으로 쓰는 것, git 관리): `study/tree.json`(섹터 → 주제 트리), `study/entities.json`(개념 c: · 약물 d: · 기업 co: · 임상 tr: · 적응증 ind: · 국가 n:), `study/docs/<doc>.json`(카드).
+- 원문 PDF와 추출 본문은 `study_src/`(gitignore). 그림 PNG는 `public/data/study/img/` 에 다시 만들 수 있다.
+- 그림은 대부분 벡터라 이미지 추출이 아니라 `<그림N>` 캡션 ~ `자료:` 줄 영역을 렌더한다. 표는 find_tables 칸 경계로 글자를 다시 읽는다(extract()는 쉼표·소수점이 틀어짐).
+- 번호가 다시 1부터 시작하는 부분(기업분석 등)은 `--part 시작쪽:이름` → 키가 `voronoi-fig-003` 처럼 된다.
+- 카드 종류: `sec`(본문 정리) · `fig`/`tbl`(ref=그림·표 키, what/how/nums/so). `add` 는 리포트에 없는 내용(덧붙인 연결·검수 메모)으로 화면에 초록 줄로 따로 보인다.
+- 화면 주소는 쿼리(`?n=노드` `?e=색인키` `?d=문서` `?q=검색어`). 해시(`#종목코드`)는 종목 상세 패널이 쓴다.
+- **재구성 차트**: 그림·표 카드에 `chart`(bar·stack·range·scatter)를 붙이면 '재구성' 탭이 기본, '원본' 탭으로 잘라 온 그림을 본다
+  (`public/js/study_chart.js`, SVG·툴팁·데이터 표). `src` 는 label(원본 숫자 라벨)·pixel(픽셀로 읽음)·table(표)·calc(계산).
+  증권사 차트는 이미지라 숫자가 없으므로 막대는 `study_chart.py` 로 읽는다:
+  ```bash
+  python3 study_chart.py --doc <doc> --key fig-007 --ticks 80000,60000,40000,20000,0          # 왼쪽 눈금 값을 위→아래로
+  python3 study_chart.py --doc <doc> --key fig-019 --ticks ... --stack --color 48,96,240       # 쌓은 막대 (맨 아래 색 지정)
+  ```
+  막대 높이(위 끝 − 바닥)를 눈금 간격으로 환산한다. 고형암편 그림7에서 2025·2026F가 본문 580억·630억 달러와 맞았다.
+- **기술 해설(실제 그림)**: `study_extract.py` 가 그림 영역에 박힌 원본 이미지를 꺼내 여백을 자르고 2배로 키운 정리본(`fig-NNN-hd.png`)을 만든다
+  (고형암편 108개). 그림 카드에 `tech` 를 붙이면 정리본 위에 번호(`spots`: x·y %, 한글·영문 이름, 설명), `steps`(작동 순서), `deep`(심화, 리포트 외 보충)을
+  보여 주고 '재구성'·'원본(리포트 지면)'은 탭으로 남는다. 번호는 그림 속 글자·데이터 점을 가리지 않는 자리에 둔다.
+- **공개 이미지 해설**: 리포트에 그림이 없는 기술은 재사용이 허용된 공개 이미지(위키미디어 공용·RCSB PDB, 퍼블릭 도메인·CC0·CC BY)로 해설한다.
+  ① `study/media/manifest.json` 에 출처 페이지·원본 주소·저작자·라이선스를 적고 ② 원본을 `study_src/media_raw/<키>/raw.*` 에 받고
+  ③ `python3 study_media.py` (여백 자르기·확대 → `study/media/<키>.png`, 크기 기록) ④ 카드 `{"t": "ext", "media": "<키>", "tech": {...}}`.
+  화면에는 '공개 이미지 · 리포트 외' 표시와 출처·저작자·라이선스 줄이 붙는다. 빌드는 출처·라이선스가 빠지면 멈춘다.
+- **사진으로 찍은 책(글자 층 없음)**: 반도체 교재 「진짜 하루만에 이해하는 반도체 산업」(`semi-oneday`, 계획 `docs/study-semi-plan.md`).
+  ```bash
+  python3 -c "import pymupdf,sys; d=pymupdf.open(sys.argv[1]); [open(f'study_src/<doc>/pages/p{i+1:03d}.jpeg','wb').write(d.extract_image(p.get_images()[0][0])['image']) for i,p in enumerate(d)]" study_src/pdf/<doc>.pdf
+  swiftc -O study_ocr.swift -o /tmp/study_ocr && /tmp/study_ocr study_src/<doc>/pages study_src/<doc>/ocr   # macOS Vision 한·영 OCR, 320쪽 약 5분
+  python3 study_scan.py --doc <doc>           # 쪽 글(pages.json) + 그림·표 자르기·정리(figures.json, -hd.png·-raw.jpg)
+  python3 study_scan.py --doc <doc> --sheet   # 검수용 접촉 시트 study_src/<doc>/sheet-NN.jpg
+  ```
+  캡션 줄(「그림 1-7.」)을 OCR 에서 찾아 그 위쪽을 자른다(위 경계 = 가장 가까운 본문 줄). 종이색을 2차 곡면으로 맞춰 나누고(조명 얼룩·뒷장 비침 제거),
+  ±1.5° 기울기 보정 후 선명화한다. 쪽 번호 차이·캡션 오독 고침·캡션 없는 그림 묶음(`cuts`)은 `study_scan.py` 의 `DOCS` 설정에, 잘못 잘린 것은
+  `study_src/<doc>/crops.json` 손 경계로 덮어쓴다. 해설 카드의 '원본 (책 지면)' 탭은 정리 전 사진(-raw.jpg)을 보여 준다.
+  문서 `source.kind: "book"` 이면 화면의 덧붙임 표시가 '책 외'로 바뀐다. 국가 색인은 `n:` 접두어, 선 차트는 `chart.type: "line"`.
+  위키미디어 이미지 서버는 스크립트 요청을 자주 429로 막는다 → 요청 사이 2분 이상 간격(Retry-After)을 둔다.
+- **설명 그림**: `study/diagrams/<이름>.svg` 를 직접 그리고 카드 `{"t": "dia", "dia": "<이름>"}` 로 넣는다. 색은 `dg-*` 클래스(study.css)라 다크 모드를 따라간다.
+- 차트 색은 dataviz 기본 팔레트(라이트·다크 검증 통과)를 고정 순서로 쓴다. 모달리티는 항상 같은 색(단일항체 파랑, 저분자 주황, ADC 초록 …), 대조군은 회색.
+- 기업 색인에 `code`가 있으면 종목 상세 패널, `bio`가 있으면 Beom's Bio 감시 종목(`http://127.0.0.1:8780/watch.html?m=kr&c=…`, 로컬에서만)으로 이어진다.
+- **여러 리포트 종합(섹터 스터디)**: 같은 섹터 리포트 여러 건을 주제별로 합쳐 한 문서로 만든다(`source.kind: "multi"`). 2차전지·에너지가 첫 사례(`docs/study-energy-plan.md`).
+  ```bash
+  python3 study_tg_fetch.py report_figure_by_offset 14662 14636 …   # 채널 글 번호로 PDF 받기 → study_src/pdf/rg-<글번호>.pdf (본인 텔레그램 세션)
+  python3 study_crop.py --doc energy-2027            # study_src/<doc>/crops.json(리포트·쪽·0~1 비율 상자)대로 잘라 figures.json
+  python3 study_crop.py --doc energy-2027 --sheet    # 검수용 접촉 시트,  --only k1,k2 는 일부만 다시 자르기
+  ```
+  그림 제목 앞 `[하우스]`는 crops.json 의 `part`, 원문 번호(`도표 3`·`그림 19`)는 `no`. 카드의 `src`(예: "신한 p.18")는 쪽 표시 자리에 나온다.
+- **매일 18:00 자동 정리 (2026-11-18~)**: 예약 작업(Claude, `study-daily`)이 `docs/study-daily.md` 절차를 따른다.
+  `python3 study_tg_daily.py` 가 @report_figure_by_offset 새 글의 PDF 를 받아 `study_src/inbox/<날짜>.json` 에 섹터 짐작과 함께 쌓고,
+  그 리포트를 섹터 문서에 새 하우스로 반영 → 빌드 → Study 파일만 커밋·푸시 → `publish_study.py`. 처리한 줄에는 `done`·`skip` 이 붙는다.
+  표지 발간일은 `study_reports.py` 가 표지 글자 → 표지 그림 OCR(`.cache/study_ocr`, study_ocr.swift) → 2·3쪽 순으로 읽어 자동 추가한다.
+- **리포트 발간일**: `study/reports.json` 에 리포트(그림의 `pdf` 키 = `rg-<글번호>`·`dl-…`, 한 건짜리 문서는 문서 id)마다 하우스·애널리스트·제목·표지 발간일을 적는다.
+  화면은 그림 제목을 `[하우스 · YY.MM.DD]`, 문서 머리를 날짜 범위로 쓰고 문서 쪽에 리포트 목록을 보인다. 그림 없이 글만 쓴 리포트는 문서 `source.reports` 에 키를 적는다.
+  표지에 월만 있으면(예: NH Research Forum) `YYYY-MM`. 목록에 없는 리포트는 빌드가 경고한다.
+- **계산 카드**: `{"t": "calc", "inputs": [{k, label, v, unit, note}], "out": [{label, f, show, unit, d, k, hi}]}`. `f` 는 입력 키로 쓴 식,
+  `show` 는 `{키}` 자리에 실제 숫자를 넣어 보여 줄 식이다. 앞 결과에 `k` 를 주면 뒤 식에서 쓸 수 있다. 입력을 바꾸면 화면에서 바로 다시 계산된다.
+
+### 교보·다올 채널식 기능 (2026-11-17)
+
+교보 음식료/화장품(@kyobofnbcosmetic)·다올 의료기기/화장품(@alexppark) 텔레그램 채널의 정기 글을 유형별로 세어(약 600건) 자동화할 수 있는 것만 만들었다.
+
+```bash
+python3 earn_alert.py [--notify]      # 실적 공시 속보 (live.py 가 실적 글 수집 직후, daily.py 도)
+python3 medical_alert.py [--notify]   # 월간 외국인 의료관광 소비 알림 (daily.py)
+python3 collect_news.py               # 섹터 데일리 뉴스 → data/news.json
+python3 collect_naver_trends.py       # 네이버 데이터랩 시술·톡신 검색 → data/naver_trends.json
+```
+
+- **텔레그램 공통** (`tg_notify.py`): 수출 확정치·실적 속보·의료관광 알림이 같은 봇·방, 같은 스위치(`.env` `EXPORT_TG_ENABLED=1`)를 쓴다.
+- **실적 공시 속보** (`earn_alert.py`): `db/earn.db` 의 @darthacking 실적 글 가운데 관심 종목(소비재 탭 70종목 + 수출 확정치 종목 + `earn_alert.json` extra)만,
+  예상치 대비(매출 ±5%, 영업이익 ±10% 넘으면 🔺🔻)와 서프/미스 묶음, DART 링크. 같은 회사·같은 분기는 처음 한 번만(잠정실적 뒤 분기보고서는 뺀다). 처음 실행은 기준만 잡는다.
+- **월간 의료관광** (`medical_alert.py`): 데이터랩 새 달이 들어온 날 한 번. 전체·피부과·성형외과·약국 YoY·MoM·비중, 국적 상위 5. 기준 2026-10.
+- **주간 모멘텀 체크** (`momentum.py`, 소비재 탭): 내년 영업이익 컨센서스 1주·1개월 변화 × 주가 1주·1개월 → 동행 상향·추정 선행·추정 하향·동행 하향·보합, RSI(14), 외국인/기관 5·20일.
+  **주의**: 컨센서스(wisereport)가 2026-11-03 무렵부터 기본 User-Agent 요청을 끊어 `collect_consensus.py` 가 매번 코드 3 으로 끝난다 — 컨센서스는 11-02 에 멈춰 있고 카드에 경고가 뜬다.
+- **네이버 시술 트렌드** (`collect_naver_trends.py`, 소비재 탭 검색 관심도 카드): 데이터랩 검색어 트렌드가 네이버 클라우드 **NAVER API HUB** 로 이관돼
+  (`naverapihub.apigw.ntruss.com/search-trend/v1/search`, 헤더 `X-NCP-APIGW-API-KEY-ID/KEY`) 이 프로젝트 `.env` 의 `NAVER_HUB_KEY_ID`·`NAVER_HUB_KEY` 로 부른다
+  (2026-11-17 사용자가 Application 'beoms-dashboard' 에 검색어트렌드·뉴스 등록). 리프팅·장비 / 스킨부스터·필러 / 톡신 브랜드 3묶음, 주간 3년, 주 1회(월 약 17회 — 무료 한도 월 5만 건).
+  구글의 '시술 — 한국' 묶음은 뺐다. 섹터 뉴스도 같은 HUB 키로 `/search/v1/news` 를 부른다(월 약 6,350회 — 무료 한도 월 77.5만 건). HUB 키가 없으면 두 수집기 모두 예전 개발자센터 키로 돌아간다.
+- **섹터 데일리 뉴스** (`collect_news.py`, 소비재 탭): 네이버 뉴스 검색 API, 종목 이름·섹터 키워드가 **제목에** 든 기사만, 제목·링크·언론사·시각만. 최근 7일, 같은 제목은 하나로.
+- **아마존 K뷰티 데일리**: 아마존 robots.txt 가 AI 에이전트 수집을 막아 직접 긁지 않는다. newsbot 집계(Amazon 순위 가중 점유율)에 전일 대비를 더해 Amazon·TikTok 카드에서 본다.
+- **하지 않은 것**: 화장품·라면 10일 수출 속보(공개 API 에 품목별 10일 자료 없음), 기업 리포트 요약·GLP-1 브리프(애널리스트 작성물).
+
+## 리포트 탭: @DOC_POOL 자료 (2026-11-17)
+
+텔레그램 채널 @DOC_POOL(증권사 리포트를 모아 올리는 공개 채널)에 올라온 리포트 글의 **목록**을 쌓아 리포트 탭의 '@DOC_POOL 자료' 보기로 본다.
+네이버 증권 리서치에 거의 없는 하우스(삼성·메리츠·NH·KB·한국투자·대신·LS·다올·현대차 등)와 산업·전략·시황 자료가 여기에는 있다.
+
+```bash
+python3 collect_docpool.py              # 새 글만 — 마지막으로 본 글 번호 뒤부터 (처음이면 최근 92일)
+python3 collect_docpool.py --days 180   # 더 과거까지 넓혀 받기
+python3 collect_docpool.py status       # 받은 범위·월별 건수
+python3 build_docpool.py                # → public/data/docpool/{올라온 날}.json + dates.json
+python3 build_docpool.py stats -v       # 월별 건수 · 증권사/종목을 가려낸 비율 · 네이버와 겹치는 건수 · 못 가려낸 글 유형
+```
+
+- 로그인: 이 채널은 웹 미리보기(`t.me/s/`)가 막혀 있어 본인 계정으로만 읽힌다. 탐방 노트와 같은 로그인(`db/tg_user.session`, `collect_visits.py login`)을 쓴다.
+  로그인이 풀려 있으면 종료 코드 4 로 건너뛴다(재로그인은 본인이 직접). 읽기만 하고 **PDF 는 내려받지 않는다**.
+- 글 꼴: 리포트마다 PDF 1건 + 미리보기 사진 3장. 요약은 PDF 글에 붙어 있거나 그 글의 답글로 달린다 → 답글의 요약을 PDF 글 행에 합쳐 리포트 하나가 한 행(`db/docpool.db` 의 `post`).
+  사진·광고 글은 담지 않는다. 글 번호(`id`)가 기본 키라 여러 번 돌려도 늘지 않고, `meta.last_id`(마지막으로 본 글 번호) 뒤만 받는다.
+- `docpool.py`(순수 함수, `tests/test_docpool.py`): 요약 머리(`[종목 / 업종]` · `제목:` · `작성자: 이름 (증권사)` · `투자의견:` · `목표주가:`) 파싱,
+  증권사 표기 통일(하이투자증권 → iM증권, 하나금융투자 → 하나증권 …), 종목 찾기(머리글·제목의 코드 → 머리글 토막의 종목명 → 제목 맨 앞 종목명 → 머리글이 없을 때만 파일 이름 첫 토막),
+  작성일(글의 작성일 → 파일 이름 끝 날짜 → 올라온 날), 같은 리포트 두 번 올린 글 묶기, 증분 구간.
+- 네이버 수집분과 겹침: 같은 증권사 + 같은 종목 + 작성일 3일 이내이면 같은 리포트로 보고(날짜가 다르면 제목이 닮아야 한다) 화면에 '네이버 ✓'로 표시한다.
+  리포트 탭의 일별·주간 보기(네이버 수집분)와 합치지는 않았다 — 목표가 직전 대비·키워드 같은 계산은 네이버 본문이 있어야 해서다. '네이버에 없는 것만' 필터로 겹치지 않는 글만 볼 수 있다.
+- 화면(`js/report.js` 의 pool 보기): 종목 리포트는 종목 카드(시총·주가, 글마다 시각·증권사·의견·목표가·상승여력), 종목을 못 가려낸 글(산업·전략·시황·해외 종목·IR)은 증권사 카드.
+  제목을 누르면 텔레그램 글(`https://t.me/DOC_POOL/{글 번호}`)이 열린다.
+- 공개 범위: 화면용 JSON 에는 제목·증권사·의견·목표가·시각·글 번호만 싣는다. 채널이 붙인 요약 본문·파일 이름·작성자는 이 컴퓨터 DB 에만 둔다.
+  2026-11-17 사용자 승인으로 공개 — `publish.py` 의 배포 목록(`DATED`)에 `'docpool'` 을 넣었다(최근 90일). 내리려면 그 항목을 빼거나 `publish_hold.txt` 에 `data/docpool` 을 적는다
+  (데이터가 없으면 보기 버튼이 나오지 않는다).
+- 자동: `daily.py` 가 네이버 리포트 빌드 뒤에 수집·빌드한다(하루 세 번). 장중 10분 갱신(`live.py`)에는 넣지 않았다.
+- 첫 백필 (2026-11-17): 2026-08-17 이후 글 47,526건을 훑어 리포트 12,255건(답글 요약을 합친 것 186건), 같은 리포트를 두 번 올린 1,445건을 묶어 10,810건.
+  올라온 달 기준 8월(17일~) 446 · 9월 1,820 · 10월 4,985 · 11월(~17일) 3,559건. 제목 99.7%, 증권사 97.0%, 국내 종목 42.7%(4,617건 — 나머지는 산업·전략·시황·해외 종목·IR),
+  목표주가 줄이 있는 글 4,185건 가운데 종목을 가려낸 것 88.9%. 종목 글 가운데 2,663건은 네이버 수집분에도 있고 1,954건은 네이버에 없다.
+  사명이 바뀐 종목(엔씨소프트 → NC 등)은 `build_docpool.ALIASES` 에 손으로 더한다.
+
+## 해외 실적·컨콜 자동 요약 봇 (2026-12-01) — 계획 `docs/us-earnings-bot-plan.md`
+
+텔레그램 **@beomjun_US_Coporate_bot** 으로 미국 실적을 사용자가 받던 '해외 실적·컨콜 요약' 양식(📬 요약 → 📊 회사별)으로 보낸다. 본체 `us_earn.py`.
+
+- 출처: 나스닥 실적 캘린더(종목·시총·장전/장후) · SA 종목 RSS(공개 피드 제목만 — 실제치 vs 컨센 한 줄, 컨센 = 실제 ∓ 차이) ·
+  SEC 8-K item 2.02 / 6-K EX-99 보도자료(이번 분기 + 직전 분기 앞부분 — 증가율 가속·둔화 비교) · yfinance(시간외·장전 5분봉, 공식 종가, 다음 분기·연간 애널 추정) ·
+  Motley Fool 녹취록(3~4일 늦음 → 따로 '🎙 컨콜 보강'). 나스닥 캘린더 EPS 예상은 GAAP 기준일 때가 있어 판정에 쓰지 않는다.
+- 고르기: 관심 종목(`semi_assets.json` 해외 종목 + `us_earn_watch.json`) / 시총 $50B 이상 / 시총 $10B 이상이면서 반응 ±7% 이상. 한 번에 10곳까지.
+- 글: 맥 `claude -p`(CLAUDE_CODE_OAUTH_TOKEN — 이 폴더 .env, 없으면 ~/Beom's China/.env). 자료에 없는 숫자는 로그에 '못 찾은 숫자'로 남긴다.
+- 예약: `launchd/com.kimbob.beomdashboard.usearn.plist` → `us_earn_run.sh` → `us_earn.py auto` (07:40 화~토 전날 미국 발표분, 22:20 월~금 그날 장전 대형주) + `launchd/com.kimbob.beomdashboard.usearn-upcoming.plist` → `us_earn_run.sh upcoming` (18:00 월~금 그날 발표 예정) + `usearn-catchup.plist` → `catchup` (맥 로그인 때, 꺼져 있던 동안 건너뛴 실행 따라잡기). 로그 `logs/us_earn.log`, 미리보기 `logs/us_earn_preview/`, 보낸 기록 `db/us_earn.db`.
+
+```bash
+python3 us_earn.py setup --test                     # 처음 한 번: .env 에 US_TG_TOKEN 을 넣고 봇에게 /start 보낸 뒤
+python3 us_earn.py am --date 2026-11-30 --dry        # 보내지 않고 미리보기
+python3 us_earn.py calls --dry                       # 녹취록 보강만
+US_EARN_REUSE=1 python3 us_earn.py am --date 2026-11-30 --dry   # 양식만 고칠 때 저장해 둔 claude 글 재사용
+```
+
+## 공부 리스트 · 회사 메모 묶음 (2026-12-08) — 계획 `docs/tier-list-plan.md` · `docs/memo-roadmap.md`
+
+흩어진 신호를 종목별로 모아 무엇부터 공부할지 정하는 탭과, 회사 메모의 원칙(신고가는 흐름 + 종목, 계절성, 수급이 빈 곳, 밸류 밴드, 정점 신호)을 화면으로 옮긴 것들.
+
+| 탭 | 화면 | 계산 · 빌드 | 데이터 |
+|---|---|---|---|
+| 공부 리스트 | `list.html` | `listsig.py` · `build_list.py` (+ `list_notes.py` · `list_bot.py` · `weekly_list.py` · `list_review.py`) | `list.json`(이 컴퓨터) · `list_pub.json`(공개판) · `db/list.db` |
+| 논지 추적 | `thesis.html` | `thesis.py` · `build_thesis.py` · `.private/thesis_watch.json`(종목별 키차트·밴드 설정 — 이 폴더의 `thesis_watch.json` 은 형식 예시) | `thesis.json` · `thesis_pub.json`(공개판) |
+| 신고가 보강 | `high.html` 의 섹터 동반·업종 상대강도 칸 | `highx.py` · `build_highx.py` | `highx/{날짜}.json` |
+| 정점·빈 수급 | `turn.html` | `turn.py` · `build_turn.py` | `turn.json` |
+| 계절성 | `season.html` | `season.py` · `build_season.py` · `season_calendar.json` | `season.json` |
+
+- 티어: 1 = (숫자 또는 업황) + 가격·수급, 2 = 숫자 또는 업황만, 3 = 가격·수급·접촉·이벤트만. 점수를 합치지 않는다. 배수는 POR(시총 ÷ 영업이익).
+- 내 메모·티어 고정·밴드·논지 글은 이 컴퓨터에만 둔다(`.private/list_notes.json`·`.private/thesis_watch.json` — 이 저장소가 공개라 설정 파일도 비공개 폴더에 둔다. 공개판 논지 추적에는 설정 종목이 통째로 빠진다). 암호 배포 사이트(컨슈머·IPO·PQC)에서 온 값은 공개판에서 숫자를 뺀다.
+- `daily.py` 순서: 네이버 빌드 → 신고가 보강 → … → 계절성 → … → 정점·빈 수급 → 공부 리스트 → 리스트 알림(스톡봇, 바뀐 것만) → 논지 추적 → 홈.
+
+```bash
+python3 build_list.py && python3 list_bot.py          # 리스트 다시 만들고 알림 글만 출력 (보내려면 --send)
+python3 list_notes.py add 005930 --why "..." --next "IR 문의" --due 2026-12-15 --tier 1
+python3 weekly_list.py --date 2026-12-11              # 위클리용 들어옴·나감 표
+python3 build_highx.py --backfill 20 && python3 build_turn.py && python3 build_season.py && python3 build_thesis.py
+```
+

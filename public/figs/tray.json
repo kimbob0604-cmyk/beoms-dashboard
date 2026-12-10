@@ -1,0 +1,275 @@
+{
+ "id": "tray",
+ "title": "GB300 NVL72 컴퓨트 트레이 평면도",
+ "view": "평면도(위에서 본 배치), 축척 아님",
+ "basis": "GB300 NVL72 1U 컴퓨트 트레이 — 슈퍼칩 보드 2장(Grace 1 + B300 2), 랙당 18개",
+ "stage": "AI 서버·랙",
+ "parts": [
+  {
+   "n": 1,
+   "name": "버스바 클립 (DC 전원 입력)",
+   "role": "랙 뒤 직류 버스바(48~54V)에 꽂혀 트레이 전체에 전력을 넣는다. 버스바 전압은 레노버 48V, 버티브 50V 표기",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "파워 셸프·버스바: 델타일렉트로닉스·라이트온·버티브 (그림 5)"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "냉각수 퀵 커넥터·트레이 내부 배관",
+   "role": "랙 매니폴드에서 공급·환수 냉각수를 받아 GPU·CPU 콜드플레이트로 나눈다",
+   "kr": [],
+   "os": [
+    "버티브",
+    "AVC(아비콤)",
+    "오라스(Auras)"
+   ],
+   "tam": "데이터센터 액체냉각 2029년 약 70억 달러(제조사 매출 기준)",
+   "src": "Dell'Oro Group, 2026-01-08",
+   "url": "https://www.delloro.com/newsroom/data-center-liquid-cooling-market-to-approach-7-billion-by-2029-as-ai-deployments-accelerate/",
+   "tools": [
+    "냉각 부품 함량은 루빈에서 약 12% 증가 거론(TrendForce 2026-06-01)"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "NVLink 커넥터 ×4 (케이블 카트리지 체결)",
+   "role": "GPU마다 NVLink 5 포트를 랙 뒤 구리 케이블 카트리지(스파인)에 연결 — 랙 72 GPU를 한 도메인으로",
+   "kr": [],
+   "os": [
+    "암페놀"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "GB200 NVLink 커넥터 주요 공급사 = 암페놀(SemiAnalysis 인용 2차)"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "Blackwell Ultra GPU 패키지 (B300) ×4",
+   "role": "2개 컴퓨트 다이를 CoWoS-L로 묶은 GPU. 트레이 4개 × 랙 18 = 72",
+   "kr": [],
+   "os": [
+    "엔비디아",
+    "TSMC"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "FC-BGA 기판: 삼성전기(엔비디아 공동투자 보도 2026-10-22)",
+    "테스트: 어드밴테스트·테라다인",
+    "공정 노드·CoWoS-L 은 1차 출처 미확인(semi_ai.json)"
+   ]
+  },
+  {
+   "n": 5,
+   "name": "HBM3E 12단 ×8 (GPU당 288GB)",
+   "role": "GPU 옆 고대역 메모리. 랙 합계 20TB·576TB/s(NVIDIA). 스택 수·GPU당 8TB/s 는 합계에서 역산",
+   "kr": [
+    "SK하이닉스",
+    "삼성전자"
+   ],
+   "os": [
+    "마이크론"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "TC 본더: 한미반도체(SK하이닉스 HBM4용 442억 원 공시 2026-06-08)",
+    "GB300 12H HBM3E SK하이닉스 단독 공급설(미확정, 2025-03)"
+   ]
+  },
+  {
+   "n": 6,
+   "name": "콜드플레이트 (GPU·CPU)",
+   "role": "칩 위에 붙는 수랭 냉판. 트레이 열 대부분을 냉각수로 빼낸다(NVIDIA '전면 수랭' 표기)",
+   "kr": [],
+   "os": [
+    "AVC(아비콤)",
+    "오라스(Auras)",
+    "쿨러마스터"
+   ],
+   "tam": "데이터센터 액체냉각 2029년 약 70억 달러(제조사 매출 기준)",
+   "src": "Dell'Oro Group, 2026-01-08",
+   "url": "https://www.delloro.com/newsroom/data-center-liquid-cooling-market-to-approach-7-billion-by-2029-as-ai-deployments-accelerate/",
+   "tools": []
+  },
+  {
+   "n": 7,
+   "name": "전압 조정(VR)·MLCC",
+   "role": "48~54V를 칩 코어 전압(1V 미만)으로 낮추는 전원 단. MLCC·인덕터가 다수 깔린다",
+   "kr": [
+    "삼성전기"
+   ],
+   "os": [
+    "모놀리식파워",
+    "인피니언"
+   ],
+   "tam": "데이터센터 IVR 2025년 약 44억 달러 → 2032년 107억 달러(시장조사 업체 추정, 정의 좁음)",
+   "src": "MarketsandMarkets",
+   "url": "https://www.marketsandmarkets.com/Market-Reports/data-center-integrated-voltage-regulator-ivr-market-211750347.html",
+   "tools": [
+    "800VDC 실리콘 파트너: ADI·인피니언·MPS·나비타스·TI 등(NVIDIA 블로그)"
+   ]
+  },
+  {
+   "n": 8,
+   "name": "슈퍼칩 보드 ×2 (고다층 PCB)",
+   "role": "Grace 1 + B300 2를 올린 메인보드",
+   "kr": [
+    "이수페타시스"
+   ],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "이수페타시스: AI 서버용 초고다층 PCB 공급 소개(리포트), 엔비디아 트레이별 배정은 1차 미확인"
+   ]
+  },
+  {
+   "n": 9,
+   "name": "SOCAMM (LPDDR5X)",
+   "role": "Grace CPU 메모리. GB200 의 납땜 LPDDR5X 를 GB300 에서 교체 가능한 모듈로(보도). CPU당 480GB·랙 17TB(기가바이트·NVIDIA). 모듈 개수는 그림상 예시",
+   "kr": [
+    "삼성전자",
+    "SK하이닉스"
+   ],
+   "os": [
+    "마이크론"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "모듈 PCB: 메모리 모듈 PCB 칸(티엘비·코리아써키트) — 엔비디아향 직접 배정 미확인",
+    "GB300 SOCAMM 채택은 2차 보도(Tom's Hardware·ServeTheHome) 기준"
+   ]
+  },
+  {
+   "n": 10,
+   "name": "Grace CPU ×2",
+   "role": "Arm 기반 CPU(Neoverse V2). GPU와 NVLink-C2C로 연결",
+   "kr": [],
+   "os": [
+    "엔비디아",
+    "TSMC"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 11,
+   "name": "BlueField-3 DPU",
+   "role": "트레이당 1개. 스토리지·보안·관리 오프로드(기가바이트 트레이 사양)",
+   "kr": [],
+   "os": [
+    "엔비디아"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 12,
+   "name": "ConnectX-8 SuperNIC ×4",
+   "role": "GPU당 800Gb/s 스케일아웃 네트워크(InfiniBand·이더넷)",
+   "kr": [],
+   "os": [
+    "엔비디아"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 13,
+   "name": "트레이 섀시·조립 (ODM)",
+   "role": "보드·냉각·커넥터를 1U 트레이로 조립하고 랙으로 통합",
+   "kr": [],
+   "os": [
+    "폭스콘(훙하이)",
+    "콴타컴퓨터",
+    "위스트론",
+    "위윈"
+   ],
+   "tam": "AI 서버 매출 2026년 약 4,790억 달러(전체 서버 6,392억의 약 75%), 2027년 약 9,200억 달러",
+   "src": "TrendForce, 2026-10 (iConnect007 전재)",
+   "url": "https://iconnect007.com/article/151981/csp-capex-to-exceed-us15t-in-2027-as-ai-server-revenue-surges/151978/flex",
+   "tools": []
+  },
+  {
+   "n": 14,
+   "name": "OSFP 800G 포트 ×4 (광트랜시버 장착)",
+   "role": "트레이 전면에서 리프 스위치로 나가는 광 연결",
+   "kr": [],
+   "os": [
+    "이노라이트(중제쉬촹)",
+    "이오프토링크(신이성)",
+    "코히런트"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "국내 광모듈(오이솔루션 등)은 엔비디아 랙 연결 근거 미확보(semi_ai.json)"
+   ]
+  },
+  {
+   "n": 15,
+   "name": "E1.S NVMe SSD 베이",
+   "role": "트레이 로컬 스토리지(부팅·캐시). 베이 수는 벤더별",
+   "kr": [
+    "삼성전자",
+    "SK하이닉스",
+    "파두"
+   ],
+   "os": [
+    "마이크론",
+    "파이슨(Phison)"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "파두 = 데이터센터 SSD 컨트롤러, 엔비디아 트레이 배정 미확인"
+   ]
+  }
+ ],
+ "notes": [
+  "배치는 공개 사진·벤더 사양을 바탕으로 한 대표 예시 — 보드 위치·SSD 베이 수·SOCAMM 모듈 수는 벤더별로 다름 [확인 필요]",
+  "팬: NVIDIA 는 '전면 수랭(fully liquid-cooled)'으로 표기. 벤더에 따라 보조 공랭 부품이 있을 수 있음 [확인 필요]",
+  "SOCAMM: GB200 납땜 → GB300 모듈 전환은 2차 보도(Tom's Hardware, ServeTheHome) 기준, NVIDIA 1차 문서 미확인",
+  "트레이 깊이 치수는 확인하지 못해 '벤더별'로만 표기"
+ ],
+ "refs": [
+  {
+   "t": "NVIDIA GB300 NVL72",
+   "url": "https://www.nvidia.com/en-us/data-center/gb300-nvl72/"
+  },
+  {
+   "t": "Tom's Hardware — SOCAMM, GB300 데뷔",
+   "url": "https://www.tomshardware.com/pc-components/ram/micron-and-sk-hynix-unveil-lpddr5x-socamm-up-to-128gb-for-ai-servers"
+  },
+  {
+   "t": "ServeTheHome — Micron SOCAMM, GB300",
+   "url": "https://servethehome.com/micron-socamm-memory-powers-next-gen-nvidia-grace-gb300-servers"
+  },
+  {
+   "t": "Gigabyte GB300 NVL72 (트레이 사양)",
+   "url": "https://www.gigabyte.com/Enterprise/GIGAPOD-Pod-Scale/AI-DLC-POD_NVIDIA-GB300-NVL72"
+  }
+ ]
+}

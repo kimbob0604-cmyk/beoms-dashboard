@@ -4,8 +4,94 @@
     {
       "name": "dashboard",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["serve.py"],
+      "runtimeArgs": [
+        "serve.py"
+      ],
       "port": 8765
+    },
+    {
+      "name": "dashboard-2",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "serve.py"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "macro",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's Macro/serve.py"
+      ],
+      "port": 8770
+    },
+    {
+      "name": "bio",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's Bio/serve.py"
+      ],
+      "port": 8780
+    },
+    {
+      "name": "consumer",
+      "url": "http://127.0.0.1:8790",
+      "port": 8790
+    },
+    {
+      "name": "china",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's China/serve.py",
+        "8785"
+      ],
+      "port": 8785
+    },
+    {
+      "name": "ipo",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's IPO/serve.py",
+        "8800"
+      ],
+      "port": 8800
+    },
+    {
+      "name": "enki",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8811",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/beomjun/취업/enki_tracker/docs"
+      ],
+      "port": 8811
+    },
+    {
+      "name": "charchat",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8812",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/beomjun/취업/charchat_tracker/docs"
+      ],
+      "port": 8812
+    },
+    {
+      "name": "pqc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/Users/beomjun/Beom's PQC/serve.py",
+        "8820"
+      ],
+      "port": 8820
     }
   ]
 }

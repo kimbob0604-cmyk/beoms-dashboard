@@ -34,6 +34,7 @@ log = logging.getLogger('collect_consensus')
 META_MAX_AGE_DAYS = 7
 RETRIES = 2
 SEPARATE_MIN_MCAP = 500   # 억원. 이 이상만 별도 기준 대체 조회
+MIN_COVERAGE = 0.9        # --covered-only 기준 스냅샷: 추정치 보유 종목이 최대치의 90% 미만이면 끊긴 것으로 보고 건너뜀
 MAX_NET_FAILS = 8         # 연속 네트워크 실패가 이만큼이면 서버가 막힌 것으로 보고 중단 (다음 실행이 이어받음)
 EXIT_UNREACHABLE = 3
 
@@ -165,10 +166,16 @@ def covered_codes(conn, as_of: str, codes):
     """
     직전 스냅샷에서 추정치가 있던 종목 + 한 번도 정상 수집된 적 없는 종목(신규 상장 등).
     커버리지가 새로 생긴 종목은 다음 전체 수집(월요일)에서 잡힌다. 직전 스냅샷이 없으면 전체.
+    중간에 끊긴 스냅샷(추정치 보유 종목이 그전 최대치의 90% 미만)은 건너뛴다 — 안 그러면 한 번 끊긴 날의
+    종목 수가 다음 전체 수집까지 이어진다(2026-11-25 75종목에서 끊긴 뒤 11/26·27·29 모두 75종목만 받음).
     """
-    prev = conn.execute('SELECT MAX(as_of) FROM consensus_annual WHERE as_of < ?', (as_of,)).fetchone()[0]
-    if not prev:
+    rows = conn.execute(
+        """SELECT as_of, COUNT(DISTINCT code) FROM consensus_annual
+           WHERE as_of < ? AND is_estimate = 1 GROUP BY as_of ORDER BY as_of DESC""", (as_of,)).fetchall()
+    if not rows:
         return codes
+    best = max(n for _, n in rows)
+    prev = next(a for a, n in rows if n >= best * MIN_COVERAGE)
     covered = {r[0] for r in conn.execute(
         'SELECT DISTINCT code FROM consensus_annual WHERE as_of = ? AND is_estimate = 1', (prev,))}
     seen = {r[0] for r in conn.execute("SELECT DISTINCT code FROM collect_log WHERE status != 'error'")}
@@ -210,6 +217,7 @@ def main():
 
     mcap = {u['code']: u['market_cap'] for u in universe}
     session = requests.Session()
+    session.headers['User-Agent'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
     throttle = Throttle(args.delay)
     started = time.monotonic()
     log.info('수집 시작: %d종목 (as_of=%s)', len(codes), args.as_of)

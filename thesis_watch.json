@@ -1,0 +1,76 @@
+{
+  "_doc": [
+    "이 파일은 형식 예시다. 이 저장소는 공개이므로 내 밴드·논지·메모는 여기 적지 않는다 — .private/thesis_watch.json 에 적는다(build_thesis.py 가 그 파일을 먼저 읽고, 없을 때만 이 예시를 읽는다).",
+    "논지 추적(thesis.html) 종목별 설정. build_thesis.py 가 읽는다. 여기 적은 밴드·메모·논지 글은 이 컴퓨터용 thesis.json 에만 들어가고 공개판(thesis_pub.json)에서는 빠진다.",
+    "종목: stocks.{코드} = {status, thesis(논지 한 줄), wrong_if(틀렸다고 볼 조건, 문장), base_year(밸류 기준 연도), memo, charts[최대 5개]}",
+    "키차트 k: op_est(영업이익 추정, year=결산연도 기본 내년) · op_yoy · rev_yoy(분기 전년비) · por(basis fwd=추정 기준 기본 | ttm=최근 4분기 실적) · mcap(시총) · pqc(sid=범스 PQC 계열) · cons(fid=범스 컨슈머 수출 묶음, 잠긴 자료)",
+    "band: {bear, base, bull, note} — bear ≤ base ≤ bull, 값이 클수록 좋은 쪽. 단위는 지표 그대로(억원 · 배 · 비율은 소수 0.2 = 20%). 'auto' = 최근 3년 관측의 25·50·75 분위(기계적, por 는 ttm 으로 바뀜). null = 밴드 미설정",
+    "out: 이탈로 볼 쪽 down(Bear 아래 = 논지 점검) · up(Bull 위 = 목표 도달) · both. 기본은 숫자 지표 down, 시총·POR up",
+    "persist: 관측 단위(거래일·스냅샷·분기·달)로 몇 번 연속 밖이어야 이탈로 보는지. 기본 시총·POR 5거래일, 추정 2스냅샷, 분기 1, PQC·컨슈머 2달",
+    "아래 두 종목은 형식을 보이려는 예시다(status '예시·검수 전'). 밴드 숫자는 지어내지 않았다 — 'auto' 이거나, 적힌 숫자는 note 에 적은 대로 과거 분포에서 기계적으로 뽑은 것이다."
+  ],
+  "stocks": {
+    "000660": {
+      "status": "예시·검수 전",
+      "thesis": "예시 — 형식을 보이려고 넣은 종목. 논지는 사용자가 적는다",
+      "wrong_if": "예시 — 예: 내년 영업이익 추정이 Bear 아래로 2스냅샷 연속, 또는 분기 영업이익 전년비 둔화가 이어질 때",
+      "base_year": 2027,
+      "charts": [
+        {
+          "k": "op_est",
+          "year": 2027,
+          "band": null
+        },
+        {
+          "k": "op_yoy",
+          "band": "auto"
+        },
+        {
+          "k": "por",
+          "basis": "ttm",
+          "band": "auto"
+        },
+        {
+          "k": "pqc",
+          "sid": "x_dram",
+          "band": "auto"
+        }
+      ]
+    },
+    "003230": {
+      "status": "예시·검수 전",
+      "thesis": "예시 — 형식을 보이려고 넣은 종목. 논지는 사용자가 적는다",
+      "base_year": 2027,
+      "charts": [
+        {
+          "k": "op_est",
+          "year": 2027,
+          "band": null
+        },
+        {
+          "k": "rev_yoy",
+          "band": null
+        },
+        {
+          "k": "cons",
+          "fid": "c-ramen",
+          "band": null
+        },
+        {
+          "k": "por",
+          "basis": "fwd",
+          "band": null
+        },
+        {
+          "k": "mcap",
+          "band": {
+            "bear": 42053,
+            "base": 81281,
+            "bull": 95801,
+            "note": "2026-12-08 기계 산출: 2023-12-05~2026-12-04 일별 시총 730개의 25·50·75 분위 (억원) — 판단 아님, 검수 전"
+          }
+        }
+      ]
+    }
+  }
+}

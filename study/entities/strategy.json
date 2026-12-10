@@ -1,0 +1,1156 @@
+{
+ "_note": "Study › 전략 색인 (strategy-2027: NH투자증권 2027 글로벌 투자전략). 기존 키는 재사용, 여기는 새 키만.",
+ "c:asset-allocation": {
+  "name": "자산배분",
+  "en": "Asset allocation",
+  "desc": "주식·채권·대체투자를 얼마씩 담을지 정하는 일. NH 2027: 주식 확대(미국·한국), 채권 중립(미국 투자등급만 확대), 대체 축소(금만 확대)."
+ },
+ "c:core-satellite": {
+  "name": "Core-Satellite",
+  "en": "Core-satellite portfolio",
+  "desc": "중심(Core)에 큰 비중의 기본 자산을 두고, 둘레(Satellite)에 작은 비중으로 테마를 붙이는 구성. NH 2027은 Core = 미국 주식, Satellite = AI 밸류체인 국가·자본 효율화·안정적 현금흐름·독자 모멘텀."
+ },
+ "c:disinflation": {
+  "name": "디스인플레이션",
+  "en": "Disinflation",
+  "desc": "물가가 오르긴 하되 오름폭이 줄어드는 것(물가 하락인 디플레이션과 다르다). NH는 미국 CPI가 3.4%(2026) → 2.6%(2027)로 내려가 상반기 주식·채권 모두에 우호적이라고 본다."
+ },
+ "c:nominal-growth": {
+  "name": "명목 성장률",
+  "en": "Nominal GDP growth",
+  "desc": "실질 성장률 + 물가 상승률. 장기 국채 금리는 대개 명목 성장률 근처에 머문다 — 금리가 크게 내려가기 어렵다는 논리의 근거."
+ },
+ "c:term-premium": {
+  "name": "기간 프리미엄",
+  "en": "Term premium",
+  "desc": "장기채를 들고 있는 대가로 요구하는 추가 금리. 10년물 금리 = 앞으로의 단기금리 기대 + 기간 프리미엄. 주식과 채권이 같이 움직일수록 커진다."
+ },
+ "c:real-rate": {
+  "name": "실질금리",
+  "en": "Real interest rate",
+  "desc": "명목 금리에서 기대 물가를 뺀 금리. 금처럼 이자가 없는 자산은 실질금리가 오르면 불리하다."
+ },
+ "c:tips": {
+  "name": "TIPS (물가연동국채)",
+  "en": "Treasury Inflation-Protected Securities",
+  "desc": "물가만큼 원금이 불어나는 미국 국채. 그 금리가 시장의 실질금리다. NH의 바스켓 스프레드 기준은 10년 TIPS 2.6%."
+ },
+ "c:gold": {
+  "name": "금",
+  "en": "Gold",
+  "desc": "이자가 없는 안전자산. 2026년 실질금리 상승으로 ≈5,400 → ≈3,900달러/온스로 내렸지만, NH는 2027년 대체투자 중 유일하게 비중 확대."
+ },
+ "c:ig-bond": {
+  "name": "투자등급 회사채",
+  "en": "Investment-grade corporate bond",
+  "desc": "신용등급 BBB− 이상 회사채. NH 2027 채권 중 유일한 비중 확대 — 특히 AI 투자 자금을 조달하는 미국 빅테크 회사채(ETF AIBN)."
+ },
+ "c:ai-dependence": {
+  "name": "AI 의존도",
+  "en": "AI concentration risk",
+  "desc": "경제·증시가 AI 투자와 소수 빅테크에 기대는 정도. S&P500 상위 5종목 비중 ≈30%(역대 최고), 신흥국 지수 반도체 비중 ≈27%."
+ },
+ "c:korea-discount": {
+  "name": "코리아 디스카운트",
+  "en": "Korea discount",
+  "desc": "한국 주식이 비슷한 이익의 해외 주식보다 낮은 배수로 거래되는 현상. 2027E KOSPI 순이익 1,130조원이면 PER 4배 아래지만, NH는 메모리 2사 2028 이익 추정이 5~6배 벌어져 있어 보수적으로 보면 싸지 않다고 본다."
+ },
+ "c:tpa": {
+  "name": "TPA (통합 포트폴리오 접근)",
+  "en": "Total Portfolio Approach",
+  "desc": "자산군별 고정 비중(SAA) 대신 하나의 기준 포트폴리오와 팩터로 위험을 재는 연기금 운용 방식. CPP·GIC·호주 Future Fund·NZ Super, 2026.7 CalPERS가 도입."
+ },
+ "c:terminal-rate": {
+  "name": "최종금리",
+  "en": "Terminal rate",
+  "desc": "금리 인상(또는 인하) 사이클이 멈출 것으로 보는 정책금리 수준. 2026.11 시장 반영 연준 최종금리 4.50~4.75%(현재 4.00%), NH 하우스 전망은 4.25% 동결."
+ },
+ "c:fomc": {
+  "name": "FOMC 투표위원",
+  "en": "Federal Open Market Committee",
+  "desc": "미국 기준금리를 정하는 연준 위원회. 지역 연은 총재는 순번으로 투표권을 갖는다. 2027년 투표위원은 매파 4 → 1명."
+ },
+ "c:debt-ceiling": {
+  "name": "부채한도",
+  "en": "Debt ceiling",
+  "desc": "미국 재무부가 빌릴 수 있는 국채 총액의 법정 상한. 41.1조달러(2025년 상향), 2027년 5월 전후 도달 추정."
+ },
+ "c:x-date": {
+  "name": "X-Date",
+  "en": "X-Date",
+  "desc": "부채한도에 닿은 뒤 비상조치와 현금까지 바닥나 정부가 지급을 못 하게 되는 날. NH II장은 2027년 말경, I장은 2027.10~2028.2."
+ },
+ "c:midterm": {
+  "name": "미국 중간선거 (2026.11)",
+  "en": "US midterm elections",
+  "desc": "2026년 11월 3일 중간선거에서 민주당이 상·하원을 가져갔다. 데이터센터 규제·부채한도 협상의 불확실성을 키우는 한편, 헬스케어(ACA·메디케이드)·운송(관세 완화)에는 우호적이라는 해석."
+ },
+ "c:dc-regulation": {
+  "name": "데이터센터 규제",
+  "en": "Data center moratorium risk",
+  "desc": "전력요금·물 사용 반발로 주정부가 신규 데이터센터를 막거나 늦추는 움직임. 중간선거 뒤 8개 주 주지사가 중단을 말했고 그 주들이 계획 용량의 41%."
+ },
+ "c:per-band": {
+  "name": "PER 밴드",
+  "en": "PER band chart",
+  "desc": "지수(또는 주가)를 12개월 선행 EPS × 여러 PER(예: 14.5·16.5·18.5·20.5·22.5배) 선과 함께 그린 그림. 목표 지수 = 예상 EPS × 적용 PER."
+ },
+ "c:eps": {
+  "name": "EPS (주당순이익)",
+  "en": "Earnings per share",
+  "desc": "순이익 ÷ 주식 수. 지수에서는 구성 종목 이익을 지수 단위로 환산한 값. S&P500 12개월 선행 EPS ≈410달러(2026 말)."
+ },
+ "c:fcf": {
+  "name": "FCF (잉여현금흐름)",
+  "en": "Free cash flow",
+  "desc": "영업으로 번 현금(OCF)에서 설비투자(CAPEX)를 뺀 돈. 배당·자사주·부채 상환에 쓸 수 있는 진짜 남는 현금. 2027년 하이퍼스케일러 5사 FCF −103십억달러."
+ },
+ "c:fcf-yield": {
+  "name": "FCF 수익률",
+  "en": "FCF yield",
+  "desc": "FCF ÷ 시가총액. 지금 값에 사면 현금 기준으로 몇 %를 버는지. NH는 여기서 10년 TIPS를 뺀 스프레드로 바스켓을 고른다."
+ },
+ "c:cape": {
+  "name": "실러 CAPE",
+  "en": "Cyclically adjusted P/E (Shiller)",
+  "desc": "주가 ÷ 물가 조정한 최근 10년 평균 이익. 경기 영향을 줄인 장기 밸류 지표. 2026.10 40.7배 — 1999~2000년을 빼면 1881년 이후 최고."
+ },
+ "c:erp": {
+  "name": "주식위험프리미엄",
+  "en": "Equity risk premium",
+  "desc": "주식이 안전자산보다 더 벌어야 할 몫. NH 정의: 실질 ERP = 1/CAPE − 10년 TIPS. 2026년 ≈0으로 2000년 이후 처음."
+ },
+ "c:hyperscaler": {
+  "name": "하이퍼스케일러",
+  "en": "Hyperscaler",
+  "desc": "초대형 클라우드·AI 인프라 사업자(마이크로소프트·알파벳·아마존·메타, 오라클 포함 5사). 2027년 CAPEX 1.1~1.17조달러, FCF는 적자."
+ },
+ "c:six-baskets": {
+  "name": "6개 바스켓",
+  "en": "Six cash-rich baskets",
+  "desc": "NH II장이 고른 '설비투자 뒤에도 현금이 남는' 묶음. 현금형(바이오·메디테크·전력)과 성장형(빅파마·반도체·소프트웨어). 2027F FCF 수익률 − TIPS 스프레드 1.4~4.0%p. 종목명은 공개하지 않았다."
+ },
+ "c:quality-factor": {
+  "name": "퀄리티·FCF 팩터",
+  "en": "Quality / FCF factor",
+  "desc": "높은 ROE·낮은 부채·풍부한 현금 기업이 시장보다 나은지 보는 기준(ETF QUAL·COWZ). 금리가 오르기 시작할 때와 하이퍼 FCF가 줄 때 강했다."
+ },
+ "c:barbell": {
+  "name": "바벨 전략",
+  "en": "Barbell strategy",
+  "desc": "성격이 반대인 두 자산을 양 끝에 담고 가운데는 비우는 구성. NH 중국: 공격 = AI 업종, 방어 = 고배당주."
+ },
+ "c:party-congress": {
+  "name": "중국 당대회",
+  "en": "National Congress of the CPC",
+  "desc": "5년마다 열리는 중국 공산당 전국대표대회. 21차는 2027년 10월. 직후 1중전회에서 상무위원을 뽑고, 의제가 이후 주도 업종으로 이어진다(18차 개혁·도시화 → 20차 기술 자립)."
+ },
+ "c:sfisf": {
+  "name": "SFISF",
+  "en": "Securities, Funds and Insurance companies Swap Facility",
+  "desc": "인민은행이 국채·주식 ETF를 담보로 증권·펀드·보험사에 유동성을 주어 주식을 사게 하는 장치. 1차 500억 → 2차 550억 → 3차 1,000억위안(한도 5,000억위안)."
+ },
+ "c:vn-capital": {
+  "name": "베트남 자본시장 개방",
+  "en": "Vietnam capital market reform",
+  "desc": "은행 대출에 기댄 자금 조달(신용/GDP 145%)을 주식·국채·회사채·해외차입·FDI로 넓히는 개혁. 연 10% 성장에 5년 1.46조달러 투자가 필요해서다."
+ },
+ "c:ftse-em": {
+  "name": "FTSE 신흥국 편입 (베트남)",
+  "en": "FTSE Russell EM inclusion",
+  "desc": "베트남이 FTSE 프런티어에서 신흥국 지수로 올라가는 단계. 2027년 3월 20%·6월 35%·9월 35% 편입 예정."
+ },
+ "c:msci-em": {
+  "name": "MSCI 신흥국 편입",
+  "en": "MSCI Emerging Markets inclusion",
+  "desc": "베트남 정부 목표는 2030년 전 MSCI EM 편입. 2027년 6월 MSCI 리뷰에서 관찰국 등재 여부가 첫 신호."
+ },
+ "c:cn-localization": {
+  "name": "중국 반도체 장비 국산화",
+  "en": "China semiconductor equipment localization",
+  "desc": "중국 팹에서 자국산 장비 비중. ≈35%(2025) → 42%(2026E) → 2030F ≈56%(Base). 신규 팹 국산 50% 의무화. 식각·증착이 앞서고 노광은 1% 미만."
+ },
+ "c:cpu-gpu-ratio": {
+  "name": "서버 CPU:GPU 비율",
+  "en": "Server CPU-to-GPU ratio",
+  "desc": "GPU 하나당 서버 CPU 수. 학습 서버는 1:4(0.25)인데 에이전트는 계획·도구 호출을 CPU가 처리해 2030년 Base 1.1배로 오른다는 NH 가정. 서버 CPU 출하 3,000만 → 7,800만 개의 근거."
+ },
+ "c:ai-security": {
+  "name": "AI 사이버보안",
+  "en": "AI-era cybersecurity",
+  "desc": "에이전트마다 신원·권한이 생기고 AI로 공격이 빨라져 보안이 AI 도입 속도를 정한다는 논리. ETF BUG·CIBR, 종목 팔로알토."
+ },
+ "c:onsite-power": {
+  "name": "온사이트 전력",
+  "en": "On-site power",
+  "desc": "계통 연결을 기다리지 않고 데이터센터 옆에서 바로 만드는 전기(연료전지·가스엔진·배터리). 확보까지 0~7개월 vs 대형 가스터빈 60~72개월."
+ },
+ "c:etf": {
+  "name": "ETF",
+  "en": "Exchange-traded fund",
+  "desc": "지수·테마를 그대로 따라가도록 만든 상장 펀드. NH 2027은 테마 6개와 금·금광에 ETF를 붙였다. 새 테마 ETF는 순자산이 작아(수백만~수천만 달러) 유동성을 따로 봐야 한다."
+ },
+ "c:fcbga": {
+  "name": "FC-BGA 기판",
+  "en": "Flip-chip ball grid array substrate",
+  "desc": "AI 칩·CPU를 메인보드에 잇는 패키지 기판. T-Glass CCL 코어 위아래로 ABF 절연층과 구리 회로를 20~30층 이상 쌓는다. 대면적·고다층이 될수록 휨·신호 손실이 문제."
+ },
+ "c:abf": {
+  "name": "ABF (빌드업 필름)",
+  "en": "Ajinomoto Build-up Film",
+  "desc": "FC-BGA 기판 층 사이 절연 필름. 아지노모토가 약 95%를 만들고 신공장은 2032년 — 2027년부터 부족이 커진다(≈10% → ≈45%, 2026E → 2028F). 중국 Wazam이 대체(CBF) 양산."
+ },
+ "c:t-glass": {
+  "name": "T-Glass (저열팽창 유리섬유)",
+  "en": "Low-CTE glass fabric",
+  "desc": "열팽창계수 2.8(×10⁻⁶/℃)로 일반 E-Glass(5.6)의 절반이라 큰 AI 기판이 덜 휜다. 닛토보 독점. 부족분이 E-Glass로 몰려 7628 패브릭 값이 3.7배."
+ },
+ "c:hvlp": {
+  "name": "HVLP 동박",
+  "en": "Hyper Very Low Profile copper foil",
+  "desc": "표면이 아주 매끈한 동박. 224Gbps 신호는 도체 표면으로만 흘러(표피효과) 거칠면 손실이 크다. Rubin은 HVLP4(Rz 0.5~0.8μm), Rubin Ultra는 HVLP5(<0.5μm)."
+ },
+ "co:palantir": {
+  "name": "팔란티어",
+  "en": "Palantir Technologies (PLTR)",
+  "desc": "데이터 분석·AI 운영 플랫폼(Gotham·Foundry·AIP). NH 2027 AI Enabler 최선호. FY3Q26 매출 23.1억달러(+96%), 영업이익률 61.7%, 시총 406.8십억달러."
+ },
+ "co:panw": {
+  "name": "팔로알토 네트웍스",
+  "en": "Palo Alto Networks (PANW)",
+  "desc": "글로벌 1위 사이버보안 플랫폼(NGFW·Cortex XSIAM). NH 2027 AI Enabler 유망종목. 시총 267.2십억달러, FY27/7E 영업이익 4,186백만달러."
+ },
+ "co:ups": {
+  "name": "UPS",
+  "en": "United Parcel Service",
+  "desc": "미국 택배·물류. 아마존 물량 50% 감축 뒤 고마진 고객 확대, 배당수익률 5.9%. NH 2027 Non-AI(운송) 유망종목, 시총 94.6십억달러."
+ },
+ "co:naura": {
+  "name": "북방화창",
+  "en": "NAURA Technology (002371.CN)",
+  "desc": "중국 최대 반도체 장비사(식각·증착·세정 등 가장 넓은 공정). 중국 국산 장비 TAM 비중 약 30%. NH 2027 AI HW 유망종목, 시총 392.1십억위안."
+ },
+ "co:jushi": {
+  "name": "중국거석",
+  "en": "China Jushi (600176.CN)",
+  "desc": "세계 1위 유리섬유(점유율 약 30%). T-Glass 부족으로 E-Glass 수요·단가가 뛰는 수혜. NH 2027 기판 소재 유망종목, 2027F POR ≈7배."
+ },
+ "co:wazam": {
+  "name": "Wazam Material",
+  "en": "Wazam New Materials (603186.CN)",
+  "desc": "중국 CCL·소재 기업. ABF 대체 필름(CBF)을 양산하며 국산화 1순위. NH 2027 기판 소재 최선호, 시총 22.9십억위안."
+ },
+ "co:ajinomoto": {
+  "name": "아지노모토",
+  "en": "Ajinomoto (2802.JP)",
+  "desc": "조미료 회사이자 ABF 필름 세계 약 95% 공급자. 신공장 2032년 가동. 2026.8 중국향 ABF 공급 30% 감축."
+ },
+ "co:nittobo": {
+  "name": "닛토보",
+  "en": "Nitto Boseki (3110.JP)",
+  "desc": "T-Glass(저열팽창 유리섬유) 독점 공급자. E-Glass 라인을 T-Glass로 돌리며 E-Glass 부족을 낳았다."
+ },
+ "co:ibiden": {
+  "name": "이비덴",
+  "en": "Ibiden (4062.JP)",
+  "desc": "하이엔드 FC-BGA 기판 글로벌 1위(엔비디아·인텔). 2028년 1분기 생산능력 3배 계획."
+ },
+ "co:deepseek": {
+  "name": "DeepSeek",
+  "en": "DeepSeek",
+  "desc": "중국 AI 모델 회사. 작업당 비용이 미국 최상위 모델의 수십 분의 1이고 2026년 토큰 호출 점유율 1위(≈25%). 2027년 상반기 본토 상장 예정(기업가치 750억달러)."
+ },
+ "co:moonshot": {
+  "name": "MoonShot AI",
+  "en": "Moonshot AI (Kimi)",
+  "desc": "중국 AI 모델 회사(Kimi). 2027년 상반기 홍콩 상장 예정(기업가치 500억달러)."
+ },
+ "co:databricks": {
+  "name": "Databricks",
+  "en": "Databricks",
+  "desc": "기업 데이터 기반 AI 플랫폼. 2027년 하반기 미국 상장 예정(기업가치 1,900억달러)."
+ },
+ "n:vn": {
+  "name": "베트남",
+  "en": "Vietnam",
+  "desc": "연 10% 성장을 목표로 자본시장을 여는 신흥국. 2026년 3분기 누적 GDP +9.95%, FTSE 신흥국 편입 2027년 단계 진행. NH 2027 '독자적 모멘텀' 시장."
+ },
+ "c:msci-cap": {
+  "name": "MSCI 25/50 캡",
+  "en": "MSCI 25/50 capping",
+  "desc": "미국 상장 펀드의 분산 요건(분기 말 한 종목 25% 이하, 5% 넘는 종목 합계 50% 이하) 때문에 MSCI가 2·5·8·11월 리뷰 때 그 종목 비중을 22.5%로 낮추는 규칙. 하나는 2026년 삼성전자·SK하이닉스 외국인 매도의 핵심 원인으로 본다(5월 SK하이닉스 −6.0조원 추정)."
+ },
+ "c:fin-invest-flow": {
+  "name": "금융투자 순매수",
+  "en": "Financial-investment (broker) net buying",
+  "desc": "거래소 투자자 구분 '금융투자'(증권사 등 고유 계좌)의 주식 순매수. 개인·연금 돈이 ETF로 들어오면 LP인 증권사가 주식을 사서 여기에 잡힌다. 유진: 2026년 1~10월 KOSPI 73조원, 월 10조원을 넘은 달 KOSPI 19~31% 상승."
+ },
+ "c:stock-picking-mkt": {
+  "name": "종목장세",
+  "en": "Stock-picker's market",
+  "desc": "이미 오른 종목이 더 오르는 힘이 강한 장(3개월 가격 모멘텀 롱숏이 플러스). 하나: 2018년 이후 드물고, 변동성·반도체 쏠림 정점 뒤 4개월째부터 나타났다."
+ },
+ "c:multi-factor": {
+  "name": "멀티팩터 (이익상향·기관빈집·개인순매수)",
+  "en": "Multi-factor screen",
+  "desc": "하나 2027 퀀트 전략의 종목 고르기 조합: 영업이익 전망 상향 + 기관이 아직 안 산 종목(빈집) + 개인 순매수 상위를 2:2:1로 섞는다. 과거 변동성·쏠림 정점 전후 24번 중 24번 플러스."
+ },
+ "c:yield-gap": {
+  "name": "주식-채권 일드 갭",
+  "en": "Equity–bond yield gap",
+  "desc": "주식 기대수익률(1 ÷ 선행 PER) − 미국 30년 국채 금리. 유진: 채권 금리가 0.4%p 이상 높았던 구간 뒤 S&P500 수익률이 약하고 장기채가 나았다. PER 18배면 주식 기대수익률 5.6%."
+ },
+ "c:etf-flow-signal": {
+  "name": "ETF 자금 유출 매수 신호",
+  "en": "ETF outflow buy signal",
+  "desc": "테마 ETF의 4주 자금 유입 ÷ 순자산이 과거 1년 반~2년 평균보다 크게 낮을 때(z-score −1.2~−1.6 이하) 사서 14주 보유하는 유진의 시험 전략. 8개 테마 24건 중 20건 수익."
+ },
+ "c:dividend-growth": {
+  "name": "배당 성장주",
+  "en": "Dividend growth stocks",
+  "desc": "해마다 배당을 늘려 온 기업. 퀄리티 주식의 성격을 보인다(SCHD 지수: 10년 연속 배당 + FCF/부채·ROE·배당수익률·5년 배당성장률). 유진 국내 예: 포스코인터내셔널·에스엘·오리온홀딩스·NH투자증권."
+ },
+ "c:covered-call": {
+  "name": "커버드콜 ETF",
+  "en": "Covered-call ETF",
+  "desc": "주식·채권을 들고 콜옵션을 팔아 받은 프리미엄을 분배금으로 주는 ETF. 분배금이 커지는 대신 크게 오를 때 이익을 일부 포기한다. 유진 추천: 미국배당다우존스·미국 30년 국채 커버드콜."
+ },
+ "c:hy-spread": {
+  "name": "하이일드 스프레드",
+  "en": "High-yield spread",
+  "desc": "투기등급 회사채 금리 − 국채 금리. 하나: 미국 하이일드 스프레드 60일 변화와 코스피 외국인 순매수의 상관 −0.58 — 스프레드가 줄 때 외국인이 돌아온다."
+ },
+ "c:vix": {
+  "name": "VIX",
+  "en": "CBOE Volatility Index",
+  "desc": "S&P500 옵션으로 계산한 미국 주식 변동성 지수(공포 지수). 하나: VIX 고점 통과 뒤 3개월 외국인은 17번 중 14번 코스피를 순매수."
+ },
+ "c:circular-deal": {
+  "name": "순환투자 (엔비디아)",
+  "en": "Circular financing",
+  "desc": "엔비디아가 AI 모델·네오클라우드 회사(OpenAI·앤트로픽·코어위브 등)에 지분 투자·보증을 하고, 그 돈이 다시 엔비디아 칩 구매로 돌아오는 구조. 미래에셋은 CEO 사임 뒤 지속 여부를 AI Capex의 위험으로 본다."
+ },
+ "c:blue-wave": {
+  "name": "블루웨이브 (2028)",
+  "en": "Blue wave",
+  "desc": "민주당이 대통령·상원·하원을 모두 가져가는 것. 2026 중간선거 뒤 예측시장(Kalshi) 2028 블루웨이브 확률 64%(미래에셋)."
+ },
+ "co:posco-intl": {
+  "name": "포스코인터내셔널",
+  "en": "POSCO International",
+  "code": "047050",
+  "desc": "종합상사·에너지(가스전). 유진 배당 성장주: DPS 1,850 → 2,850원(2026F), 배당수익률 5.8%(11/12)."
+ },
+ "co:sl-corp": {
+  "name": "에스엘",
+  "en": "SL Corp.",
+  "code": "005850",
+  "desc": "자동차 램프. 유진 배당 성장주: DPS 2,770 → 3,270원, 배당수익률 7.1%, 시총 ÷ 내년 영업이익 4.4배."
+ },
+ "co:orion-holdings": {
+  "name": "오리온홀딩스",
+  "en": "Orion Holdings",
+  "code": "001800",
+  "desc": "오리온 지주사. 유진 배당 성장주: DPS 1,100 → 1,500원, 배당수익률 6.4%."
+ },
+ "co:snowflake": {
+  "name": "스노우플레이크",
+  "en": "Snowflake (SNOW)",
+  "desc": "데이터 클라우드 플랫폼. AI 제품(코딩 에이전트·CoWork) 도입이 기존 사용량까지 늘려 매출 성장이 가이던스를 7%p 상회(하나 김재임 Top pick)."
+ },
+ "co:crowdstrike": {
+  "name": "크라우드스트라이크",
+  "en": "CrowdStrike (CRWD)",
+  "desc": "엔드포인트·클라우드 보안. FY27 순신규 ARR 가이던스를 2개 분기 만에 22.5% → 34%로 상향(하나 김재임 Top pick)."
+ },
+ "co:datadog": {
+  "name": "데이터독",
+  "en": "Datadog (DDOG)",
+  "desc": "IT 모니터링·옵저버빌리티. AI 운영이 복잡해질수록 수요가 커지는 수혜주, Non-AI 고객 매출도 가속(하나 김재임 Top pick)."
+ },
+ "co:huawei": {
+  "name": "화웨이",
+  "en": "Huawei",
+  "desc": "중국 AI 칩(Ascend)·시스템(CloudMatrix·Atlas SuperPoD) 업체. 개별 칩은 엔비디아 H100 이하, 병목은 HBM(하나 백승혜)."
+ },
+ "co:salesforce": {
+  "name": "세일즈포스",
+  "en": "Salesforce (CRM)",
+  "desc": "CRM SaaS. 앤트로픽과 '클로드포스' 공동 출시, 에이전트포스로 맥락·권한·실행을 SaaS가 유지하는 공존 전략."
+ },
+ "co:servicenow": {
+  "name": "서비스나우",
+  "en": "ServiceNow (NOW)",
+  "desc": "업무 자동화 SaaS. 2026 YTD −39.4%로 AI 잠식 우려의 대표 종목, 워크플로우 실행 계층을 핵심 자산으로 내세움."
+ },
+ "co:cambricon": {
+  "name": "캠브리콘",
+  "en": "Cambricon (688256.CH)",
+  "desc": "중국 AI 칩 팹리스. 시총 113.5조원, 2027F PER 43.7배(하나 백승혜). HBM 공급 병목으로 출하 전망 보수적."
+ },
+ "c:distillation": {
+  "name": "증류",
+  "en": "Distillation",
+  "desc": "학습이 끝난 최첨단 모델의 출력으로 다른 모델을 학습시켜 연산·비용을 줄이는 방법. 앤트로픽·OpenAI는 중국 업체의 무단 증류를 보고(하나 백승혜 p.35~36)."
+ },
+ "c:saas-seat": {
+  "name": "SaaS 좌석 과금",
+  "en": "SaaS seat pricing",
+  "desc": "사용자 수(seat)에 따라 내는 SaaS 과금. AI 에이전트가 UI를 건너뛰고 API를 호출하면 좌석 수가 줄어 사용량·성과 과금으로 옮겨 가야 한다는 압력(가트너: 2030년 최대 20% 노출)."
+ },
+ "c:open-weight": {
+  "name": "오픈웨이트 모델",
+  "en": "Open-weight model",
+  "desc": "가중치를 공개해 누구나 자기 서버에서 돌릴 수 있는 AI 모델. 중국 모델 대부분이 이 방식이라 값이 싸고 빠르게 퍼진다."
+ },
+ "co:lockheed": {
+  "name": "록히드마틴",
+  "en": "Lockheed Martin (LMT)",
+  "desc": "미국 방산 대형주. PAC-3 MSE 600 → 2,000발, THAAD 96 → 400발 증산 계약(하나 강재구 차선호). 시총 136.4B달러."
+ },
+ "co:rtx": {
+  "name": "RTX",
+  "en": "RTX (RTX)",
+  "desc": "미국 방산 대형주(하나 강재구 최선호). 토마호크 연 1,000발 이상 등 증산 목표. 시총 267.2B달러."
+ },
+ "co:unitree": {
+  "name": "유니트리",
+  "en": "Unitree (688836.CH)",
+  "desc": "중국 휴머노이드. 시총 50.0조원, 2027F PER 235.5배(하나 백승혜 선호)."
+ },
+ "co:walmart": {
+  "name": "월마트",
+  "en": "Walmart (WMT)",
+  "desc": "미국 최대 유통. 하나 강재구 소비 종목(시총 1.0T달러), iM은 트레이드다운 수혜 할인점."
+ },
+ "co:arista": {
+  "name": "아리스타 네트웍스",
+  "en": "Arista Networks (ANET)",
+  "desc": "AI 네트워크. 2027 AI Fabric 매출 목표 70억달러(+100%). 시총 235.5B달러."
+ },
+ "co:atlassian": {
+  "name": "아틀라시안",
+  "en": "Atlassian (TEAM)",
+  "desc": "협업 SaaS, 에이전트 Rovo 수익화(하나 강재구 생산성 혁신). 시총 35.5B달러."
+ },
+ "co:visa": {
+  "name": "비자",
+  "en": "Visa (V)",
+  "desc": "결제망. 고용 기반 소비·크로스보더 결제(하나 강재구). 시총 777.6B달러."
+ },
+ "co:wayfair": {
+  "name": "웨이페어",
+  "en": "Wayfair (W)",
+  "desc": "온라인 가구. 에이전틱 쇼핑 협력·주택 회복(하나 강재구). 시총 14.6B달러."
+ },
+ "c:bottleneck": {
+  "name": "병목 (Bottleneck)",
+  "en": "Bottleneck",
+  "desc": "산업 수요가 늘어도 특정 자원·설비의 공급이 모자라 전체 성장을 막는 지점. 미래 2027 테마는 성장률이 아니라 병목을 쥔 기업을 고른다."
+ },
+ "c:copper": {
+  "name": "구리 정광·제련수수료(TC)",
+  "en": "Copper concentrate / TC",
+  "desc": "구리 광석을 갈아 만든 중간 원료(정광)와 제련소가 받는 수수료(TC). TC가 마이너스면 외부 정광에 의존하는 제련소가 불리하고 자체 광산 기업이 유리하다(미래 2027: 아시아 현물 TC −242달러/톤)."
+ },
+ "c:product-tanker": {
+  "name": "제품운반선",
+  "en": "Product tanker",
+  "desc": "휘발유·경유·항공유 같은 정제유를 나르는 유조선(LR2·LR1·MR). 항로가 길어지면 같은 물량에 선박이 더 필요해 선복이 모자란다(미래 2027)."
+ },
+ "c:credit-spread": {
+  "name": "신용스프레드",
+  "en": "Credit spread (OAS)",
+  "desc": "회사채 금리와 국채 금리의 차이. 넓어지면 기업의 자금조달 비용이 늘고 신용 우려가 커진다. 하이퍼스케일러 장기 스프레드 60 → 160bp(IBK), CCC−B 등급 격차는 상위 1%(하나 장치영)."
+ },
+ "c:ai-infra-finance": {
+  "name": "AI 인프라 금융",
+  "en": "AI infrastructure finance",
+  "desc": "AI 데이터센터·장비를 회사채·사모신용·SPV 임대·GPU 담보대출로 대는 구조. 자산 소유와 자금조달이 분리된다(브로드컴-앤트로픽 630억달러, 미래)."
+ },
+ "c:operating-leverage": {
+  "name": "영업레버리지 (DOL)",
+  "en": "Degree of operating leverage",
+  "desc": "매출이 변할 때 영업이익이 얼마나 민감하게 변하나. 낮을수록 매출이 둔화해도 이익이 덜 흔들린다(하나 장치영 이익방어형 기준)."
+ },
+ "c:agentic-commerce": {
+  "name": "AI 에이전트 쇼핑·결제",
+  "en": "Agentic commerce",
+  "desc": "AI가 상품 탐색·구매·결제를 대행하는 거래. 재고·배송을 쥔 대형 유통과 승인·보안을 맡는 결제 네트워크가 수혜(하나 장치영: AI 구매의 약 80%는 아마존·대형 할인점에서 완료)."
+ },
+ "c:nhi": {
+  "name": "비인간 신원 (NHI)",
+  "en": "Non-human identity",
+  "desc": "봇·서비스 계정·API·AI 에이전트가 갖는 신원. 사람 계정 하나에 기계 계정이 여럿 붙어 권한 오류가 퍼진다(미래 2027: 에이전트 도입 79% vs 전용 신원보안 도구 2%)."
+ },
+ "c:lockup": {
+  "name": "보호예수 (락업)",
+  "en": "Lock-up",
+  "desc": "상장 뒤 일정 기간 기존 주주의 매도를 막는 제도. 해제되면 물량이 풀려 주가가 흔들린다(앤트로픽: 상장일 최대 3.15억주, 180일 2,490억달러 등, NH)."
+ },
+ "c:ipo": {
+  "name": "IPO (기업공개)",
+  "en": "Initial public offering",
+  "desc": "비상장 기업이 주식시장에 처음 상장하며 돈을 조달하는 일. 공모 금액·시총·락업·지수 편입이 단기 수급을 정한다."
+ },
+ "c:nrr": {
+  "name": "순매출유지율 (NRR)",
+  "en": "Net revenue retention",
+  "desc": "기존 고객이 1년 뒤 얼마나 더 쓰는가. 900%면 평균 9배(앤트로픽 3Q26 NH)."
+ },
+ "co:fcx": {
+  "name": "프리포트-맥모란",
+  "en": "Freeport-McMoRan (FCX)",
+  "desc": "구리 광산 대형사. 인도네시아 그라스버그(지분 48.76%) 사고 뒤 복구 중. 시총 98.4조원(미래, 11/18)."
+ },
+ "co:mp-materials": {
+  "name": "MP 머티리얼스",
+  "en": "MP Materials (MP)",
+  "desc": "미국의 비중국 희토류(NdPr) 광산·분리·자석 기업. 3Q26 NdPr 생산 1,018톤. 시총 8.5조원(미래)."
+ },
+ "co:stng": {
+  "name": "스콜피오 탱커스",
+  "en": "Scorpio Tankers (STNG)",
+  "desc": "제품운반선 74척(LR2 25·MR 35), 평균 선령 10.3년. 시총 5.4조원, 올해 +55.0%(미래 11/18)."
+ },
+ "co:xylem": {
+  "name": "자일럼",
+  "en": "Xylem (XYL)",
+  "desc": "수처리·계측·제어 솔루션. 3Q26 측정·제어 주문 +29.5%인데 매출 −5%. 시총 29.1조원(미래)."
+ },
+ "co:digital-realty": {
+  "name": "디지털 리얼티",
+  "en": "Digital Realty (DLR)",
+  "desc": "데이터센터 리츠. 갱신 현금임대료 +11.8%, 미개시 임대 18억달러. 시총 91.5조원(미래)."
+ },
+ "co:equinix": {
+  "name": "에퀴닉스",
+  "en": "Equinix (EQIX)",
+  "desc": "데이터센터·상호연결 리츠. 경쟁력은 공간보다 연결. 시총 136.7조원(미래)."
+ },
+ "c:bond-duration": {
+  "name": "채권 듀레이션 전략",
+  "en": "Duration positioning",
+  "desc": "채권 금리 변화에 대한 가격 민감도를 늘리거나 줄이는 전략. 하나 채권팀: 인상 사이클인 2026년은 '축소', 인상이 끝나는 2027년은 '확대'."
+ },
+ "c:rate-cycle-end": {
+  "name": "인상 사이클의 끝",
+  "en": "End of the hiking cycle",
+  "desc": "중앙은행이 마지막으로 기준금리를 올린 뒤에는 보통 10년 금리가 내려왔다는 과거 경로(7개국 40번 인상 사이클). 하나: 미국 12월·3월, 한국 11월·2월이 마지막 인상."
+ },
+ "c:growth-momentum": {
+  "name": "성장·물가 모멘텀 국면",
+  "en": "Growth–inflation momentum",
+  "desc": "성장과 물가의 '수준'이 아니라 '변화'를 정규화해 과열·둔화·골디락스·스태그플레이션으로 나눈 틀. 하나: 2026Q3 과열 → 2027Q4 둔화(미국·한국)."
+ },
+ "c:ois-2y2y": {
+  "name": "OIS 2y2y (최종금리 기대)",
+  "en": "OIS 2y2y",
+  "desc": "2년 뒤부터 2년간의 정책금리 기대(시장이 보는 최종금리). 하나 허성우: 최종금리 4.50% 기대에 약 50bp를 더한 5.0%가 미국 10년물 적정 수준."
+ },
+ "c:credit-supply-gap": {
+  "name": "비유동 수급량 (국내 신용채권)",
+  "en": "Illiquid credit supply",
+  "desc": "신용채권 잔존액에서 장외시장 투자자 잔액을 뺀 값. 만기보유 위주의 공사채·은행채가 늘며 2010년 말 91조원 → 2026.10 426조원(하나 김상만)."
+ },
+ "c:earnings-revision": {
+  "name": "이익 추정치 하향 조정",
+  "en": "Earnings estimate downgrades",
+  "desc": "컨센서스 순이익이 내려가는 국면. 하나 이재만: 2027 코스피 순이익 −20%·PER 8배(하향 해 평균)를 가정하면 상단 8,500P."
+ },
+ "c:sector-rotation": {
+  "name": "주도업종 순환 (이익 증가율 변화)",
+  "en": "Leading-sector rotation",
+  "desc": "이익 규모가 아니라 이익 증가율이 올라가는 업종이 지수를 이끈다는 틀. 하나 이재만: 코스피 상반기 2차전지·IT하드웨어, 하반기 제약/바이오·자동차."
+ },
+ "c:anti-involution": {
+  "name": "반내권(反内卷)",
+  "en": "Anti-involution",
+  "desc": "중국의 과당경쟁·과잉공급을 줄이는 정책. 하나 김경환: 2027년에 기대에서 실적으로, 전통 업종 CAPA 축소·마진 회복."
+ },
+ "c:blended-portfolio": {
+  "name": "혼합형 포트폴리오",
+  "en": "Blended portfolio",
+  "desc": "AI 성장주를 가지되 방어적 기업·우량채권·실물 헤지를 함께 담는 구성(하나 이영주)."
+ },
+ "c:vn-deposit-rate": {
+  "name": "베트남 예금금리와 신용 확대",
+  "en": "Vietnam deposit rate",
+  "desc": "대출이 예금보다 빨리 늘면 은행이 예금금리를 올려 주식 매력과 거래대금이 줄어든다(하나 김근아 p.64)."
+ },
+ "c:llm-cost-index": {
+  "name": "LLM 토큰 지출 지수",
+  "en": "LLM token cost index",
+  "desc": "글로벌 LLM 100만 토큰당 가중평균 비용(Silicon Data). 6개월 두 배 가까이 올랐다가 고점 대비 약 61% 하락(하나 박승진)."
+ },
+ "c:gold-silver-ratio": {
+  "name": "금/은 비율",
+  "en": "Gold-Silver Ratio",
+  "desc": "금 1온스 값이 은 몇 온스인지. LS는 장기 레인지를 72~92로 보고, 2026년 1분기 붐-버스트 뒤 다시 그 안으로 돌아왔다고 한다."
+ },
+ "c:gold-definancialization": {
+  "name": "금의 탈금융화",
+  "en": "Gold de-financialization",
+  "desc": "2000년대에 금 가격이 실질금리·달러 같은 금융 변수를 따라 움직였는데, 2022년 러우 전쟁 뒤 중앙은행 매입이 늘면서 그 관계에서 벗어난 현상(LS)."
+ },
+ "c:cb-gold-buying": {
+  "name": "중앙은행 금 매입",
+  "en": "Central bank gold buying",
+  "desc": "신흥국 중앙은행이 준비자산으로 금을 사는 것. 2022~2024년 연 1,000톤 안팎, 2026년은 1분기 러시아·터키 매각 뒤 2~3분기에 급증(LS)."
+ },
+ "c:gold-hike-low": {
+  "name": "금리 인상 국면의 금 저점",
+  "en": "Gold bottom in hiking cycle",
+  "desc": "지난 두 번의 미국 금리 인상 사이클에서 금은 인상 초기에 급락하고 중반 이후에 저점을 찍었다(2022년 11월). LS는 지금도 같다고 보고 인상 국면을 저가 매수 기회로 본다."
+ },
+ "c:copper-us-stockpile": {
+  "name": "미국 구리 재고 비축",
+  "en": "US copper stockpiling",
+  "desc": "2027년 미국 구리 관세 예상으로 구리가 미국으로 옮겨져 잠긴 것. 장부상 수급이 실제보다 빡빡해 보이고 가격을 약 30% 밀어 올린 것으로 LS가 추정한다."
+ },
+ "c:new-demand-crowding": {
+  "name": "신규 수요의 전통 수요 구축",
+  "en": "New demand crowding out legacy demand",
+  "desc": "가격에 둔감한 데이터센터·전력화 수요가 늘어 가격을 올리고, 가격에 민감한 전통 수요(건설·가전 등)가 밀려나는 현상(LS의 구리 분석)."
+ },
+ "c:india-copper-intensity": {
+  "name": "인도 1인당 구리 수요",
+  "en": "India per-capita copper demand",
+  "desc": "인도의 1인당 구리 수요는 연 0.9kg. 성장하면 5kg까지 늘 것이라는 전망으로 2035년 구리 수요 증가율이 연 2.8%(기본)~4%(가속)(LS·Trafigura)."
+ },
+ "c:commodity-cycle": {
+  "name": "원자재 사이클",
+  "en": "Commodity cycle",
+  "desc": "에너지·귀금속·비철·농산물이 돌아가며 오르는 흐름. LS는 지난 4년 상승 사이클이 에너지 급등으로 마무리될 가능성을 짚는다(금리 인상·달러 강세 재개)."
+ },
+ "c:ai-trust-shock": {
+  "name": "AI 신뢰 쇼크",
+  "en": "AI trust shock",
+  "desc": "2026-11 엔비디아 SEC 회계 조사 보도·지역별 매출 기준 변경·10-Q 제출 지연으로 AI 하드웨어 주가가 이익이 아니라 신뢰·할인율 때문에 빠진 일."
+ },
+ "c:mdd": {
+  "name": "MDD (고점 대비 최대 낙폭)",
+  "en": "Maximum drawdown",
+  "desc": "직전 고점에서 저점까지 빠진 비율. KOSPI는 IMF −64.7%·금융위기 −54.1%·IT버블 −52.7%, 이번 −46.6%(NH)."
+ },
+ "c:stab-fund": {
+  "name": "증권시장안정펀드",
+  "en": "Market stabilization fund",
+  "desc": "정부·금융권이 주식을 사 주는 기금. 한국은 2008년 이후 집행 없음, 대만 NSF는 올해 10번째 개입 승인(NH)."
+ },
+ "c:undershoot": {
+  "name": "언더슈팅",
+  "en": "Undershoot",
+  "desc": "이익은 늘었는데 가격만 빠져 PER·PBR이 역사적 저점 아래로 내려간 상태(대신: PER 3.4배·PBR 0.84배)."
+ },
+ "c:support-zone": {
+  "name": "지지권 (확률가중 저점)",
+  "en": "Support zone",
+  "desc": "파동·되돌림·낙폭·밸류가 같은 자리를 가리키는 가격대. 대신 1차 4,510~4,580P(50%)·2차 4,320~4,400P(40%)."
+ },
+ "c:ai-dc-capacity": {
+  "name": "AI 데이터센터 용량 (GW)",
+  "en": "AI DC capacity",
+  "desc": "세계 AI 서버가 쓰는 전력 용량. SK: 2025년 말 31GW → 2027년 말 102GW."
+ },
+ "c:rent-required": {
+  "name": "필요 임대 매출",
+  "en": "Required rent",
+  "desc": "서버 사업자가 IT 기기 투자를 3년 안에 회수하려고 받아야 하는 연 임대료. SK: 2027 신규분 약 $315B."
+ },
+ "c:consumer-agent": {
+  "name": "Consumer Agent (Meta Muse)",
+  "en": "Consumer agent",
+  "desc": "일정·메일·쇼핑·결제를 대신하는 개인용 AI 에이전트. SK: Muse 2028년 말 ARR Neutral $40B·Good $193B."
+ },
+ "c:bubble-compare": {
+  "name": "버블 비교 (멀티플 주도 vs 이익 주도)",
+  "en": "Bubble comparison",
+  "desc": "닷컴·ARK는 멀티플이 끌어올렸고 AI 랠리는 이익이 끌어올렸다는 한화의 비교."
+ },
+ "c:kospi-band-27": {
+  "name": "KOSPI 2027 밴드",
+  "en": "KOSPI 2027 band",
+  "desc": "연간 지수 범위를 P/B(자산 대비 값)×BPS로 잡은 것. LS 4,300~6,500(P/B 0.8~1.21배), IBK 5,000~8,000(P/B 1~1.5배)."
+ },
+ "c:implied-earn-cut": {
+  "name": "내재 감익",
+  "en": "Implied earnings cut",
+  "desc": "현재 P/B가 ROE-P/B 회귀선에서 말해 주는 ROE가 컨센서스보다 얼마나 낮은지. 시장이 이익이 그만큼 줄 것으로 값을 매겼다는 뜻. LS: 코스피 55%, 삼전·닉스 등 7종목 제외 20%."
+ },
+ "c:target-liquidity": {
+  "name": "표적 유동성",
+  "en": "Targeted liquidity",
+  "desc": "LS 용어. 빅테크·정부가 가격보다 납기·물량을 앞세워 특정 공급망에만 돈을 쏟는 것. 범용 유동성(경제 전반에 퍼지는 돈)과 구분."
+ },
+ "c:margin-relabel": {
+  "name": "마진 리레이팅 4단계",
+  "en": "Margin re-rating stages",
+  "desc": "LS 틀. ①마진이 과거 상단 돌파 ②마진 개선 속도 정점 ③상대주가 정점 ④이익 증가율 정점. 4단계면 끝난 업종, 1단계면 막 시작."
+ },
+ "c:offbalance-3t": {
+  "name": "장부 외 의무 $3조",
+  "en": "Off-balance obligations",
+  "desc": "연준 11월 금융안정보고서: 7대 빅테크·엔비디아의 미개시 장기 리스 $1조 초과 + 잔존가치 보증·인수 약정 $2조 초과."
+ },
+ "c:corp-debt-speed": {
+  "name": "기업부채 증가속도",
+  "en": "Corporate debt speed",
+  "desc": "기업부채/GDP를 3년 전과 비교한 변화(%p). LS: +8%p를 넘으면 버블 붕괴 신호, 지금은 72.5% vs 78.4%로 −5.9%p."
+ },
+ "c:c26-weight": {
+  "name": "반도체 가중치 (연쇄가중)",
+  "en": "C26 chain weight",
+  "desc": "한국 GDP 성장 기여도 = 전년 명목 비중 × 올해 물량 증가율. 2026년 가격 급등은 성장률에 안 잡히고 2027년 가중치(20%대)를 키운다(LS 최광혁)."
+ },
+ "c:foreign-holding": {
+  "name": "외국인 코스피 지분율·시총",
+  "en": "Foreign holding",
+  "desc": "IBK: 지분율 37.2%, 외국인 시총 약 1,400조원(2010년 이후 평균 580조원). 매도 압력이 2027년에도 이어질 수 있다고 봄."
+ },
+ "c:circular-finance": {
+  "name": "순환금융",
+  "en": "Circular financing",
+  "desc": "GPU 공급사의 투자금이 AI 연구소를 거쳐 클라우드로 흐르고 다시 GPU 매출로 돌아오는 닫힌 고리. 고리 안 매출은 커져도 밖에서 들어오는 새 돈은 크레딧(회사채·사모신용·SPV)과 AI 최종매출 두 길뿐이다(iM 김준영)."
+ },
+ "c:credit-phase-map": {
+  "name": "크레딧 위상도",
+  "en": "Credit spread phase map",
+  "desc": "스프레드의 위치(과거 평균 대비 Z-score)와 변화 속도를 가로·세로로 놓고 4국면(낮은 수준 확대·높은 수준 확대·높은 수준 축소·낮은 수준 축소)으로 나눠 편입 시점을 보는 도식. 계절성을 분리해 본다(iM 이승재)."
+ },
+ "c:neutral-rate": {
+  "name": "중립금리",
+  "en": "Neutral rate (r*)",
+  "desc": "경기를 뜨겁게도 차갑게도 하지 않는 정책금리 수준. 국내 명목 중립금리는 팬데믹 이후 1.7%에서 2.6%로 반등했고 iM은 26~27년 2.5~3.0%(중심 2.75%)로 본다."
+ },
+ "c:r-minus-g": {
+  "name": "r−g (금리 − 명목성장률)",
+  "en": "r minus g",
+  "desc": "10년 국채금리(r)와 명목 GDP 성장률(g)의 차이. g가 r보다 높으면 이자 부담을 성장이 덮는다. 명목성장률이 금리를 밑돌 때 크레딧 스프레드가 크게 벌어졌다(iM 이승재)."
+ },
+ "c:hft-turnover": {
+  "name": "외국인 고빈도 매매",
+  "en": "High-frequency turnover",
+  "desc": "외국인이 순매수 방향과 상관없이 하루 안에 사고팔아 거래대금만 키우는 매매. 미래에셋은 거래대금 내 외국인 비중이 직전 3일 평균보다 10%p 넘게 뛴 종목이 평균 −0.2%, 산업 대비 −0.63%p로 부진했다고 본다. 순매수보다 거래대금 비중이 위험 신호다."
+ },
+ "c:dma": {
+  "name": "DMA (직접시장접근)",
+  "en": "Direct market access",
+  "desc": "증권사 서버를 거쳐 거래소에 낮은 지연으로 바로 주문을 내는 방식. 외국인 초단기 매매가 이 경로로 이뤄지고, 상위 5개사의 올해 DMA 수익은 약 3,703억원으로 추정된다(미래 p.7)."
+ },
+ "c:cta": {
+  "name": "CTA (추세추종 펀드)",
+  "en": "Commodity trading advisor",
+  "desc": "주식·채권·통화·원자재 선물로 추세를 따라 사고파는 헤지펀드. 추세가 꺾이면 레버리지와 증거금 때문에 한꺼번에 포지션을 줄여 급락을 키운다. 미래는 코스피200 1·3개월 수익률 부호 변화와 VKOSPI로 전환 시점을 어림한다."
+ },
+ "c:non-arb": {
+  "name": "비차익 거래",
+  "en": "Non-arbitrage program trading",
+  "desc": "같은 주체가 코스피 15종목 이상 또는 코스닥 10종목 이상을 한꺼번에 사고파는 프로그램 매매. 방향성 매매라 지속성이 높다. 2026년(11/20)까지 5,190조원으로 2025년 연간(2,453조원)의 2.1배."
+ },
+ "c:odte": {
+  "name": "0DTE 옵션 (당일 만기)",
+  "en": "Zero days to expiry option",
+  "desc": "만기가 당일인 옵션. 미국 S&P 500 옵션 일평균 547만 계약 중 358만 계약(65.4%)이 당일 만기(2026.10). 코스피200은 위클리 비중이 56.4%에서 75.2%로 올랐다."
+ },
+ "c:gamma-hedge": {
+  "name": "감마 헤지 매매",
+  "en": "Dealer gamma hedging",
+  "desc": "옵션을 판 딜러가 가격이 행사가에 가까워질수록 헤지용 현물을 사고파는 것. 풋 매수가 몰리면 풋 매도 딜러가 주식을 팔아 낙폭을 키운다(11/20 S&P 500 −3.7%)."
+ },
+ "c:els-knockin": {
+  "name": "ELS 낙인 (녹인)",
+  "en": "ELS knock-in barrier",
+  "desc": "스텝다운 ELS에서 기초자산이 낙인선(예시 50) 아래로 내려간 적이 있으면 만기 때 기준가 미달 시 손실이 확정되는 조건. 낙인 아래 물량이 늘면 이후 수급 부담이 된다. 미상환 ELS 중 낙인 하회 56개·818억원(미래 p.31)."
+ },
+ "c:perp-future": {
+  "name": "무기한 선물",
+  "en": "Perpetual future",
+  "desc": "만기가 없고 펀딩비(주로 8시간마다)를 주고받아 현물 가격에서 멀어지지 않게 하는 선물. 24시간 거래, 월 거래대금 2.4조달러(23.1) → 5조달러(26.9). 한국 종목은 SK하이닉스·삼성전자·현대차 위주."
+ },
+ "c:active-etf": {
+  "name": "액티브 ETF",
+  "en": "Active ETF",
+  "desc": "지수를 그대로 따르지 않고 운용역이 종목을 고르는 ETF. 국내 주식형 98개·순자산 11.7조원(2026.11, 전년 대비 +125%). 고비중 종목 편출 제한이 적고 중소형 비중이 높아 수급 충격이 크다."
+ },
+ "c:etf-concentration": {
+  "name": "ETF 집중화",
+  "en": "ETF concentration",
+  "desc": "TOP2·TOP3·TOP10 같은 주도주+밸류체인 ETF로 신규 상장과 자금이 몰리는 현상. 편입 종목 1~20개 ETF의 비중이 40%에 근접(2025년 하반기~)."
+ },
+ "c:retire-70rule": {
+  "name": "퇴직연금 위험자산 70% 룰",
+  "en": "Pension 70% risk-asset cap",
+  "desc": "퇴직연금 비보장형 잔고 중 위험자산(주식 등)은 최대 70%까지만 담을 수 있고 30%는 현금성·혼합형으로 채우는 규정. DC 75조·IRP 88조원 기준 30% = 22.5조·26.4조원. 완화되면 ETF 자금 유입이 빨라진다."
+ },
+ "c:productive-isa": {
+  "name": "생산적 ISA",
+  "en": "Productive ISA",
+  "desc": "2027년 1월 도입 예정. 한국 자산만 매수 가능하고 전액 비과세 요건. 일본은 신NISA 도입(2024) 이후 일본 주식·ETF 잔고가 +72%·+32% 늘었다(미래 p.17)."
+ },
+ "c:trailing-pbr": {
+  "name": "후행 PBR (Trailing PBR)",
+  "en": "Trailing P/B",
+  "desc": "주가 ÷ 이미 나온 최근 12개월 BPS. 이익 전망을 못 믿을 때 쓰는 밸류 잣대다. 하나 이재만(12월): 코스피 1.03배(삼성전자·SK하이닉스 제외 0.74배), 2025년 8월(반도체 부각 직전) 0.94배 ↔ 지수 4,300p."
+ },
+ "c:vkospi": {
+  "name": "VKOSPI",
+  "en": "KOSPI 200 Volatility Index",
+  "desc": "코스피200 옵션으로 계산한 한국 주식 변동성 지수. 하나 이재만(12월): 현재 58.7%(2026년 평균 59.1, 최소 30.6, 최대 96.9). 이익 증가율(코스피 순이익 2027 +44.1%) 아래로 내려와야 이익 신뢰가 돌아온다고 본다."
+ },
+ "c:put-call": {
+  "name": "Put/Call 비율",
+  "en": "Put/call ratio",
+  "desc": "풋옵션 거래량 ÷ 콜옵션 거래량. 1배를 넘으면 하락에 대비하는 거래가 더 많다는 뜻(공포 쪽). 하나 이재만(12월): 11월 미국 증시 1배 상회, 엔비디아 0.86배(2024년 이후 최고 1.10, 평균 상단 0.72)."
+ },
+ "c:cds": {
+  "name": "CDS 프리미엄",
+  "en": "Credit default swap premium",
+  "desc": "회사가 빚을 못 갚을 위험에 대한 보험료(연 bp). 하나 이재만(12월): 엔비디아 5년물 144bp(고점 145bp), 밸류 급락 전 2026년 8월은 80bp 안팎. 하락 전환이 확인돼야 공포가 가라앉은 것으로 본다."
+ },
+ "c:semi-ni-share": {
+  "name": "S&P500 반도체 순이익 비중",
+  "en": "Semis share of S&P 500 net income",
+  "desc": "S&P500 전체 순이익 중 반도체 업종 몫. 2025년 상반기 7.3% → 2026년 15.8% → 2027년 21.8%(전망). 지금 주가는 2027년 반도체 순이익이 70% 깎여 비중이 7.5%로 돌아가는 것을 반영한 수준이라고 하나 이재만(12월)은 읽는다."
+ },
+ "c:post-crash-leader": {
+  "name": "급락 뒤 주도주 교체",
+  "en": "Leadership change after crashes",
+  "desc": "코스피가 큰 위기(2000 Tech 버블·2003 카드채·2008 금융위기·2020 팬데믹) 뒤 반등할 때는 직전 주도업종이 아니라 새 업종이 이끌었다. 하나 이재만(12월)은 이번에도 이익 증가율이 올라가는 업종(2차전지·제약/바이오·운송·방산)을 눈여겨보라고 한다."
+ },
+ "c:cycle-adj-earnings": {
+  "name": "사이클 조정 이익",
+  "en": "Cycle-adjusted earnings",
+  "desc": "지금 이익 전망(12개월 선행 순이익)에서 과거 하강기 평균 하향 폭의 절반을 미리 깎은 이익. 대신 이경민(12월): 반도체 920.6조원 × (1 − 44.5% ÷ 2) = 715.7조원, 비반도체 199.4조원. 이 이익에 반도체 5배·비반도체 12배를 곱해 1H27 타깃 7,542p를 낸다."
+ },
+ "c:ma-gap": {
+  "name": "이동평균 이격도",
+  "en": "Moving-average gap",
+  "desc": "지수가 200일(또는 120일) 이동평균선에서 얼마나 벗어났는지(%). 마이너스가 클수록 평균보다 많이 빠진 상태. 유진 허재환(12월): 코스피 200일선 6,630pt(11/17 기준)와의 괴리는 2000년 이후 네 번째로 컸다. 대신: 200일 이격도 11/25 −27.9%, 11/27 −24.6%."
+ },
+ "c:m7-premium": {
+  "name": "M7 프리미엄",
+  "en": "Magnificent 7 premium",
+  "desc": "빅테크 7개(M7)의 PER·이익 증가율이 나머지 미국 기업(S&P 493)보다 높던 몫. 유진 허재환(12월): 2026년 3분기부터 나머지 493의 EPS 증가율이 M7을 넘어섰고 M7 PER은 20배 초반으로 2022년 이후 최저."
+ },
+ "c:semi-lt-contract": {
+  "name": "반도체 장기계약",
+  "en": "Long-term memory supply contracts",
+  "desc": "메모리 회사가 고객과 맺는 다년(통상 5년) 공급 계약. 대신 이경민(12월): SK하이닉스는 14개 고객과 2027~28년 생산능력의 절반 이상을 계약, 삼성전자는 대형 고객 10곳과 다년 계약. 가격 범위·선수금이 붙어 이익 변동이 과거 하강기보다 줄 것이라는 근거(이익 하향 절반만 반영)."
+ },
+ "c:window-dressing": {
+  "name": "윈도 드레싱",
+  "en": "Window dressing",
+  "desc": "연말 결산 앞두고 수익률 관리를 위해 낙폭이 컸어도 실적이 받치는 종목을 사 두는 움직임. 유안타(12월): 지수 5,500pt 이하에서 회복탄력성 높은 종목의 저평가 주가·멀티플을 확보하는 시간 싸움이 12월 윈도 드레싱의 본령."
+ },
+ "c:resilience-screen": {
+  "name": "회복탄력성 스크리닝",
+  "en": "Resilience screening",
+  "desc": "급락 뒤 먼저 반등할 종목을 고르는 틀. 유안타: ① 낙폭과대 주가 ② 26년 4Q·27년 실적 모멘텀 ③ 27년 Worst 영업이익이 26년 Best를 넘는지(잠복 불확실성 헤지) 세 가지가 겹치는 업종·종목, 또는 9월 말 대비 27년 순이익 조정률·성장률 변화·2년 MDD 합산 점수 상위 종목(시장이 이익을 믿는 종목)."
+ },
+ "c:kosdaq-select": {
+  "name": "코스닥 셀렉트(승강제) 지수",
+  "en": "KOSDAQ Select segment index",
+  "desc": "2027년 출시 예정인 코스닥 상위 세그먼트 지수. 유안타는 나스닥 글로벌 셀렉트 방법론을 본떠 유동시총·거래대금 상위 25%, 주가 5,000원 이상, 유동비율 35% 이상에 재무기준(3년 흑자·시총 상위 등) 하나 이상을 만족하는 81개를 예상 후보로 계산(리포트 추정)."
+ },
+ "c:leader-gap": {
+  "name": "주도주 공백기",
+  "en": "Leadership gap",
+  "desc": "시총 상위 50위 중 2년 수익률 +100% 이상·KOSPI 초과수익 +50%p 이상인 대형 주도주가 10개 미만인 국면. 유안타: 2000년 이후 공백기 KOSPI 월평균 −0.2%(10개 이상일 때 +2.7%), 7~34개월 지속, 올해 5월 말 28개 → 6월 말 8개로 공백기 진입."
+ },
+ "c:balance-power": {
+  "name": "세력균형지표",
+  "en": "Balance of Market Power",
+  "desc": "시가·고가·저가·종가로 매수·매도 힘의 균형을 재는 지표(14일 이동평균). 유안타: KOSPI −0.26pt로 과매도 임계 −0.25pt를 하향 이탈, 과매도 극단 후 D+20일 평균 +2.0%(적중 61.5%), D+40일 +3.7%(69.5%)."
+ },
+ "c:ai-exposure-tier": {
+  "name": "AI 노출 3단계 분류",
+  "en": "AI exposure tiers T1·T2·T3",
+  "desc": "키움 최재원의 자체 분류: T1 AI 핵심(모델·연산 용량 판매, 14/17종목), T2 AI 인프라(칩·메모리·전력 공급, 144/319), T3 AI 응용(AI 넣은 제품 판매, 41/206). 블룸버그 테마 542종목을 AI 매출 경로로 나누고 지수·ETF 시총 비중으로 합산한다."
+ },
+ "c:ai-common-factor": {
+  "name": "AI 공통 요인",
+  "en": "AI common factor",
+  "desc": "주식·크레딧·사모·실물자산이 같은 현금흐름(하이퍼스케일러 설비투자)과 같은 기대(AI 수익화)에 묶여 함께 움직이는 요인. 키움: 10~11월 조정에서 주가·스프레드·사모신용 환매가 동시에 확인, 미국 국채 금리도 반응."
+ },
+ "c:private-credit": {
+  "name": "사모신용·BDC",
+  "en": "Private credit & BDC",
+  "desc": "은행 밖에서 기업에 직접 빌려주는 대출(BDC는 이를 담은 펀드). 키움: AI 관련 대출 잔액 2,000억달러 이상(전체의 약 8%), 소프트웨어 대출 비중 19%. 장부가로 평가돼 손실보다 환매 제한이 먼저 나타남(3분기 환매 요청 138억달러 중 82억달러 미지급)."
+ },
+ "c:ai-spend": {
+  "name": "AI 지출 (가트너 분류)",
+  "en": "AI spending (Gartner)",
+  "desc": "가트너가 AI 인프라·서비스·소프트웨어·보안·에이전트·모델·데이터로 나눠 세는 전 세계 AI 지출. 미래에셋(글로벌 AI): 2027년 3.64조달러(+36%), 인프라 1.98조달러(54%). 증가율은 에이전트 +124%·데이터 +107%·모델 +83%가 인프라 +33%보다 빠르다."
+ },
+ "c:frontier-margin": {
+  "name": "프런티어 모델 매출총이익률",
+  "en": "Frontier model gross margin",
+  "desc": "모델 회사가 추론을 팔 때 매출에서 그 추론에 쓴 컴퓨팅 비용을 뺀 몫. 미래에셋 추정 앤트로픽 29.4%(9M25) → 85.7%(3Q26), 채널 수수료·무료 이용을 빼도 66~69%. 같은 1GW로 버는 연매출이 컴퓨트 단기 임대의 약 4.5배."
+ },
+ "c:funding-gap": {
+  "name": "펀딩 갭 (외부 조달 필요 비중)",
+  "en": "Funding gap",
+  "desc": "(설비투자 − 영업현금흐름) ÷ 설비투자. 현금이 먼저 나가고 매출은 나중에 들어오는 동안 밖에서 빌려야 하는 몫. 미래에셋: 2027E 네오클라우드 3사(코어위브·네비우스·아이렌) 70% vs 하이퍼스케일러 9~10%."
+ },
+ "c:inference-shift": {
+  "name": "AI 추론 > 학습",
+  "en": "Inference overtakes training",
+  "desc": "AI 컴퓨팅 지출에서 모델을 쓰는 추론이 모델을 만드는 학습을 앞지르는 전환. 미래에셋(가트너 AI 최적화 IaaS): 2026E 추론 233억 vs 학습 190억달러, 2027E 390억 vs 271억달러. 에이전트가 작업당 모델 호출·토큰을 늘린다."
+ },
+ "c:gpu-rental": {
+  "name": "GPU 임대료 (블랙웰 임대료 지수)",
+  "en": "GPU rental price",
+  "desc": "GPU를 시간 단위로 빌리는 값. KB: 토큰 가격은 내려가는데 블랙웰 임대료는 올랐다 — 부족한 것은 칩이 아니라 칩을 꽂을 자리(전력·부지)이고, 그 상승분은 자리를 먼저 잡은 사업자의 지대(Rent)다."
+ },
+ "c:deadweight-loss": {
+  "name": "사중손실 (컴퓨팅 줄서기)",
+  "en": "Deadweight loss",
+  "desc": "살 사람이 있는데도 가격이 묶여 거래가 일어나지 않아 사라지는 효용. KB: 프론티어 모델 회사들이 경쟁 때문에 값을 못 올리고 컴퓨팅을 줄서기로 나누면(요금제 가입 중단·용량 제한) 실험적 사용이 먼저 밀려나 생산성 개선이 느려진다."
+ },
+ "c:cobweb": {
+  "name": "거미집 모형",
+  "en": "Cobweb model",
+  "desc": "공급이 늦게 반응하는 시장에서 지금 가격을 보고 미래 공급을 정해 부족과 과잉이 번갈아 오는 모형. KB: 한우(2021 고가 → 2024 도축 +25%·가격 −21% → 2026 회복, 5~6년 주기)처럼 데이터센터 규제로 생긴 지금의 부족이 미래의 과잉·컴퓨팅 가격 폭락이 될 수 있다."
+ },
+ "c:tech-penetration": {
+  "name": "신기술 침투 속도와 버블 정점",
+  "en": "Technology penetration speed",
+  "desc": "신기술 보급률의 연간 증가 폭이 정점을 지나는 때. KB: 보통 침투율 20~50%에서 속도가 느려지고(침투율 20~60% 구간 평균 증가 폭 4.6~5.2%p/년), 인터넷은 40%를 넘긴 뒤 2001년에 버블이 꺼졌다."
+ },
+ "c:bottom-duration": {
+  "name": "반토막 뒤 바닥 형성 기간",
+  "en": "Time to form a bottom",
+  "desc": "KOSPI가 고점 대비 −50% 가까이 빠진 뒤 바닥을 만드는 데 걸린 시간. KB: 2주(2020)~5개월(2008), 가장 흔한 것은 1~3개월. 바닥 뒤 반등이 추세가 되느냐는 연준 피벗 속도가 갈랐다."
+ },
+ "c:fed-pivot": {
+  "name": "연준 피벗 속도",
+  "en": "Speed of the Fed pivot",
+  "desc": "연준이 긴축에서 완화로 돌아서는 시점과 빠르기. KB: 2008년 1.75%p 인하에 두 달 반, 2020년 1.5%p에 보름 — 피벗이 빠를수록 바닥이 짧았다. 피벗의 명분은 물가(Core PCE) 둔화."
+ },
+ "c:retail-supply-zone": {
+  "name": "개인 매물대",
+  "en": "Retail overhead supply",
+  "desc": "개인이 어느 지수대에서 산 주식이 아직 남아 있는지로 추정한 저항 구간. KB 박유안: 매수 시기별 평균 매수 지수 × 0.9(손실 10% 안이면 지수 상승일 순매도 확률 72~93%) → 저항 5,200·6,000·7,100~7,400pt, 평균 매수 6,777pt."
+ },
+ "c:retail-pnl": {
+  "name": "개인 추정 손익 (실현·평가)",
+  "en": "Retail investors estimated P&L",
+  "desc": "개인이 코스피를 한 종목처럼 사고팔았다고 보고 평균 단가로 계산한 손익. KB: 2025.4~2026.11 손실 32.5조원(실현 21.4·평가 11.1), 평가손실 비중 34.1%로 2003·2008·2020년(14.7~28.5%)보다 높다 — 회복 때 나올 매물이 많다는 뜻."
+ },
+ "c:market-myths": {
+  "name": "연말·연초 증시 속설",
+  "en": "Seasonal market sayings",
+  "desc": "Sell in May·산타랠리·1월 바로미터·첫 5거래일·홀짝해·중간선거 랠리·1월 효과·9월·10월 효과 등. KB가 코스피로 검증: 11~4월 상승 73.1% vs 5~10월 42.3%가 가장 뚜렷하고, 산타 7거래일(53.8%)은 무작위 7거래일(55.8%)보다 못했다."
+ },
+ "c:low-beta": {
+  "name": "저베타 업종",
+  "en": "Low-beta sectors",
+  "desc": "시장보다 덜 움직이는 업종(60일 베타 낮음). KB: 반도체가 쉴 때 좋다 — 11월 업종 수익률이 베타 1당 약 −16%p(R² 0.47), 운송(항공)·미디어엔터·화장품·호텔레저·소프트웨어를 단기 선호."
+ },
+ "c:div-record-date": {
+  "name": "배당기준일 변경",
+  "en": "Dividend record-date reform",
+  "desc": "2023년 결산배당부터 배당액을 먼저 정하고 기준일을 그 뒤로 잡을 수 있게 한 제도. KB: 기말 배당 1,252사 중 413사(시총 57.8%)가 기준일이 12월 말이 아니어서 연말 배당주 계절성이 약해졌다 → 봄이 오면 배당주."
+ },
+ "c:model-portfolio": {
+  "name": "모델포트폴리오 (MP)",
+  "en": "Model portfolio",
+  "desc": "하우스가 벤치마크(BM) 대비 업종·종목 비중을 얼마나 더(덜) 담을지 적은 예시 포트폴리오. Active Bet = 제시 비중 − BM 비중. KB 12월: 주식 96%(BM 95%), 화학·미디어엔터 +100bp, 보험·IT부품 −50bp, 현금 −100bp."
+ },
+ "c:kosdaq-multiple": {
+  "name": "코스닥 멀티플과 금리",
+  "en": "KOSDAQ multiple vs rates",
+  "desc": "코스닥은 이익(EPS)보다 12개월 선행 P/E가 지수를 움직이고, 그 P/E는 국고채 3년 금리와 대체로 반대로 움직인다(정책·테마 시기엔 괴리). KB: 한은 인상 사이클이 끝나 가면 멀티플 하방이 받쳐진다."
+ },
+ "c:implied-roe": {
+  "name": "시장 인정 ROE",
+  "en": "Market-implied ROE",
+  "desc": "지금의 12개월 선행 P/B를 과거 P/B-ROE 추세선에 넣어 거꾸로 구한 ROE — 시장이 믿어 주는 수익성. 한화 하장권: 11/23 8.0%로 12MF ROE 27.2%·TTM ROE 15.6%보다 낮아 괴리 19.1%p(2008년 10월 최대 6.4%p의 3배). 인정 ROE가 TTM ROE를 2%p 넘게 밑돈 다섯 번 모두 1년 뒤 코스피가 올랐다."
+ },
+ "c:rock-bottom": {
+  "name": "락바텀 (P/B 바닥 자리)",
+  "en": "Rock bottom",
+  "desc": "과거 국지 저점의 12MF P/B 중앙값 × 지금 12MF BPS로 잡은 마지막 하단. 한화 하장권: 2015년 이후 저점 11번(코로나 제외) 중앙값 0.80배 → 약 4,300pt. 코스닥이 2024년 말 바닥 P/B 1.80배에서 멈춘 것을 근거로 같은 기준을 코스피에 대입."
+ },
+ "c:self-funding": {
+  "name": "투자 자기충당률",
+  "en": "Investment self-funding ratio",
+  "desc": "영업현금흐름 ÷ (현금 설비투자 + 금융리스 원금). 100%를 밑돌면 투자 일부를 빌린 돈으로 한다. LS 박지빈: 하이퍼스케일러 5사 최근 12개월 154% → 103%, 오라클 62%·아마존 78%."
+ },
+ "c:unstarted-lease": {
+  "name": "미개시 리스 (시작 전 임차 약정)",
+  "en": "Leases not yet commenced",
+  "desc": "계약은 했지만 아직 시작하지 않아 재무상태표에 안 잡힌 데이터센터 임차 약정. LS 박지빈: 5사 합 1조 3,038억달러(한 분기 +2,133억), MS 3,646억·메타 3,557억·오라클 2,880억달러(오라클은 연간 영업현금흐름의 6.1배)."
+ },
+ "c:cb-window": {
+  "name": "전환사채(CB) 발행 창구",
+  "en": "Convertible bond window",
+  "desc": "주가가 오를 때 싸게 돈을 빌리는 통로. 네오클라우드는 차입의 상당 부분을 CB로 조달했다(네비우스 95%·아이렌 67%). LS 박지빈: 네오클라우드 3사 CB는 9/18 이후 발행 0 — 과거 CB 발행이 멈춘 뒤 7~14개월에 하이일드 부도율 고점(2002·2009·2020)."
+ },
+ "c:dc-abs": {
+  "name": "데이터센터 담보채 (SPV 담보부 채권)",
+  "en": "Data center asset-backed debt",
+  "desc": "데이터센터·임차 계약을 담보로 특수목적회사(SPV)가 내는 채권. LS 박지빈: 2025년 362억 → 2026년 798억달러(하이일드 비중 24 → 46%), 9/28 이후 신규 발행 0, 가중 쿠폰 1Q 6.2 → 3Q 9.0%. 가동 중·우량 임차인·비소구 구조가 방어선."
+ },
+ "c:cds-implied-pd": {
+  "name": "CDS 내재 부도확률",
+  "en": "CDS-implied default probability",
+  "desc": "1 − exp(−CDS ÷ (1 − 회수율)). LS 박지빈: 코어위브 5년 CDS 1,300bp·회수율 28%면 1년 16.5%·5년 누적 59.4% — 2002년 4월 하이일드 부도율 고점 13.8%보다 높다."
+ },
+ "c:hy-default": {
+  "name": "하이일드 부도율",
+  "en": "High-yield default rate",
+  "desc": "투기등급 발행사 중 최근 12개월에 부도 난 비율. 고점: 2002.4 13.8% · 2009.11 10.2% · 2020.10 5.5%, 2026년 10월 2.3%(LS 박지빈, Bloomberg 하이일드 지수 기준)."
+ },
+ "c:inflation-passthrough": {
+  "name": "물가 전이 (비용 → 임금·서비스)",
+  "en": "Inflation pass-through",
+  "desc": "에너지 같은 비용 충격이 임금·서비스 가격으로 번져 근원물가가 굳는 것. SK 자산전략: 2027년을 가를 첫 번째 전이 — 번지면 긴축이 길어지고 채권의 주식 방어력이 약해진다. 10월 근원 CPI +0.3%(3개월 연속), 5년5년 BEI 2.30%(임계 2.6%)."
+ },
+ "c:non-it-diffusion": {
+  "name": "AI 수요의 non-IT 확산",
+  "en": "AI demand spreading beyond IT",
+  "desc": "AI 사용이 IT 밖 산업의 업무·마진 개선으로 번지는 것. SK 자산전략의 두 번째 전이: 번지면 반도체 재평가와 이익 개선이 넓어진다(반도체 PBR 2배·KOSPI 약 11,000pt). 11월 초 판별 신호 0/3 점등."
+ },
+ "c:yen-carry": {
+  "name": "엔캐리 청산",
+  "en": "Yen carry unwind",
+  "desc": "싼 엔화를 빌려 해외 자산을 사던 거래가 엔화 금리 상승·엔고로 되감기는 것. SK 자산전략 매크로 변수 ①, 11월 초 판별은 현상 유지 3/3."
+ },
+ "c:staples-hedge": {
+  "name": "필수소비재 헤지",
+  "en": "Consumer staples hedge",
+  "desc": "시장 급락 때 덜 빠지거나 반대로 움직이는 업종으로 하방을 막는 것. SK 자산전략: 7·10월 KOSPI 하락 구간에 일간 상관이 음(−)이었던 업종이 필수소비재(·미디어교육) — 반도체 중심에 필수소비재를 더한다. 키움 12월도 금융·건강관리·필수소비재를 방어 업종으로."
+ },
+ "c:bank-delinquency": {
+  "name": "은행 연체율·고정이하여신",
+  "en": "Bank delinquency and NPL",
+  "desc": "갚을 날을 넘긴 대출 비율과 부실 대출 비율. SK 자산전략 크레딧 변수 ②: 국내 은행 연체율 0.59%(2026년 9월, 9월 기준 2016년 이후 최고), 금리 인상 15개월 뒤 반응 → 정점 2027년 하반기."
+ },
+ "c:core-diffusion": {
+  "name": "근원물가 확산지수",
+  "en": "Core inflation diffusion index",
+  "desc": "근원물가 품목 가운데 오르는 품목이 얼마나 넓게 퍼졌는지 0~100pt로 잰 지수. IBK 정형주: 2005년 이후 공통 260개 품목(현재 근원 가중치의 91%)을 전월비 +0.05% 초과 1점·±0.05% 0.5점·−0.05% 미만 0점으로 매겨 2022년 CPI 가중치로 평균, 12개월 평균. 최근 70.9pt — 장기평균 65.9pt·표준편차 4.0pt. LS 최광혁의 '근원 2% 초과 품목 비중 44% → 54%'와 같은 쪽의 지표."
+ },
+ "c:ktb-supply": {
+  "name": "국고채 공급 부담 (발행 충격)",
+  "en": "KTB supply shock",
+  "desc": "국채 발행이 예상보다 늘 때 금리가 오르는(채권값이 내리는) 압력. IBK 정형주: 1조원당 채권지수 반응은 2분기 장기물이 가장 크고(10년 이상 41.2bp/조원) 4분기에는 반대(−9.5) — 시장이 예상하는 발행 진도가 있어서다. 연말연초에는 추경 신호가, 매월에는 국고채 발행계획 공표가 이벤트."
+ },
+ "c:krus-rate-gap": {
+  "name": "한미 금리차·스왑레이트",
+  "en": "Korea–US rate gap and swap rate",
+  "desc": "미국−한국 단기금리 차와 외환 스왑레이트(선물환 할인·할증). 둘의 차이가 외국인 차익거래 유인이 된다. IBK 정형주: 3개월물 기준 차익거래 유인은 1.50% 안팎에서 등락, 두 변수가 국고채지수 수익률을 가장 잘 설명하는 만기는 1~2년(조정 R² 14.9%) → 밖에서 오는 충격은 2년물로 본다."
+ },
+ "c:nss-factor": {
+  "name": "수익률곡선 3팩터 (NSS 레벨·기울기·곡률)",
+  "en": "Nelson–Siegel–Svensson factors",
+  "desc": "14개 만기 금리를 레벨(전체 높이)·기울기(장단기 차)·곡률(중간 만기의 볼록함) 몇 개 숫자로 압축하는 모형. IBK 정형주: 2026년 레벨은 한은 인상 기대에 가파르게 올랐고, 곡률은 중동전쟁 불확실성에 급등했다가 긴축 페이즈가 굳자 하락. 차원을 줄인 자리에 성장·물가를 넣어 AI가 쓰는 '창'으로 삼자는 제안."
+ },
+ "c:curve-spread": {
+  "name": "장단기 금리차 (10년−2년)",
+  "en": "Yield curve spread (10Y−2Y)",
+  "desc": "긴 만기 금리에서 짧은 만기 금리를 뺀 값. 벌어지면(스티프닝) 장기 위험 보상이 커지거나 인하 기대가 생긴 것, 좁아지면(플래트닝) 긴축·둔화 신호로 읽는다. IBK 정형주 국고 전망경로: 26Q4 18 → 27Q2 27 → 27Q3 21 → 27Q4 25bp(상반기 확대, 하반기 축소). 유안타: 미국 10년−2년 11/27 +23.0bp로 2025년 이후 최저."
+ },
+ "c:ddtl": {
+  "name": "DDTL (인출유예형 기간대출, GPU·계약 담보 대출)",
+  "en": "Delayed-draw term loan",
+  "desc": "GPU와 고객 계약의 현금흐름을 담보로 필요할 때 나눠 꺼내 쓰는 프로젝트 대출. 회사 신용보다 담보 가치로 금리가 정해진다. DS 이규원: 코어위브 차입원금 475억달러 중 37%(176억)가 DDTL, 가산금리 SOFR+9.62%(2023.7) → +2.25%(2026.3, 투자적격 장기 계약 담보) → 계약이 짧아진 2026.8엔 +5.50%."
+ },
+ "c:customer-prepay": {
+  "name": "고객 선수금 (컴퓨팅 계약 선지급)",
+  "en": "Customer prepayment",
+  "desc": "고객이 컴퓨팅 계약 대금 일부를 미리 내 주는 것. 회사채 금리가 오를수록 네오클라우드·오라클의 투자 재원이 된다. DS 이규원: 코어위브는 올해 계약의 약 70%에서 선수금, 네비우스는 신규 계약 CapEx 대비 선수금 충당률 3Q26 100% 이상, 오라클은 FY1Q27 114억달러(현금 CapEx의 약 40%). 대가로 단가가 낮은 장기계약이 늘어난다."
+ },
+ "c:contract-tenor": {
+  "name": "계약기간별 컴퓨팅 단가 (장기·중기·단기)",
+  "en": "Compute pricing by contract tenor",
+  "desc": "GPU 임대 계약을 길게 맺을수록 단가가 낮다. 코어위브 3Q26: GW당 연간 4~5년 장기 200~250억달러 vs 3~6개월 단기 400억달러 이상 — 단기는 가동률 56%만 돼도 장기와 매출이 같다(DS). 장기계약은 담보 대출·선수금을 얻기 쉬워 채권자에게 좋고, 업황이 좋을 때 수혜를 놓쳐 주주에게는 나쁘다."
+ },
+ "c:byoh": {
+  "name": "BYOH·공급업체 금융 (투자 부담 옮기기)",
+  "en": "Bring your own hardware / vendor financing",
+  "desc": "BYOH는 고객이 AI 가속기를 직접 사 오는 방식, 공급업체 금융은 장비 대금 지급을 미루는 방식. 오라클 10/28 Investor Day: 1GW 초기 2년 자금 자체 370억 → 공급업체 금융 180억 → BYOH 60억달러 이하. 자본 총량이 줄기보다 고객·공급사로 부담이 옮겨 간다(DS)."
+ },
+ "c:revenue-share": {
+  "name": "엔비디아-네오클라우드 수익 공유 모델",
+  "en": "NVIDIA–neocloud revenue sharing",
+  "desc": "엔비디아가 네오클라우드의 팔리지 않은 용량 일부를 사겠다고 약정해 최소 매출을 보장하고, 네오클라우드는 그걸로 좋은 조건의 대출을 받아 단가 높은 중단기계약을 늘리며, 보장을 넘는 매출 일부를 엔비디아와 나누는 구조(DS 도식). 일부 계약은 보류된 것으로 알려짐."
+ },
+ "c:remote-access-ctrl": {
+  "name": "AI 칩 원격접근 수출통제 (ARAAS·RASA)",
+  "en": "Remote-access export controls",
+  "desc": "중국 기업이 해외 데이터센터를 통해 첨단 AI 칩을 빌려 쓰는 길을 막는 규제. 상무부 ARAAS(2026-11-19 시행): 우려국 기업에 일정 규모 이상 컴퓨팅을 주는 해외 데이터센터에 칩 공급 제한, 인도네시아·말레이시아·싱가포르·태국·브라질 수출허가. 의회 RASA: 원격접근 자체를 수출통제 대상으로(하원 통과, NDAA 편입 추진). 네오클라우드의 중국 고객 수요를 줄인다(DS)."
+ },
+ "c:crash-checklist": {
+  "name": "미국 증시 급락 조건 점검 (3유형·9변수)",
+  "en": "US equity crash checklist",
+  "desc": "대신 문남중: 1929~2025년 급락을 A 경기침체+신용·금융위기(−45~−86%, 회복 4년+) · B 긴축·밸류에이션 조정(−20~−36%, 1~2년) · C 외부 충격(−10~−34%, 수개월)으로 나누고, 긴축·장기금리·인플레·장기 밸류(CAPE)·선행 밸류·신용 스프레드·장단기 금리차·노동시장·성장 9개 변수를 신호등으로 점검. 2026년 11월은 경고 3개(긴축·10년물 5.03%·CAPE 40)로 유형 B 조정."
+ },
+ "c:sahm-rule": {
+  "name": "삼의 법칙 (Sahm Rule)",
+  "en": "Sahm rule",
+  "desc": "실업률 3개월 평균이 지난 12개월 최저보다 0.5%p 이상 오르면 경기침체가 시작됐다고 보는 경험칙. 대신 문남중은 하이일드 스프레드 4% 이상과 함께 약세장 뒤 더 깊은 하락으로 갈지를 가르는 변수로 둔다(2026년 10월 실업률 4.1%, 미발동)."
+ },
+ "c:ust10y-threshold": {
+  "name": "미국채 10년물 임계치 (4.5%·5.0%)",
+  "en": "US 10-year yield threshold",
+  "desc": "미국 10년 금리가 넘으면 주식 밸류에이션·금융 안정에 부담이 커진다고 보는 수준. 대신 문남중: 2004~06년 4.5% 상회 → 5.2% 고점 뒤 약 10개월부터 서브프라임·BNP·베어스턴스·리먼이 이어졌다. 2026년 5월 이란 전쟁으로 임계치(10년 4.5%·30년 5.0%)를 넘나들기 시작, 11월 5.03%. 숫자 하나보다 3개월 변동 폭·기간 프리미엄·스왑 스프레드·입찰 부진을 함께 본다."
+ },
+ "c:debt-ebitda": {
+  "name": "순차입금(조정 차입금)/EBITDA",
+  "en": "Net debt (adjusted debt) to EBITDA",
+  "desc": "빚이 한 해 현금 이익(EBITDA)의 몇 배인지. 신용평가사가 등급을 정할 때 리스·미개시 리스까지 더한 '조정 차입금'으로 본다. 오라클: S&P 조정 차입금/EBITDA FY27~28E 4.4배로 하향 검토 기준 4.5배에 근접(DS 인용), 회사 FY29 목표 순차입금/조정 EBITDA 3.5배 미만. 코어위브 26년 말 순차입금(리스 제외)/조정 EBITDA 약 5.4배(컨센서스)."
+ },
+ "c:elliott-wave": {
+  "name": "엘리어트 파동 카운트",
+  "en": "Elliott wave count",
+  "desc": "가격 움직임을 상승 5개 파동(충격파)과 조정 3개 파동으로 세는 기법. 대신 이경민: 11/23 4,587이 (4)파 저점, 첫 상승 [i]이 12/4 5,683에서 끝나고 [ii] 조정(목표 5,005~5,135, 중심 12/17)에 들어간 것이 기본 카운트(67%). 하우스 밴드 경로는 2Q27 7,500(1파) → 하반기 6,100(2파) → 2029년 (5)파 11,500."
+ },
+ "c:reversal-signal": {
+  "name": "반전 신호·무효화 조건 점검표",
+  "en": "Reversal signals and invalidation checklist",
+  "desc": "바닥 확인을 숫자 조건 10개(가격·변동성·통화정책·물가·AI 신뢰·AI 신용·이익·수급·정책·대외)로 쪼개 날짜별로 채점하고, 이를 깨면 시나리오를 버리는 무효화 조건 6개를 따로 둔 대신 이경민의 방식. 12/4 기준 충족·진행 중 5개(12/3 6개), 무효화 발동 0·경계 3(美 2년 금리·AI 신용·이익)."
+ },
+ "c:fomc-dot": {
+  "name": "FOMC 점도표(2027년 말 중간값)",
+  "en": "FOMC dot plot",
+  "desc": "위원들이 적어 낸 연말 정책금리 전망의 중간값. 대신 이경민 12월 FOMC 시나리오: 4.375%(내년 1회 추가, 55%)가 기본, 4.625%(2회 추가, 15%)면 매파, 4.125% 유지('충분' 신호, 28%)면 비둘기. 25bp 인상 자체는 금리선물에 100% 반영돼 관건은 점도표와 회견이다."
+ },
+ "c:eps-growth-peak": {
+  "name": "이익 증가율 정점",
+  "en": "Peak in earnings growth",
+  "desc": "이익 수준이 아니라 증가율이 꺾이는 시점. 유진 안지선: 코스피 12MF 순이익 YoY 325%(8월) → 285%(10월), 사후 정점 9번 뒤 6개월 중앙값 −5.3%. 다올: 선행 EPS 증가율 5월 103% → 54%, 반등 조건은 28년 이익 전망 상향."
+ },
+ "c:market-breadth": {
+  "name": "시장 폭 (Breadth)",
+  "en": "Market breadth",
+  "desc": "지수가 아니라 오른 종목의 비율. 유진 안지선: 2026년 코스피 +18.8%인데 상승 종목 23%·종목 수익률 중앙값 −19%·200일선 위 종목 11%. 2027년 회복은 지수보다 시장 폭 회복으로 확인."
+ },
+ "c:hhi": {
+  "name": "업종 집중도 (HHI)",
+  "en": "Herfindahl index of sectors",
+  "desc": "업종 시총 비중 제곱의 합. 유진 안지선: 코스피 HHI 3,280으로 2010~24년 평균 883의 3.7배, 반도체 시총 비중 56%·위험기여도 74%."
+ },
+ "c:sector-alpha-score": {
+  "name": "Sector Alpha Score (업종 점수)",
+  "en": "Sector alpha score",
+  "desc": "유진 안지선의 업종 점수: 이익조정 + 모멘텀 50/50. 동일가중 대비 연 초과수익 +8.2%p(IR 0.57). 상위 반도체·보험·IT하드웨어·에너지, 하위 소프트웨어·조선·기계."
+ },
+ "c:margin-balance": {
+  "name": "신용잔고",
+  "en": "Margin loan balance",
+  "desc": "증권사 신용융자 잔고. 다올: 6월 38.6조원 → 11월 말 24조원대로 올해 상승분 반납, 담보비율 유지의무 면제가 2027-01-31 종료되면 130~140% 구간 반대매매 가능."
+ },
+ "c:revision-factor": {
+  "name": "이익조정(리비전) 팩터",
+  "en": "Earnings revision factor",
+  "desc": "이익 추정치가 오르는 종목을 사고 내리는 종목을 파는 전략. 유진 안지선: 롱숏(상위 30% − 하위 30%) 연 13.3%로 모든 시장 국면에서 1위, 모멘텀은 Risk-On에서만 플러스."
+ },
+ "c:two-stock-share": {
+  "name": "삼성전자·SK하이닉스 시총·이익 비중",
+  "en": "Two-stock share",
+  "desc": "두 종목이 코스피에서 차지하는 몫. 시총 비중 47%인데 이익 비중은 74~76%(다올 12m Fwd 74%·유진 2027E 76%). 지수 배수 논쟁이 사실상 두 종목 배수 논쟁이라는 근거."
+ }
+}

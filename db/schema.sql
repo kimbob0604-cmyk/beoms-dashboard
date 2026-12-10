@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS stock_meta (
     updated_at    TEXT
 );
 
+-- 네이버 증권 업종 (79개, m.stock.naver.com/api/stocks/industry). 종목 하나에 업종 하나
+CREATE TABLE IF NOT EXISTS naver_sector (
+    code       TEXT PRIMARY KEY,
+    no         INTEGER,       -- 네이버 업종 번호
+    name       TEXT,          -- 업종명 (예: 포장재)
+    updated_at TEXT
+);
+
 -- 연간 실적(A) + 컨센서스(E). FY-4A ~ FY+2E 7개 연도
 CREATE TABLE IF NOT EXISTS consensus_annual (
     as_of        TEXT    NOT NULL,
@@ -97,6 +105,26 @@ CREATE TABLE IF NOT EXISTS flow_daily (
     ind         REAL,                 -- 개인 순매수 수량
     close       REAL,                 -- 종가 (금액 환산용)
     frgn_ratio  REAL,                 -- 외국인 지분율 %
+    PRIMARY KEY (date, code)
+);
+
+-- 종목별 투자자 순매수 거래대금 (백만원) — 한국투자증권 Open API, 통합(KRX+넥스트레이드) 기준.
+-- org = sec+trust+pef+bank+ins+etcfin+pension (반올림 차이만)
+CREATE TABLE IF NOT EXISTS flow_detail (
+    date     TEXT NOT NULL,
+    code     TEXT NOT NULL,
+    frgn     REAL,      -- 외국인
+    ind      REAL,      -- 개인
+    org      REAL,      -- 기관 계
+    sec      REAL,      -- 금융투자
+    trust    REAL,      -- 투신
+    pef      REAL,      -- 사모펀드
+    bank     REAL,      -- 은행
+    ins      REAL,      -- 보험
+    etcfin   REAL,      -- 기타금융(종금)
+    pension  REAL,      -- 연기금 등
+    corp     REAL,      -- 기타법인
+    gov      REAL,      -- 기타(국가·지자체)
     PRIMARY KEY (date, code)
 );
 
@@ -231,3 +259,13 @@ CREATE TABLE IF NOT EXISTS dart_event (
     title       TEXT
 );
 CREATE INDEX IF NOT EXISTS dart_event_kind ON dart_event (kind, date);
+
+-- KIND 공시 시각 (DART 이벤트에 시각을 붙이려고). acpt 는 KIND 접수번호(DART 와 다름)
+CREATE TABLE IF NOT EXISTS kind_disc (
+    acpt        TEXT PRIMARY KEY,
+    dt          TEXT NOT NULL,        -- YYYY-MM-DD HH:MM
+    code        TEXT,
+    name        TEXT,
+    title       TEXT
+);
+CREATE INDEX IF NOT EXISTS kind_disc_code ON kind_disc (code, dt);

@@ -1,0 +1,1299 @@
+{
+ "_note": "반도체 색인 조각 (study/entities.json 과 키가 겹치면 빌드 오류). c=개념, co=기업, n=국가. co 의 code=KRX 6자리(종목 패널), ticker=해외, semi=반도체 탭 칸 id(semi_assets.json cells), listed=false 는 비상장. add=true 는 책에 없는 항목.",
+ "n:us": {
+  "name": "미국",
+  "en": "United States",
+  "desc": "시스템 반도체·장비·EDA/IP 강국. 메모리는 마이크론, 첨단 팹은 인텔·TSMC 애리조나."
+ },
+ "n:kr": {
+  "name": "한국",
+  "en": "Korea",
+  "desc": "메모리 강국(삼성전자·SK하이닉스). 시스템 반도체 점유율은 낮다."
+ },
+ "n:tw": {
+  "name": "대만",
+  "en": "Taiwan",
+  "desc": "파운드리(TSMC·UMC)와 OSAT(ASE 등) 강국."
+ },
+ "n:jp": {
+  "name": "일본",
+  "en": "Japan",
+  "desc": "소재·부품·장비 강국(신에츠·섬코·TEL 등). 1980년대 메모리 1위였다."
+ },
+ "n:cn": {
+  "name": "중국",
+  "en": "China",
+  "desc": "파운드리(SMIC)·OSAT(JCET) 성장, 국가 주도 투자. 미국 수출 통제의 대상."
+ },
+ "n:eu": {
+  "name": "EU",
+  "en": "European Union",
+  "desc": "ASML(EUV)·ARM(IP, 영국)·차량용 반도체(인피니언·NXP·ST)."
+ },
+ "n:il": {
+  "name": "이스라엘",
+  "en": "Israel",
+  "desc": "인텔·퀄컴 설계 센터, AMAT·KLA 공장이 있는 연구 거점."
+ },
+ "c:semiconductor": {
+  "name": "반도체",
+  "en": "Semiconductor",
+  "desc": "전기가 통하게도, 안 통하게도 '조절할 수 있는' 물질. '반만 통하는 물질'이 아니다. 순수한 상태에서는 거의 안 통하지만 불순물을 넣거나(도핑) 전압을 걸면 통하게 바꿀 수 있다. 대표 물질은 실리콘(Si), 초기에는 저마늄(Ge)."
+ },
+ "c:conductor": {
+  "name": "도체·부도체",
+  "en": "Conductor / Insulator",
+  "desc": "도체는 원자에 묶이지 않고 움직이는 전자(자유 전자)가 많아 전기가 잘 통하는 물질(구리·금·은). 부도체는 자유 전자가 거의 없어 안 통하는 물질(고무·유리·플라스틱)."
+ },
+ "c:free-electron": {
+  "name": "자유 전자",
+  "en": "Free electron",
+  "desc": "원자에 묶이지 않고 물질 안을 돌아다닐 수 있는 전자. 전압을 걸면 한 방향으로 밀려가며 전류가 된다. 전류가 흐르려면 전압(미는 힘)과 자유 전자(밀릴 것) 둘 다 필요하다."
+ },
+ "c:valence": {
+  "name": "최외각 전자",
+  "en": "Valence electron",
+  "desc": "원자의 가장 바깥 껍질에 있는 전자. 원자가 다른 원자와 결합하는 방식이 이 개수로 정해진다. 실리콘은 4개, 인(P)은 5개, 붕소(B)는 3개 — 반도체의 원리는 이 개수 차이에서 나온다."
+ },
+ "c:covalent": {
+  "name": "공유 결합",
+  "en": "Covalent bond",
+  "desc": "이웃 원자끼리 최외각 전자를 나눠 써서 서로 8개(옥텟)를 채우는 결합. 실리콘 결정은 원자마다 이웃 4개와 공유 결합해 안정되며, 결합에 묶인 전자는 움직이지 않는다."
+ },
+ "c:silicon": {
+  "name": "실리콘 (규소)",
+  "en": "Silicon, Si",
+  "desc": "반도체의 기본 재료. 최외각 전자 4개. 모래(이산화규소)에서 얻어 흔하고, 산소와 만나 좋은 절연막(SiO₂)을 쉽게 만들 수 있어 저마늄을 밀어냈다. Silicone(실리콘 고무·주방용품)과는 다른 말."
+ },
+ "c:doping": {
+  "name": "도핑",
+  "en": "Doping",
+  "desc": "순수한 실리콘에 최외각 전자가 3개나 5개인 원자(도펀트)를 아주 조금 넣어 전기가 통하게 만드는 공정. 넣는 양으로 전기가 통하는 정도를 조절한다. 실제 공정에서는 이온 주입 + 열처리로 한다."
+ },
+ "c:n-type": {
+  "name": "N형 반도체",
+  "en": "N-type",
+  "desc": "최외각 전자 5개인 인(P)·비소(As)를 넣은 실리콘. 결합에 4개를 쓰고 1개가 남아 자유 전자가 된다. 전기를 나르는 것이 음(Negative)전하인 전자라 N형."
+ },
+ "c:p-type": {
+  "name": "P형 반도체",
+  "en": "P-type",
+  "desc": "최외각 전자 3개인 붕소(B)·갈륨(Ga)을 넣은 실리콘. 결합 자리 하나가 비어 정공이 생긴다. 정공이 양(Positive)전하처럼 움직여 P형."
+ },
+ "c:hole": {
+  "name": "정공",
+  "en": "Hole",
+  "desc": "전자가 있어야 할 결합 자리가 비어 있는 곳. 옆 전자가 그 자리로 옮겨 가면 빈자리는 반대 방향으로 옮겨 간 셈이 되어, 정공이 양전하 입자처럼 움직이는 것으로 본다."
+ },
+ "c:diode": {
+  "name": "다이오드 (정류)",
+  "en": "Diode / rectification",
+  "desc": "P형과 N형을 붙인 소자(PN 다이오드). 한쪽 방향으로만 전류를 흘린다(정류). 콘센트의 교류(AC)를 기기용 직류(DC)로 바꾸는 어댑터의 핵심 부품."
+ },
+ "c:transistor": {
+  "name": "트랜지스터",
+  "en": "Transistor",
+  "desc": "작은 신호로 큰 전류를 조절하는 소자. 신호를 키우는 '증폭'과 전류를 켜고 끄는 '스위치' 두 가지 일을 한다. Transfer + Resistor에서 온 이름. 오늘날 칩 속 트랜지스터는 거의 모두 MOSFET."
+ },
+ "c:bjt": {
+  "name": "BJT",
+  "en": "Bipolar Junction Transistor",
+  "desc": "P-N-P 또는 N-P-N 세 층을 붙인 초기형 트랜지스터. 가운데 얇은 층(베이스)에 흐르는 작은 전류로 양끝(이미터→컬렉터) 큰 전류를 조절한다. 지금은 전력·아날로그 등 특수 용도."
+ },
+ "c:mosfet": {
+  "name": "MOSFET",
+  "en": "Metal-Oxide-Semiconductor Field-Effect Transistor",
+  "desc": "게이트에 거는 '전압'으로 소스와 드레인 사이에 전기가 지나갈 길(채널)을 열고 닫는 트랜지스터. 게이트가 얇은 산화막으로 막혀 있어 거의 전류를 먹지 않고, 평면으로 작게 찍어 낼 수 있어 현대 칩의 기본 단위가 됐다."
+ },
+ "c:switch-amp": {
+  "name": "증폭·스위치",
+  "en": "Amplification / Switching",
+  "desc": "증폭은 작은 신호를 같은 모양으로 크게 키우는 일(라디오·앰프). 스위치는 전류를 켜고(1) 끄는(0) 일로, 이 0과 1의 조합이 컴퓨터 계산의 바탕이다."
+ },
+ "c:vacuum-tube": {
+  "name": "진공관",
+  "en": "Vacuum tube",
+  "desc": "진공 유리관 안에서 달군 금속이 내보내는 전자의 흐름을 조절하는 소자. 반도체 이전에 정류(2극관)·증폭·스위치(3극관)를 맡았다. 크고 뜨겁고 잘 깨지고 수명이 짧았다."
+ },
+ "c:binary": {
+  "name": "이진법",
+  "en": "Binary",
+  "desc": "0과 1 두 숫자로 수를 나타내는 방법. 스위치의 꺼짐(0)·켜짐(1)과 그대로 맞아떨어져 컴퓨터가 쓴다. 예: 11110₂ = 16+8+4+2+0 = 30."
+ },
+ "c:ic": {
+  "name": "집적 회로 (IC)",
+  "en": "Integrated Circuit",
+  "desc": "트랜지스터·저항 같은 소자와 그 사이 배선을 한 판(칩) 위에 함께 만든 회로. 부품을 따로 만들어 납땜하던 방식을 대신해 작고 싸고 튼튼한 대량 생산을 가능하게 했다. '반도체 칩'이 바로 이것."
+ },
+ "c:sio2": {
+  "name": "이산화규소 (SiO₂)",
+  "en": "Silicon dioxide",
+  "desc": "실리콘이 산소와 만나 생기는 막. 전기가 안 통하는 좋은 절연체라 소자를 보호하고, 소자 사이·배선 사이를 떼어 놓는다. 실리콘이 반도체 재료로 이긴 큰 이유."
+ },
+ "c:wafer": {
+  "name": "웨이퍼",
+  "en": "Wafer",
+  "desc": "칩을 찍어 내는 얇고 동그란 실리콘 원판. 한 장에 칩 수백~수천 개를 동시에 만든다. 지금 주력은 지름 300mm."
+ },
+ "c:integration": {
+  "name": "집적도",
+  "en": "Integration density",
+  "desc": "같은 면적에 트랜지스터를 얼마나 많이 넣었는가. 높이는 방법은 ① 칩을 크게 ② 여러 층으로 쌓기 ③ 트랜지스터를 작게(미세화). 현업은 셋을 다 쓴다."
+ },
+ "c:linewidth": {
+  "name": "선폭·공정 노드",
+  "en": "Line width / process node",
+  "desc": "원래는 MOSFET 소스–드레인 사이 거리(게이트 길이)처럼 실제 길이를 뜻했다. 지금의 '5나노·3나노·2나노'는 세대 이름에 가깝고 실제 어느 부위의 길이와도 같지 않다. 숫자가 작을수록 최신 세대라는 뜻으로 읽는다."
+ },
+ "c:leakage": {
+  "name": "누설 전류",
+  "en": "Leakage current",
+  "desc": "스위치를 껐는데도 소스와 드레인 사이로 새는 전류. 트랜지스터가 작아질수록 게이트가 채널을 덜 꽉 잡아 커진다. 전력 낭비·발열의 원인이라, 게이트가 채널을 더 많이 감싸는 구조(FinFET → GAA)로 발전했다."
+ },
+ "c:finfet-gaa": {
+  "name": "Planar · FinFET · GAA",
+  "en": "Planar FET / FinFET / Gate-All-Around",
+  "desc": "게이트가 채널을 몇 면에서 잡느냐로 나눈 트랜지스터 구조. 평면형은 위 1면, FinFET은 지느러미처럼 세운 채널을 3면, GAA는 가는 채널(나노시트)을 4면 모두 감싼다. 감싸는 면이 많을수록 누설이 줄어 더 작게 만들 수 있다."
+ },
+ "c:floating-gate": {
+  "name": "플로팅 게이트",
+  "en": "Floating gate",
+  "desc": "절연막 사이에 떠 있는 게이트에 전자를 가둬 전원이 꺼져도 정보를 남기는 구조. 1967년 강대원·지(Simon Sze)가 고안했고, 훗날 플래시 메모리(NAND)의 기본 셀이 됐다."
+ },
+ "co:intel": {
+  "name": "인텔",
+  "en": "Intel",
+  "ticker": "INTC",
+  "desc": "1968년 노이스·무어가 세운 미국 반도체 회사. PC·서버 CPU의 오랜 강자이자 설계와 생산을 함께 하는 종합 반도체 기업(IDM). 최근 파운드리(위탁 생산) 사업을 키우고 있다.",
+  "semi": [
+   "fdry"
+  ]
+ },
+ "co:samsung-elec": {
+  "name": "삼성전자",
+  "en": "Samsung Electronics",
+  "code": "005930",
+  "desc": "메모리(DRAM·NAND) 세계 1위권이자 파운드리·시스템 반도체(엑시노스·이미지센서)를 함께 하는 종합 반도체 기업. 2022년 세계 처음으로 GAA 구조 3나노를 양산했다.",
+  "semi": [
+   "mem",
+   "fdry"
+  ]
+ },
+ "co:tsmc": {
+  "name": "TSMC",
+  "en": "Taiwan Semiconductor Manufacturing Co.",
+  "ticker": "TSM",
+  "desc": "대만의 세계 최대 파운드리(남이 설계한 칩을 대신 생산). 애플·엔비디아·AMD 등 대부분의 최신 칩을 만든다.",
+  "semi": [
+   "fdry"
+  ]
+ },
+ "co:bell-labs": {
+  "name": "벨 연구소",
+  "en": "Bell Labs",
+  "desc": "미국 AT&T의 연구소. 트랜지스터(1947), MOSFET(1960), 플로팅 게이트(1967)가 모두 여기서 나왔다. 상장 기업이 아니라 연구 기관(현재 노키아 소속)."
+ },
+ "co:fairchild": {
+  "name": "페어차일드 반도체",
+  "en": "Fairchild Semiconductor",
+  "desc": "1957년 쇼클리 연구소를 나온 8명이 세운 회사. 평면 공정으로 대량 생산 가능한 집적 회로를 만들었고, 여기서 나온 사람들이 인텔·AMD를 세워 실리콘밸리가 됐다. 지금은 온세미에 합병."
+ },
+ "c:system-semi": {
+  "name": "시스템 반도체",
+  "en": "System semiconductor (logic)",
+  "desc": "정보를 해석·계산·제어하는 반도체. CPU·GPU·AP·AI칩·이미지센서·디스플레이 구동칩·전력관리칩 등 종류가 수천~수만 가지라 '다품종 소량'. 책 기준(2021) 반도체 시장의 55.6%. 한국에서는 '비메모리'라고도 부른다."
+ },
+ "c:ram-rom": {
+  "name": "RAM·ROM (휘발성·비휘발성)",
+  "en": "Volatile / non-volatile memory",
+  "desc": "책의 분류: RAM은 전원을 끄면 지워지는 단기 기억(작업대), ROM은 꺼도 남는 장기 기억(창고). 엄밀히는 SSD·HDD 같은 '저장장치'를 책이 ROM으로 묶어 부른 것이다."
+ },
+ "c:cpu": {
+  "name": "CPU",
+  "en": "Central Processing Unit",
+  "desc": "컴퓨터의 두뇌. 명령을 해석하고(제어 유닛) 계산하고(산술 논리 유닛, ALU) 잠깐 기억한다(캐시·레지스터). 복잡한 일을 순서대로 빨리 처리하는 데 강하다(직렬). 대표 회사 인텔·AMD."
+ },
+ "c:core-clock": {
+  "name": "코어·스레드·클럭·아키텍처",
+  "en": "Core / thread / clock / architecture",
+  "desc": "CPU 성능의 네 요소. 코어 = 일하는 사람 수, 스레드 = 한 사람이 동시에 다루는 일의 수(손 개수), 클럭 = 1초에 박자를 몇 번 치나(GHz), 아키텍처 = 일을 나누고 순서를 정하는 설계 방식."
+ },
+ "c:gpu": {
+  "name": "GPU",
+  "en": "Graphics Processing Unit",
+  "desc": "그래픽 처리용으로 만든, 단순한 계산을 수천 개 코어로 동시에 하는(병렬) 칩. 같은 성질 덕분에 행렬 곱셈이 대부분인 AI 학습·추론의 주력이 됐다."
+ },
+ "c:gpgpu": {
+  "name": "GPGPU",
+  "en": "General-Purpose computing on GPU",
+  "desc": "GPU를 그래픽 말고 다른 계산(암호화폐 채굴, 과학 계산, AI)에 쓰는 것. 엔비디아의 CUDA가 대표적인 GPGPU 개발 환경."
+ },
+ "c:ap-soc": {
+  "name": "AP (SoC)",
+  "en": "Application Processor / System on Chip",
+  "desc": "스마트폰의 두뇌. PC라면 메인보드 위에 따로 있는 CPU·GPU·NPU·모뎀·이미지 처리·보안 칩을 칩 하나에 모은 '단일 칩 시스템(SoC)'. 배터리로 돌아가 저전력이 핵심."
+ },
+ "c:ai-ml-dl": {
+  "name": "인공지능·머신러닝·딥러닝",
+  "en": "AI / ML / DL",
+  "desc": "인공지능 ⊃ 머신러닝(데이터에서 규칙을 찾는 방법) ⊃ 딥러닝(신경망을 깊게 쌓은 머신러닝 알고리즘). 딥러닝은 '왜'는 몰라도 '어떤 조건에서 결과가 어떻게 되는지' 경향을 찾아 준다. 계산 대부분이 곱셈·덧셈의 반복이다."
+ },
+ "c:npu": {
+  "name": "NPU",
+  "en": "Neural Processing Unit",
+  "desc": "딥러닝 계산(곱하고 더하기를 대량으로)에 맞춘 전용 칩. GPU에서 그래픽용 부분을 빼 싸고 전기를 덜 먹는다. 스마트폰 AP 속 NPU가 사진 장면 인식·보정을 한다."
+ },
+ "c:fpga": {
+  "name": "FPGA",
+  "en": "Field-Programmable Gate Array",
+  "desc": "만든 뒤에도 회로 연결을 다시 짤 수 있는 칩. 필요한 연산에 맞게 회로를 바꿔 특정 계산을 빠르게 한다. 칩 설계 검증, 통신 장비, 방산, 하드웨어 가속기에 쓴다. 강자는 자일링스(현 AMD)·알테라."
+ },
+ "c:asic": {
+  "name": "ASIC",
+  "en": "Application-Specific Integrated Circuit",
+  "desc": "한 가지 용도만을 위해 설계한 맞춤형 칩. 그 일만은 가장 빠르고 전력 효율이 좋지만 다른 일에는 못 쓰고, 바꾸려면 다시 설계해야 한다. 암호화폐 채굴 칩, 구글 TPU 같은 AI 가속기가 예."
+ },
+ "c:neuromorphic": {
+  "name": "뉴로모픽 반도체",
+  "en": "Neuromorphic chip",
+  "desc": "뇌의 신경세포·시냅스 구조를 흉내 내 기억과 연산을 한곳에서 동시에 처리하려는 칩. 책의 분류로 '3세대 AI 반도체'. 아직 연구·초기 단계."
+ },
+ "c:cis": {
+  "name": "CMOS 이미지 센서 (CIS)",
+  "en": "CMOS Image Sensor",
+  "desc": "빛을 전기 신호로 바꾸는 카메라의 '망막'. 예전 CCD보다 전력이 적고 주변 회로를 한 칩에 넣기 쉬워 스마트폰 카메라를 장악했다. 강자는 소니·삼성전자·옴니비전."
+ },
+ "c:isp-dsp": {
+  "name": "DSP·ISP",
+  "en": "Digital / Image Signal Processor",
+  "desc": "DSP는 소리·빛 같은 아날로그 신호를 디지털로 바꿔(ADC) 계산하고 다시 되돌리는(DAC) 신호 처리 전용 칩. 그중 영상 전용이 ISP — 이미지 센서 신호의 밝기·색·선명도를 보정해 사진·동영상 파일로 만든다."
+ },
+ "c:ddi": {
+  "name": "디스플레이 구동칩 (DDI)",
+  "en": "Display Driver IC",
+  "desc": "GPU가 만든 디지털 영상 신호를 화면의 수백만~1억 개 화소(서브 픽셀)에 전압으로 나눠 주는 칩. 화면이 클수록 많이 든다(책: 스마트폰 1개, FHD 모니터 약 6개, 4K TV 최대 48개)."
+ },
+ "c:pmic": {
+  "name": "전력관리칩 (PMIC)",
+  "en": "Power Management IC",
+  "desc": "배터리·콘센트 전기를 부품마다 필요한 전압으로 바꿔 안정적으로 나눠 주는 칩. CPU·DRAM은 1V 안팎, 통신 모듈은 3~5V처럼 부품마다 다르다."
+ },
+ "c:mcu": {
+  "name": "MCU (마이크로컨트롤러)",
+  "en": "Microcontroller Unit",
+  "desc": "낮은 사양 CPU + 메모리 + 입출력 장치를 칩 하나에 묶은 작은 컴퓨터. '버튼을 누르면 불을 켜라' 같은 단순 제어용으로 가전·자동차·장난감에 들어간다."
+ },
+ "c:isa": {
+  "name": "x86 vs ARM",
+  "en": "Instruction set architecture",
+  "desc": "CPU가 알아듣는 명령어 체계(설계 규칙)의 두 진영. x86(인텔·AMD)은 PC·서버에서 고성능, ARM은 저전력으로 스마트폰을 장악했다. ARM은 칩을 직접 팔지 않고 설계(IP)를 빌려주고 로열티를 받는다. 지금은 애플 M 시리즈·서버용 ARM 칩으로 경계가 흐려졌다."
+ },
+ "co:amd": {
+  "name": "AMD",
+  "en": "Advanced Micro Devices",
+  "ticker": "AMD",
+  "semi": [
+   "accel"
+  ],
+  "desc": "CPU(라이젠·에픽)와 GPU(라데온·인스팅트)를 설계하는 팹리스. 2009년 공장을 분리해 글로벌파운드리가 됐고, 2022년 FPGA 1위 자일링스 인수를 마쳤다."
+ },
+ "co:nvidia": {
+  "name": "엔비디아",
+  "en": "NVIDIA",
+  "ticker": "NVDA",
+  "semi": [
+   "accel"
+  ],
+  "desc": "GPU 1위 팹리스. 게임용 그래픽카드에서 출발해 CUDA(GPGPU)로 AI 학습·추론 시장을 장악했다. 생산은 TSMC에 맡긴다."
+ },
+ "co:qualcomm": {
+  "name": "퀄컴",
+  "en": "Qualcomm",
+  "ticker": "QCOM",
+  "desc": "스냅드래곤 AP와 통신 모뎀·통신 특허 라이선스가 사업의 두 축인 팹리스. 고가 안드로이드폰 AP의 강자."
+ },
+ "co:mediatek": {
+  "name": "미디어텍",
+  "en": "MediaTek",
+  "ticker": "2454.TW",
+  "semi": [
+   "asic"
+  ],
+  "desc": "대만 팹리스. 중저가 스마트폰 AP로 물량 기준 1위(책: 2022년 1분기 38%). 최근 커스텀 ASIC 사업도 한다."
+ },
+ "co:apple": {
+  "name": "애플",
+  "en": "Apple",
+  "ticker": "AAPL",
+  "desc": "아이폰용 A 시리즈와 맥용 M 시리즈 칩을 직접 설계한다(생산은 TSMC). 완제품 일정·기능을 칩 회사에 맡기지 않으려고 2010년 칩 설계사(인트린시티)를 사며 자체 설계를 시작했다."
+ },
+ "co:unisoc": {
+  "name": "유니SOC",
+  "en": "UNISOC",
+  "listed": false,
+  "desc": "중국 칭화유니 계열 팹리스. 초저가 스마트폰·IoT용 AP (책: 2022년 1분기 AP 11%)."
+ },
+ "co:hisilicon": {
+  "name": "하이실리콘",
+  "en": "HiSilicon (Huawei)",
+  "listed": false,
+  "desc": "화웨이의 칩 설계 자회사(기린 AP). 2020년 미국 제재로 TSMC 생산이 막혀 점유율이 급감했다(책: 2022년 1분기 1%)."
+ },
+ "co:sony": {
+  "name": "소니",
+  "en": "Sony",
+  "ticker": "SONY",
+  "desc": "CMOS 이미지 센서 1위(책: 2021년 39%). 아이폰 등 고급 스마트폰 카메라 센서를 공급한다."
+ },
+ "co:omnivision": {
+  "name": "옴니비전",
+  "en": "OmniVision (Will Semiconductor)",
+  "ticker": "603501.SS",
+  "desc": "이미지 센서 3위(책: 2021년 13%). 2019년 중국 윌세미컨덕터(현 OmniVision 그룹)에 인수됐다."
+ },
+ "co:arm": {
+  "name": "ARM",
+  "en": "Arm Holdings",
+  "ticker": "ARM",
+  "semi": [
+   "ip"
+  ],
+  "desc": "영국의 CPU 설계(IP) 회사. 칩을 만들지 않고 저전력 코어 설계를 애플·퀄컴·미디어텍 등에 빌려주고 로열티를 받는다. 모바일 AP 대부분이 ARM 기반."
+ },
+ "co:xilinx": {
+  "name": "자일링스",
+  "en": "Xilinx",
+  "listed": false,
+  "desc": "FPGA 1위(책: 50% 이상). 2022년 AMD에 인수돼 지금은 AMD의 한 사업부."
+ },
+ "co:lx-semicon": {
+  "name": "LX세미콘",
+  "en": "LX Semicon",
+  "code": "108320",
+  "semi": [
+   "fabless"
+  ],
+  "desc": "국내 최대 팹리스. 디스플레이 구동칩(DDI)이 주력이고 LG디스플레이가 큰 고객이다. 책에는 나오지 않는다(DDI 설명에 덧붙인 연결).",
+  "add": true
+ },
+ "co:pixelplus": {
+  "name": "픽셀플러스",
+  "en": "Pixelplus",
+  "code": "087600",
+  "semi": [
+   "fabless"
+  ],
+  "desc": "CMOS 이미지 센서 팹리스(차량·보안 카메라용). 책에는 나오지 않는다.",
+  "add": true
+ },
+ "co:abov": {
+  "name": "어보브반도체",
+  "en": "ABOV Semiconductor",
+  "code": "102120",
+  "semi": [
+   "fabless"
+  ],
+  "desc": "가전용 MCU 팹리스. 책에는 나오지 않는다(MCU 설명에 덧붙인 연결).",
+  "add": true
+ },
+ "co:telechips": {
+  "name": "텔레칩스",
+  "en": "Telechips",
+  "code": "054450",
+  "semi": [
+   "nchip"
+  ],
+  "desc": "차량용 AP(인포테인먼트)와 NPU를 설계하는 팹리스. 책에는 나오지 않는다.",
+  "add": true
+ },
+ "c:memory-semi": {
+  "name": "메모리 반도체",
+  "en": "Memory semiconductor",
+  "desc": "정보를 저장하고 읽는 데 특화된 반도체. DRAM(일하는 동안 쓰는 빠른 기억)과 NAND 플래시(꺼도 남는 저장)가 두 축이다. 종류가 적고(소품종) 대량 생산으로 원가를 낮추는 싸움이라 가격 변동이 크다. 책 기준 2021년 177조 원, 반도체 시장의 27.7%."
+ },
+ "c:dram": {
+  "name": "DRAM",
+  "en": "Dynamic Random Access Memory",
+  "desc": "트랜지스터 1개 + 커패시터 1개(1T1C)로 한 비트를 저장하는 메모리. 커패시터의 전자가 조금씩 새어 나가 주기적으로 다시 채워야(리프레시) 해서 'Dynamic'. 구조가 단순해 크고 싸게 만들 수 있어 PC·서버·스마트폰의 주기억 장치가 됐다."
+ },
+ "c:sram": {
+  "name": "SRAM",
+  "en": "Static RAM",
+  "desc": "트랜지스터 6개로 한 비트를 저장하는 메모리. 리프레시가 필요 없고 매우 빠르지만 셀이 커서 비싸다. CPU 안 캐시로 필요한 만큼만 쓴다."
+ },
+ "c:ddr": {
+  "name": "DDR",
+  "en": "Double Data Rate",
+  "desc": "클럭 신호가 올라갈 때와 내려갈 때 모두 데이터를 보내 한 박자에 두 번 전송하는 DRAM 방식. DDR → DDR2 → … → DDR5로 세대마다 속도가 약 2배, 전력은 줄었다. 스마트폰용 저전력 판은 LPDDR."
+ },
+ "c:flash": {
+  "name": "플래시 메모리",
+  "en": "Flash memory",
+  "desc": "절연막 속 '떠 있는 게이트'(플로팅 게이트)에 전자를 가둬 전원이 꺼져도 정보를 남기는 비휘발성 메모리. 리프레시가 필요 없지만 쓰기·지우기가 DRAM보다 훨씬 느리고 횟수에 한계가 있다."
+ },
+ "c:nand": {
+  "name": "NAND 플래시",
+  "en": "NAND flash",
+  "desc": "플래시 셀을 줄줄이 직렬로 엮은(스트링) 구조. 읽기는 느리지만 셀을 촘촘히 넣을 수 있어 같은 용량이 싸다 → SSD·스마트폰 저장장치의 표준. NOR 플래시는 셀을 병렬로 펼쳐 읽기가 빠르지만 비싸 코드 저장 등 소량 용도."
+ },
+ "c:3d-nand": {
+  "name": "3D 낸드",
+  "en": "3D NAND / V-NAND",
+  "desc": "평면으로 셀을 줄이는 대신 아파트처럼 위로 쌓은 낸드. 삼성이 2013년 24단을 처음 양산했고, 책 시점에 200단을 넘었다. 2026년에는 300단 이상 경쟁."
+ },
+ "c:ssd": {
+  "name": "SSD",
+  "en": "Solid State Drive",
+  "desc": "NAND 플래시 + 임시 저장용 DRAM + 이들을 제어하는 컨트롤러(시스템 반도체)로 만든 저장장치. 원판을 돌리는 HDD보다 빠르고 조용하고 충격에 강하다."
+ },
+ "c:mem-hierarchy": {
+  "name": "메모리 계층 구조",
+  "en": "Memory hierarchy",
+  "desc": "빠를수록 비싸고 작게, 느릴수록 싸고 크게 — 레지스터 → 캐시 → DRAM → 저장장치 순으로 층을 나눠 쓰는 구조. 자주 쓰는 것을 위층에 둬 '빠르면서 큰' 기억 장치처럼 보이게 한다."
+ },
+ "c:chicken-game": {
+  "name": "메모리 치킨 게임",
+  "en": "Chicken game",
+  "desc": "원가 이하로 팔며 상대가 적자를 못 버티고 물러날 때까지 버티는 가격 전쟁. 메모리에서 1984·2007·2010년 세 번 있었고, 결과로 삼성·SK하이닉스·마이크론의 빅3 체제가 굳었다."
+ },
+ "c:yield": {
+  "name": "수율",
+  "en": "Yield",
+  "desc": "만든 칩 가운데 정상 제품의 비율. 웨이퍼 한 장 값은 같으니 수율이 높을수록 칩 하나의 원가가 낮다(책: 수율 80%면 개당 1.25달러, 50%면 2달러). 메모리 원가 경쟁력의 핵심."
+ },
+ "c:trench-stack": {
+  "name": "트렌치 vs 스택",
+  "en": "Trench / stacked capacitor",
+  "desc": "DRAM 커패시터를 만드는 두 방식. 트렌치는 웨이퍼를 파 내려가고(지하), 스택은 위로 쌓는다(고층). 1980년대 삼성은 만들기·불량 분석이 쉬운 스택을 골랐고, 트렌치를 고른 회사들이 뒤처졌다."
+ },
+ "c:mem-cycle": {
+  "name": "메모리 사이클",
+  "en": "Memory cycle",
+  "desc": "수요 증가 → 가격 상승 → 이익 증가 → 증설 → 공급 과잉 → 가격 하락이 반복되는 흐름. 값이 크게 뛰어 이익이 폭증하는 구간을 '슈퍼 사이클'이라 부른다. 미리 만들어 놓고 파는(선생산 후판매) 구조라 변동이 크다."
+ },
+ "co:skhynix": {
+  "name": "SK하이닉스",
+  "en": "SK hynix",
+  "code": "000660",
+  "semi": [
+   "mem"
+  ],
+  "desc": "세계 2위권 메모리 회사. 1999년 현대전자와 LG반도체의 합병으로 생긴 하이닉스가 2012년 SK에 인수됐다. 2021년 인텔 낸드 사업(현 솔리다임)을 샀고, AI용 HBM에서 앞서 있다."
+ },
+ "co:micron": {
+  "name": "마이크론",
+  "en": "Micron Technology",
+  "ticker": "MU",
+  "semi": [
+   "mem"
+  ],
+  "desc": "미국의 유일한 대형 메모리 회사(DRAM·NAND·HBM). 세 번의 치킨 게임을 모두 살아남았고 2013년 엘피다를 인수했다."
+ },
+ "co:kioxia": {
+  "name": "키옥시아",
+  "en": "Kioxia (구 도시바메모리)",
+  "ticker": "285A.T",
+  "semi": [
+   "mem"
+  ],
+  "desc": "일본 낸드 회사. 도시바가 1980년대 플래시 메모리를 발명한 뿌리를 잇는다. 2018년 도시바에서 분리됐고 2024년 도쿄 증시에 상장했다. 웨스턴디지털(현 샌디스크)과 공장을 함께 쓴다."
+ },
+ "co:wdc": {
+  "name": "웨스턴디지털 / 샌디스크",
+  "en": "Western Digital / Sandisk",
+  "ticker": "WDC · SNDK",
+  "semi": [
+   "ssd",
+   "mem"
+  ],
+  "desc": "HDD와 낸드를 함께 하던 미국 회사. 2025년 낸드·SSD 사업을 샌디스크로 분리 상장해, 지금 웨스턴디지털은 HDD 회사다."
+ },
+ "co:nanya": {
+  "name": "난야",
+  "en": "Nanya Technology",
+  "ticker": "2408.TW",
+  "desc": "대만 DRAM 회사. 2·3차 치킨 게임에서 큰 적자를 보고 범용·저용량 DRAM으로 물러났다."
+ },
+ "co:elpida": {
+  "name": "엘피다",
+  "en": "Elpida Memory",
+  "listed": false,
+  "desc": "NEC·히타치의 DRAM 부문(뒤에 미쓰비시 DRAM)을 합쳐 만든 일본 DRAM 회사. 3차 치킨 게임 끝에 2012년 파산, 2013년 마이크론에 인수됐다."
+ },
+ "co:qimonda": {
+  "name": "키몬다",
+  "en": "Qimonda",
+  "listed": false,
+  "desc": "독일 지멘스→인피니언에서 떨어져 나온 DRAM 회사. 2차 치킨 게임 중 2009년 파산했다."
+ },
+ "co:fadu": {
+  "name": "파두",
+  "en": "FADU",
+  "code": "440110",
+  "semi": [
+   "ssd"
+  ],
+  "add": true,
+  "desc": "데이터센터 SSD 컨트롤러를 설계하는 국내 팹리스. 책에는 나오지 않는다(SSD 컨트롤러 설명에 덧붙인 연결)."
+ },
+ "c:idm": {
+  "name": "종합 반도체 기업 (IDM)",
+  "en": "Integrated Device Manufacturer",
+  "desc": "설계·생산·테스트/패키지·판매를 한 회사가 다 하는 방식. 기술 보안과 빠른 일정 조율이 장점, 막대한 공장 투자와 경기 변동을 혼자 감당해야 하는 것이 단점. 삼성전자·인텔·SK하이닉스·마이크론·키옥시아. 메모리 회사는 규모 경쟁 때문에 IDM을 고수한다."
+ },
+ "c:division": {
+  "name": "반도체 분업 체계",
+  "en": "Fabless–foundry model",
+  "desc": "설계(IP·팹리스·디자인하우스) → 제조(파운드리) → 테스트·패키지(OSAT) → 판매(팹리스)로 나눠 맡는 구조. 종류가 수만 가지인 시스템 반도체에 맞게 발달했다."
+ },
+ "c:ip-chipless": {
+  "name": "IP 기업 (칩리스)",
+  "en": "IP vendor / chipless",
+  "desc": "칩 안에 들어갈 검증된 설계 블록(CPU 코어·인터페이스 등)을 만들어 빌려주고 로열티를 받는 회사. 칩을 만들지 않아 '칩리스'. 레고의 특수 블록을 파는 셈. ARM·시놉시스·케이던스."
+ },
+ "c:fabless": {
+  "name": "팹리스",
+  "en": "Fabless",
+  "desc": "공장(Fab) 없이 칩 설계와 판매만 하는 회사. 공장은 수조~10조 원 이상이라, 설계에 집중하고 생산은 파운드리에 맡긴다. 퀄컴·엔비디아·AMD·미디어텍·애플."
+ },
+ "c:design-house": {
+  "name": "디자인하우스",
+  "en": "Design house / design service",
+  "desc": "팹리스의 설계도를 특정 파운드리 공정에 맞게 고쳐 생산까지 연결해 주는 회사. 파운드리는 소수, 팹리스는 무수히 많아 그 사이를 이어 준다. 국내는 가온칩스·에이디테크놀로지 등(삼성 파운드리 협력사)."
+ },
+ "c:pdk": {
+  "name": "PDK",
+  "en": "Process Design Kit",
+  "desc": "파운드리가 '우리 공정으로는 이런 성능의 소자를 이런 규칙으로 그릴 수 있다'고 알려 주는 설계 도구 묶음. 디자인하우스·팹리스는 이걸 받아 공정에 맞는 설계도를 만든다."
+ },
+ "c:foundry": {
+  "name": "파운드리",
+  "en": "Foundry",
+  "desc": "남이 설계한 칩을 위탁받아 생산만 하는 회사. 최첨단 공정은 투자액이 천문학적이라 소수만 남았다. 책 기준(2021) TSMC 53%, 삼성전자 18%."
+ },
+ "c:osat": {
+  "name": "OSAT (후공정 외주)",
+  "en": "Outsourced Semiconductor Assembly and Test",
+  "desc": "웨이퍼를 받아 칩으로 자르고 포장(패키지)하고 시험(테스트)하는 외주 회사. 포장 방식이 열 방출·속도를 좌우해 단순 하청이 아니다. ASE·앰코·JCET 등, 국내는 하나마이크론·SFA반도체 등."
+ },
+ "c:eda": {
+  "name": "EDA",
+  "en": "Electronic Design Automation",
+  "desc": "칩 설계 소프트웨어. 설계도를 넣으면 소자 배치·배선을 자동으로 해 준다. 고객 노하우가 쌓여 바꾸기 어려워 진입장벽이 높다. 시놉시스·케이던스가 양강."
+ },
+ "c:feol-beol": {
+  "name": "전공정 · 후공정 (FEOL · BEOL)",
+  "en": "Front-end / back-end",
+  "desc": "웨이퍼 상태에서 하는 일이 전공정(웨이퍼 제조~금속 배선), 칩을 시험하고 포장하는 일이 후공정(테스트·패키지). 전공정 중 트랜지스터를 만드는 단계를 FEOL, 그 위 배선을 깔는 단계를 BEOL이라 부른다."
+ },
+ "c:ingot": {
+  "name": "잉곳 (단결정 실리콘)",
+  "en": "Ingot / Czochralski",
+  "desc": "녹인 고순도 실리콘에 씨앗 결정(시드)을 담갔다 돌리며 천천히 끌어올려 만든 원기둥 모양 단결정 덩어리(초크랄스키법). 이걸 얇게 썰고 갈아 웨이퍼를 만든다."
+ },
+ "c:epi-soi": {
+  "name": "에피·SOI 웨이퍼",
+  "en": "Epitaxial / SOI wafer",
+  "desc": "에피 웨이퍼는 연마 웨이퍼 위에 결함이 적은 실리콘 단결정층(수 µm)을 한 겹 더 키운 것. SOI는 실리콘 두 층 사이에 산화막을 끼워 누설·전력·발열을 줄인 것."
+ },
+ "c:oxidation": {
+  "name": "산화 공정",
+  "en": "Oxidation",
+  "desc": "웨이퍼 실리콘을 고온에서 산소와 만나게 해 표면에 이산화규소(SiO₂) 절연막을 키우는 공정. 산소 기체만 쓰는 건식(느리지만 막이 치밀)과 수증기를 섞는 습식(5~10배 빠르지만 성김)이 있다."
+ },
+ "c:sti-ild-imd": {
+  "name": "STI · ILD · IMD",
+  "en": "Shallow Trench Isolation / Inter-Layer / Inter-Metal Dielectric",
+  "desc": "산화막(절연막)이 들어가는 세 자리. STI = 이웃 트랜지스터 사이 홈을 메워 떼어 놓기, ILD = 트랜지스터와 첫 배선층 사이, IMD = 배선층과 배선층 사이."
+ },
+ "c:photo": {
+  "name": "포토 공정 (노광)",
+  "en": "Photolithography",
+  "desc": "빛으로 회로 무늬를 웨이퍼에 옮겨 그리는 공정. 필름 카메라와 같다: 웨이퍼 = 필름, 감광층 = 감광제, 노광 장비 = 카메라, 포토마스크 = 찍을 풍경. 공정 가운데 가장 비싸고 어렵다."
+ },
+ "c:photoresist": {
+  "name": "감광액 (PR)",
+  "en": "Photoresist",
+  "desc": "빛을 받으면 성질이 바뀌는 액체 재료. 웨이퍼에 얇게 바르고 빛을 쬔 뒤 현상하면 무늬가 남는다. 빛 받은 곳이 녹는 양성(주로 사용)과 남는 음성이 있다. 일본(JSR·TOK·신에츠)이 강하고 국내는 동진쎄미켐 등."
+ },
+ "c:photomask": {
+  "name": "포토마스크 · 펠리클",
+  "en": "Photomask / pellicle",
+  "desc": "회로 무늬가 그려진 원판(필름 카메라의 '풍경'). 쿼츠 유리판에 차광막을 입힌 블랭크 마스크 위에 전자빔으로 무늬를 새긴다. 펠리클은 마스크에 먼지가 앉지 않게 씌우는 투명 보호막. EUV용은 빛을 반사시키는 반사형."
+ },
+ "c:light-source": {
+  "name": "노광 광원 (파장)",
+  "en": "Exposure wavelength",
+  "desc": "파장이 짧을수록 더 가는 선을 그릴 수 있다. 수은 램프 G-line 436nm → I-line 365nm → KrF 248nm → ArF 193nm(물에 담가 굴절을 키운 ArF 액침 포함) → EUV 13.5nm."
+ },
+ "c:euv": {
+  "name": "EUV 노광",
+  "en": "Extreme Ultraviolet lithography",
+  "desc": "파장 13.5nm 극자외선으로 회로를 새기는 노광. 빛이 거의 모든 물질에 흡수돼 렌즈 대신 거울로만 빛을 보내고, 진공 속에서 동작한다. ASML이 세계에서 유일하게 만든다. 7나노 이하 최첨단 칩과 최신 DRAM에 쓴다."
+ },
+ "co:synopsys": {
+  "name": "시놉시스",
+  "en": "Synopsys",
+  "ticker": "SNPS",
+  "semi": [
+   "ip"
+  ],
+  "desc": "EDA(칩 설계 소프트웨어) 1위이자 IP 2위. 2025년 시뮬레이션 회사 앤시스를 인수했다."
+ },
+ "co:cadence": {
+  "name": "케이던스",
+  "en": "Cadence Design Systems",
+  "ticker": "CDNS",
+  "semi": [
+   "ip"
+  ],
+  "desc": "시놉시스와 함께 EDA 양강. IP 사업도 한다."
+ },
+ "co:asml": {
+  "name": "ASML",
+  "en": "ASML",
+  "ticker": "ASML",
+  "semi": [
+   "litho"
+  ],
+  "desc": "네덜란드 노광 장비 회사. EUV 노광기를 세계에서 유일하게 만든다. 책: 대당 1,500억 원, 100톤 이상."
+ },
+ "co:umc": {
+  "name": "UMC",
+  "en": "United Microelectronics",
+  "ticker": "UMC",
+  "semi": [
+   "fdry"
+  ],
+  "desc": "대만 파운드리(책: 2021년 3위, 7%). 14나노까지의 성숙 공정에 집중한다."
+ },
+ "co:gf": {
+  "name": "글로벌파운드리",
+  "en": "GlobalFoundries",
+  "ticker": "GFS",
+  "semi": [
+   "fdry"
+  ],
+  "desc": "2009년 AMD의 공장을 떼어 아부다비 자본으로 세운 파운드리. 7나노 개발을 포기하고 12·14나노 이상 특수 공정에 집중한다."
+ },
+ "co:smic": {
+  "name": "SMIC",
+  "en": "Semiconductor Manufacturing International",
+  "ticker": "0981.HK",
+  "semi": [
+   "fdry"
+  ],
+  "desc": "중국 최대 파운드리. 미국 제재로 EUV 장비를 못 사지만 DUV로 7나노급을 만든 것으로 알려졌다."
+ },
+ "co:ase": {
+  "name": "ASE",
+  "en": "ASE Technology",
+  "ticker": "ASX",
+  "semi": [
+   "pkg"
+  ],
+  "desc": "대만의 세계 1위 OSAT(책: 2021년 3분기 TOP10 중 24.2%). 2018년 SPIL을 합병했다."
+ },
+ "co:amkor": {
+  "name": "앰코",
+  "en": "Amkor Technology",
+  "ticker": "AMKR",
+  "semi": [
+   "pkg"
+  ],
+  "desc": "세계 2위 OSAT. 한국 아남반도체에 뿌리를 둔 미국 회사로 한국에 큰 공장이 있다."
+ },
+ "co:jcet": {
+  "name": "JCET",
+  "en": "JCET (창뎬과기)",
+  "ticker": "600584.SS",
+  "semi": [
+   "pkg"
+  ],
+  "desc": "중국 최대 OSAT. 싱가포르 STATS ChipPAC을 인수해 컸다."
+ },
+ "co:gaonchips": {
+  "name": "가온칩스",
+  "en": "Gaonchips",
+  "code": "399720",
+  "semi": [
+   "asic"
+  ],
+  "add": true,
+  "desc": "삼성 파운드리 협력 디자인하우스(커스텀 ASIC 설계). 책에는 나오지 않는다(디자인하우스 설명에 덧붙인 연결)."
+ },
+ "co:adtech": {
+  "name": "에이디테크놀로지",
+  "en": "ADTechnology",
+  "code": "200710",
+  "semi": [
+   "asic"
+  ],
+  "add": true,
+  "desc": "디자인하우스. TSMC 협력사였다가 삼성 파운드리 협력사로 바꿨다. 책에는 나오지 않는다."
+ },
+ "co:hana-micron": {
+  "name": "하나마이크론",
+  "en": "Hana Micron",
+  "code": "067310",
+  "semi": [
+   "pkg"
+  ],
+  "add": true,
+  "desc": "국내 최대 OSAT(메모리·시스템 반도체 패키징·테스트). 책에는 나오지 않는다."
+ },
+ "co:db-hitek": {
+  "name": "DB하이텍",
+  "en": "DB HiTek",
+  "code": "000990",
+  "semi": [
+   "fdry"
+  ],
+  "desc": "국내 최초 파운드리. 8인치(200mm) 성숙 공정으로 전력 반도체·이미지 센서·아날로그 칩을 만든다(책: 2021년 매출 1.2조 원, 점유율 약 1%)."
+ },
+ "co:dongjin": {
+  "name": "동진쎄미켐",
+  "en": "Dongjin Semichem",
+  "code": "005290",
+  "semi": [
+   "photo"
+  ],
+  "desc": "국내 포토레지스트(감광액) 대표 회사. 2019년 일본 수출 규제 이후 국산화의 중심이 됐다."
+ },
+ "co:snstech": {
+  "name": "에스앤에스텍",
+  "en": "S&S Tech",
+  "code": "101490",
+  "semi": [
+   "photo"
+  ],
+  "desc": "블랭크 마스크(포토마스크의 원판) 국내 회사(책: 점유율 8.8%, 5위). EUV용 블랭크 마스크·펠리클을 개발 중."
+ },
+ "co:fst": {
+  "name": "에프에스티",
+  "en": "FST",
+  "code": "036810",
+  "semi": [
+   "photo"
+  ],
+  "add": true,
+  "desc": "펠리클(마스크 보호막)과 칠러를 만드는 국내 회사. 책에는 나오지 않는다(펠리클 설명에 덧붙인 연결)."
+ },
+ "co:shin-etsu": {
+  "name": "신에츠화학",
+  "en": "Shin-Etsu Chemical",
+  "ticker": "4063.T",
+  "semi": [
+   "wafer",
+   "photo"
+  ],
+  "desc": "실리콘 웨이퍼 세계 1위(책: 300mm 29.8%)이자 감광액·블랭크 마스크도 만드는 일본 소재 회사."
+ },
+ "co:sumco": {
+  "name": "섬코",
+  "en": "SUMCO",
+  "ticker": "3436.T",
+  "semi": [
+   "wafer"
+  ],
+  "desc": "일본의 세계 2위 웨이퍼 회사(책: 300mm 24.8%)."
+ },
+ "co:sk-siltron": {
+  "name": "SK실트론",
+  "en": "SK siltron",
+  "listed": false,
+  "semi": [
+   "wafer"
+  ],
+  "desc": "국내 유일 실리콘 웨이퍼 회사, 세계 3위(책: 300mm 18.1%). SK㈜ 자회사로 비상장."
+ },
+ "c:etch": {
+  "name": "에칭 (식각)",
+  "en": "Etching",
+  "desc": "포토로 그린 밑그림을 따라 필요 없는 부분을 깎아 내는 공정. 액체로 녹이는 습식(빠르고 싸지만 사방으로 퍼짐)과 기체·플라즈마로 깎는 건식(느리지만 수직으로 정확)이 있다. 지금 미세 회로는 대부분 건식."
+ },
+ "c:plasma": {
+  "name": "플라즈마",
+  "en": "Plasma",
+  "desc": "기체에 큰 에너지를 줘 전자와 이온(양전하)으로 쪼갠 상태. 고체·액체·기체에 이은 '제4의 상태'. 반도체에서는 깎기(건식 식각)와 쌓기(PECVD·스퍼터링)에 두루 쓴다."
+ },
+ "c:selectivity": {
+  "name": "선택비 · 등방성/비등방성",
+  "en": "Selectivity / isotropic vs anisotropic",
+  "desc": "선택비 = 깎아야 할 막과 남겨야 할 막을 깎는 속도의 비율(높을수록 원하는 것만 깎는다). 등방성 = 사방으로 같이 깎임(옆으로 파고듦), 비등방성 = 한 방향(아래)으로만 깎임."
+ },
+ "c:hard": {
+  "name": "고종횡비 (HAR)",
+  "en": "High Aspect Ratio",
+  "desc": "구멍·홈의 폭에 비해 깊이가 매우 큰 구조. 3D 낸드의 수백 단을 한 번에 뚫는 구멍, DRAM 커패시터, TSV가 대표적이다. 바닥까지 똑바로 깎고 빈틈없이 채우기가 어려워 식각·증착 장비의 최대 난제."
+ },
+ "c:deposition": {
+  "name": "증착 (PVD · CVD · ALD)",
+  "en": "Deposition",
+  "desc": "웨이퍼 위에 얇은 막(박막)을 쌓는 공정. PVD는 재료를 물리적으로 떼어 날려 붙이고(금속막), CVD는 기체 재료(전구체)를 표면에서 반응시켜 막을 만들고, ALD는 전구체를 한 종류씩 번갈아 넣어 원자 한 층씩 쌓는다."
+ },
+ "c:step-coverage": {
+  "name": "단차 피복성",
+  "en": "Step coverage",
+  "desc": "울퉁불퉁한 표면(단차)의 윗면과 옆면에 막이 얼마나 고르게 덮이는지. 3D 구조가 깊어질수록 중요하다. ALD > CVD > PVD."
+ },
+ "c:precursor": {
+  "name": "전구체",
+  "en": "Precursor",
+  "desc": "CVD·ALD에서 원하는 막의 재료를 실어 나르는 기체 화합물. 웨이퍼 표면에서 반응해 막이 되고 나머지는 부산물로 빠진다. 국내는 디엔에프·한솔케미칼·SK트리켐 등."
+ },
+ "c:ion-implant": {
+  "name": "이온 주입 · 어닐링",
+  "en": "Ion implantation / annealing",
+  "desc": "도펀트(붕소·인·비소)를 이온으로 만들어 전압으로 가속해 웨이퍼에 박아 넣는 도핑 방법(다트 게임 비유). 박힌 뒤 400~1,000℃로 열처리(어닐링)해 깨진 결정을 회복시키고 도펀트가 제자리를 잡게 한다."
+ },
+ "c:interconnect": {
+  "name": "금속 배선 · 다마신",
+  "en": "Metallization / damascene",
+  "desc": "트랜지스터들을 금속선으로 잇는 공정. 소자와 처음 닿는 금속이 콘택트, 그 위 여러 층 배선이 인터커넥션. 구리는 깎기 어려워 절연막에 홈을 먼저 파고 → 확산 방지막 → 구리 도금 → CMP로 홈 밖 구리를 갈아 내는 '상감(다마신)' 방식으로 만든다."
+ },
+ "c:cmp": {
+  "name": "CMP (화학적 기계 연마)",
+  "en": "Chemical Mechanical Planarization",
+  "desc": "슬러리(연마 입자 + 화학 약품)를 뿌린 패드 위에 웨이퍼를 눌러 돌려 표면을 평평하게 가는 공정. 층을 쌓을 때마다 울퉁불퉁해진 표면을 평탄하게 만들어야 다음 노광 초점과 식각 깊이가 맞는다."
+ },
+ "c:cleanroom": {
+  "name": "세정 · 클린룸 · 초순수",
+  "en": "Cleaning / cleanroom / DI water",
+  "desc": "먼지·이온 하나가 불량이 되므로 공정마다 웨이퍼를 씻고(습식·건식 세정, 지금은 한 장씩 씻는 매엽식), 공기 중 입자를 극도로 줄인 클린룸에서 만들고, 이온을 뺀 초순수(DIW)만 쓴다."
+ },
+ "c:eds": {
+  "name": "웨이퍼 테스트 · 번인 · 빈닝",
+  "en": "Wafer test (EDS) / burn-in / binning",
+  "desc": "웨이퍼 상태에서 칩마다 바늘(프로브 카드)을 대 전기 특성을 시험해 불량을 골라내고, 고온·고전압으로 초기 불량을 미리 드러내며(번인), 같은 칩도 성능별로 나눠 판다(빈닝). 시험 장비가 ATE."
+ },
+ "c:ate": {
+  "name": "ATE · 프로브 카드 · 핸들러",
+  "en": "Automatic Test Equipment",
+  "desc": "반도체를 자동으로 시험하는 장비. 웨이퍼는 프로버 + 프로브 카드(접점에 맞춘 바늘을 단 기판)로, 패키지된 칩은 핸들러가 칩을 소켓에 꽂고 성능별로 분류한다. 어드밴테스트·테라다인, 국내 테크윙·리노공업·ISC 등."
+ },
+ "c:package": {
+  "name": "패키지 (후공정)",
+  "en": "Packaging",
+  "desc": "칩을 잘라 기판에 전기로 잇고 보호재로 감싸는 공정. 역할 셋: ① µm 크기 칩 단자를 mm 크기 메인보드에 잇는 전기 통로 ② 충격·습기·온도로부터 보호 ③ 열 방출. 순서: 백그라인딩 → 다이싱 → 본딩 → 봉지 → 실장."
+ },
+ "c:wire-flip": {
+  "name": "와이어 본딩 · 플립칩",
+  "en": "Wire bonding / flip chip",
+  "desc": "칩과 기판을 잇는 두 방식. 와이어 본딩은 칩 가장자리 단자를 금선으로 리드 프레임에 잇고, 플립칩은 칩 단자에 작은 돌기(범프)를 만들어 칩을 뒤집어 기판에 바로 붙인다. 플립칩이 길이가 짧고 단자를 많이 둘 수 있어 빠르다."
+ },
+ "c:tsv": {
+  "name": "TSV (실리콘 관통 전극)",
+  "en": "Through Silicon Via",
+  "desc": "칩을 위아래로 뚫어 금속으로 채운 수직 통로. 칩을 여러 장 쌓아도 와이어 없이 짧은 길로 바로 잇는다. HBM(DRAM 8~16장 적층)의 핵심 기술."
+ },
+ "c:mount": {
+  "name": "실장 · 패키지 형태",
+  "en": "Mounting / package types",
+  "desc": "패키지를 메인보드에 붙이는 방식. 구멍에 다리를 꽂는 삽입 실장(DIP·PGA)에서 표면에 얹는 표면 실장(SOP·QFP·LGA·BGA)으로 바뀌었다. 단자를 많이 두려고 다리가 두 변 → 네 변 → 바닥 전체(볼·랜드)로 옮겨 갔다."
+ },
+ "c:wlp": {
+  "name": "웨이퍼 레벨 패키지 (FI · FO · PLP)",
+  "en": "Wafer/Panel-Level Packaging",
+  "desc": "웨이퍼째로 패키지를 만든 뒤 자르는 방식. 칩 면적 안에만 단자를 두면 팬인(FIWLP), 칩을 띄엄띄엄 다시 배치해 칩보다 넓게 단자를 펼치면 팬아웃(FOWLP), 원형 대신 사각 패널을 쓰면 FOPLP."
+ },
+ "c:mcp-pop": {
+  "name": "MCP · PoP",
+  "en": "Multi-Chip Package / Package-on-Package",
+  "desc": "MCP는 칩 여러 개를 쌓아 한 패키지로, PoP는 각각 패키지한 것을 위아래로 쌓아 다시 묶는다. 스마트폰 AP 위에 DRAM을 얹는 것이 PoP의 대표 예."
+ },
+ "co:lam": {
+  "name": "램리서치",
+  "en": "Lam Research",
+  "ticker": "LRCX",
+  "semi": [
+   "etch"
+  ],
+  "desc": "식각 장비 1위(책: 에칭 약 50%, 증착 약 20%). 3D 낸드 고종횡비 식각에 특히 강하다."
+ },
+ "co:tel": {
+  "name": "도쿄일렉트론",
+  "en": "Tokyo Electron",
+  "ticker": "8035.T",
+  "semi": [
+   "etch"
+  ],
+  "desc": "일본 최대 장비 회사(책: 에칭 약 30%, 증착 약 15%). 감광액 코팅·현상 장비(트랙)는 사실상 독점."
+ },
+ "co:amat": {
+  "name": "어플라이드 머티어리얼즈",
+  "en": "Applied Materials",
+  "ticker": "AMAT",
+  "semi": [
+   "dep"
+  ],
+  "desc": "세계 최대 반도체 장비 회사(책: 증착 약 40%, 에칭 약 20%). 증착·식각·CMP·이온 주입 등 노광을 뺀 거의 모든 공정 장비를 만든다."
+ },
+ "co:wonik-ips": {
+  "name": "원익IPS",
+  "en": "Wonik IPS",
+  "code": "240810",
+  "semi": [
+   "dep"
+  ],
+  "desc": "국내 대표 증착(CVD·ALD) 장비 회사(책: 세메스 다음 국내 장비사, 점유율 1% 안팎)."
+ },
+ "co:jusung": {
+  "name": "주성엔지니어링",
+  "en": "Jusung Engineering",
+  "code": "036930",
+  "semi": [
+   "dep"
+  ],
+  "add": true,
+  "desc": "ALD·CVD 증착 장비 회사. 책에는 나오지 않는다(ALD 설명에 덧붙인 연결)."
+ },
+ "co:psk": {
+  "name": "피에스케이",
+  "en": "PSK",
+  "code": "319660",
+  "semi": [
+   "etch"
+  ],
+  "add": true,
+  "desc": "감광층 제거(드라이 스트립) 장비 세계 1위권 국내 회사. 책에는 나오지 않는다."
+ },
+ "co:kctech": {
+  "name": "케이씨텍",
+  "en": "KCTech",
+  "code": "281820",
+  "semi": [
+   "cmp"
+  ],
+  "desc": "국내 CMP 장비·슬러리 회사(책 4부: CMP 슬러리 제작사로 언급)."
+ },
+ "co:soulbrain": {
+  "name": "솔브레인",
+  "en": "Soulbrain",
+  "code": "357780",
+  "semi": [
+   "chem"
+  ],
+  "desc": "식각액(불산 등)·CMP 슬러리를 만드는 국내 소재 회사(책 4부: 슬러리 제작사)."
+ },
+ "co:dnf": {
+  "name": "디엔에프",
+  "en": "DNF",
+  "code": "092070",
+  "semi": [
+   "prec"
+  ],
+  "add": true,
+  "desc": "박막 증착용 전구체를 만드는 국내 회사. 책에는 나오지 않는다(전구체 설명에 덧붙인 연결)."
+ },
+ "co:advantest": {
+  "name": "어드밴테스트",
+  "en": "Advantest",
+  "ticker": "6857.T",
+  "semi": [
+   "test"
+  ],
+  "desc": "반도체 테스터(ATE) 세계 1위 일본 회사. AI 칩·HBM 시험 장비 수요로 크게 성장했다."
+ },
+ "co:leeno": {
+  "name": "리노공업",
+  "en": "LEENO Industrial",
+  "code": "058470",
+  "semi": [
+   "socket"
+  ],
+  "add": true,
+  "desc": "테스트 소켓·검사용 핀(리노핀) 회사. 책에는 나오지 않는다(테스트 설명에 덧붙인 연결)."
+ },
+ "co:techwing": {
+  "name": "테크윙",
+  "en": "Techwing",
+  "code": "089030",
+  "semi": [
+   "test"
+  ],
+  "add": true,
+  "desc": "메모리 테스트 핸들러 회사. 책에는 나오지 않는다."
+ },
+ "co:hanmi": {
+  "name": "한미반도체",
+  "en": "Hanmi Semiconductor",
+  "code": "042700",
+  "semi": [
+   "bond"
+  ],
+  "add": true,
+  "desc": "HBM을 쌓는 TC 본더 장비로 유명한 후공정 장비 회사. 책에는 나오지 않는다(TSV·적층 설명에 덧붙인 연결)."
+ },
+ "co:nepes": {
+  "name": "네패스",
+  "en": "Nepes",
+  "code": "033640",
+  "semi": [
+   "pkg"
+  ],
+  "add": true,
+  "desc": "범핑·웨이퍼 레벨 패키지(팬아웃) 국내 회사. 책에는 나오지 않는다."
+ },
+ "co:haesung": {
+  "name": "해성디에스",
+  "en": "Haesung DS",
+  "code": "195870",
+  "semi": [
+   "sub"
+  ],
+  "add": true,
+  "desc": "리드 프레임과 패키지 기판을 만드는 국내 회사. 책에는 나오지 않는다(리드 프레임 설명에 덧붙인 연결)."
+ },
+ "co:semco": {
+  "name": "삼성전기",
+  "en": "Samsung Electro-Mechanics",
+  "code": "009150",
+  "semi": [
+   "sub"
+  ],
+  "add": true,
+  "desc": "플립칩용 고급 패키지 기판(FC-BGA)과 MLCC를 만든다. 책에는 나오지 않는다(플립칩·PCB 설명에 덧붙인 연결)."
+ },
+ "c:compound": {
+  "name": "화합물 반도체 (SiC · GaN)",
+  "en": "Compound semiconductor",
+  "desc": "실리콘 한 원소가 아니라 두 원소 이상을 합친 반도체(탄화규소 SiC, 질화갈륨 GaN, 갈륨비소 GaAs 등). 높은 전압·온도·주파수를 견뎌 전기차 인버터·충전기(SiC·GaN), 통신 증폭기(GaN·GaAs)에 쓴다."
+ },
+ "c:auto-chip": {
+  "name": "차량용 반도체",
+  "en": "Automotive semiconductor",
+  "desc": "자동차에 들어가는 MCU·전력 반도체·센서 등. 대부분 성숙 공정이고 신뢰성 기준이 까다롭다. 인피니언·NXP·르네사스·ST·TI가 강자. 2021년 공급 부족으로 완성차 생산이 멈췄다."
+ },
+ "c:chip-policy": {
+  "name": "반도체 산업 정책",
+  "en": "Semiconductor industrial policy",
+  "desc": "보조금·세액 공제·수출 통제로 자국 생산을 늘리고 경쟁국을 견제하는 정책. 미국 CHIPS법(2022)·대중국 수출 통제, 한국 K-칩스법, 일본 라피더스·TSMC 유치, EU 칩스법, 중국 대기금 등."
+ },
+ "c:graphene": {
+  "name": "그래핀",
+  "en": "Graphene",
+  "desc": "탄소 원자 한 층(두께 약 0.3nm)으로 된 꿈의 소재. 강철보다 강하고 전기·열이 아주 잘 통하지만, 크게 만들기 어렵고 전류를 끄는 스위치 성질(밴드갭)이 없어 아직 트랜지스터를 대신하지 못한다."
+ },
+ "co:ti": {
+  "name": "TI (텍사스 인스트루먼트)",
+  "en": "Texas Instruments",
+  "ticker": "TXN",
+  "semi": [
+   "analog"
+  ],
+  "desc": "아날로그·임베디드(MCU·PMIC) 1위 IDM(책: IDM 5위, 2021년 19.9조 원). 킬비가 첫 IC를 만든 회사. 공학용 계산기로도 유명."
+ },
+ "co:infineon": {
+  "name": "인피니언",
+  "en": "Infineon",
+  "ticker": "IFX.DE",
+  "semi": [
+   "analog"
+  ],
+  "desc": "독일의 차량용·전력 반도체 1위(책: 차량용 14.1%, 2020)."
+ },
+ "co:nxp": {
+  "name": "NXP",
+  "en": "NXP Semiconductors",
+  "ticker": "NXPI",
+  "desc": "네덜란드의 차량용 반도체 2위(책: 11.2%). 차량용 MCU·통신 칩."
+ },
+ "co:renesas": {
+  "name": "르네사스",
+  "en": "Renesas Electronics",
+  "ticker": "6723.T",
+  "desc": "일본 최대 시스템 반도체 회사, 차량용 MCU 강자(책: 차량용 9.3%). 2021년 공장 화재가 차량용 반도체 품귀를 키웠다."
+ },
+ "co:stm": {
+  "name": "ST마이크로",
+  "en": "STMicroelectronics",
+  "ticker": "STM",
+  "desc": "프랑스·이탈리아 합작 반도체 회사. 차량용·산업용 MCU와 SiC 전력 반도체(책: 차량용 7.8%)."
+ },
+ "co:onsemi": {
+  "name": "온세미",
+  "en": "onsemi",
+  "ticker": "ON",
+  "desc": "미국의 전력·이미지 센서 반도체 회사(책: 차량용 5.0%). SiC 전력 반도체 강자. 페어차일드를 인수했다."
+ },
+ "co:broadcom": {
+  "name": "브로드컴",
+  "en": "Broadcom",
+  "ticker": "AVGO",
+  "semi": [
+   "asic"
+  ],
+  "desc": "통신 칩(Wi-Fi·블루투스·이더넷 스위치) 팹리스(책: 팹리스 3위). 책 이후 구글 TPU 등 빅테크 맞춤형 AI 칩(ASIC) 설계로 크게 성장했다."
+ },
+ "co:marvell": {
+  "name": "마벨",
+  "en": "Marvell Technology",
+  "ticker": "MRVL",
+  "semi": [
+   "asic"
+  ],
+  "desc": "데이터센터용 통신·저장 칩과 맞춤형 AI 칩을 설계하는 팹리스(책: 팹리스 7위)."
+ },
+ "co:novatek": {
+  "name": "노바텍",
+  "en": "Novatek",
+  "ticker": "3034.TW",
+  "desc": "대만의 디스플레이 구동칩(DDI) 1위권 팹리스(책: 팹리스 6위)."
+ },
+ "co:realtek": {
+  "name": "리얼텍",
+  "en": "Realtek",
+  "ticker": "2379.TW",
+  "desc": "대만 팹리스. 오디오·네트워크(랜) 칩, IPTV 셋톱 SoC, SSD 컨트롤러(책: 팹리스 8위)."
+ },
+ "co:himax": {
+  "name": "하이맥스",
+  "en": "Himax",
+  "ticker": "HIMX",
+  "desc": "대만의 디스플레이 구동·영상 처리 칩 팹리스(책: 팹리스 10위)."
+ },
+ "co:rambus": {
+  "name": "램버스",
+  "en": "Rambus",
+  "ticker": "RMBS",
+  "semi": [
+   "ip"
+  ],
+  "desc": "메모리 인터페이스 IP·칩 회사. 1990~2000년대 DRAM 특허 소송으로 '특허 괴물'이라는 반감을 사 업계가 자기 방식(RDRAM) 대신 DDR을 표준으로 택했다(책). 지금은 DDR5 모듈용 인터페이스 칩이 주력."
+ },
+ "co:kla": {
+  "name": "KLA",
+  "en": "KLA",
+  "ticker": "KLAC",
+  "semi": [
+   "metro"
+  ],
+  "desc": "공정 계측·검사 장비 1위(책: 장비 5위). 웨이퍼·마스크의 결함과 치수를 재 수율을 관리한다."
+ },
+ "co:teradyne": {
+  "name": "테라다인",
+  "en": "Teradyne",
+  "ticker": "TER",
+  "semi": [
+   "test"
+  ],
+  "desc": "미국 반도체 테스터(ATE) 회사(책: 장비 8위). 어드밴테스트와 양강."
+ },
+ "co:screen": {
+  "name": "스크린",
+  "en": "SCREEN Holdings",
+  "ticker": "7735.T",
+  "semi": [
+   "clean"
+  ],
+  "desc": "일본의 웨이퍼 세정 장비 1위 회사(책: 장비 7위)."
+ },
+ "co:asm": {
+  "name": "ASM 인터내셔널",
+  "en": "ASM International",
+  "ticker": "ASM.AS",
+  "semi": [
+   "dep"
+  ],
+  "desc": "네덜란드의 ALD·에피 증착 장비 강자(책: 장비 10위). GAA 시대에 ALD 수요로 커졌다."
+ },
+ "co:powertech": {
+  "name": "파워텍",
+  "en": "Powertech Technology",
+  "ticker": "6239.TW",
+  "semi": [
+   "pkg"
+  ],
+  "desc": "대만의 메모리 전문 OSAT(책: 2021년 3분기 5위)."
+ },
+ "co:hoya": {
+  "name": "호야",
+  "en": "HOYA",
+  "ticker": "7741.T",
+  "semi": [
+   "photo"
+  ],
+  "desc": "블랭크 마스크 1위 일본 회사(책: 2020년 27.9%). EUV용 블랭크 마스크를 AGC와 사실상 둘이 나눠 갖는다."
+ },
+ "co:agc": {
+  "name": "AGC",
+  "en": "AGC (구 아사히글라스)",
+  "ticker": "5201.T",
+  "desc": "일본 유리 회사. 블랭크 마스크 2위(책: 24.6%)·쿼츠 유리."
+ },
+ "co:tok": {
+  "name": "TOK (도쿄오카공업)",
+  "en": "Tokyo Ohka Kogyo",
+  "ticker": "4186.T",
+  "semi": [
+   "photo"
+  ],
+  "desc": "감광액(포토레지스트) 강자. 책: EUV용 감광액은 TOK·JSR·신에츠 3사 과점."
+ },
+ "co:jsr": {
+  "name": "JSR",
+  "en": "JSR",
+  "listed": false,
+  "desc": "일본 감광액 회사. 2024년 일본 정부계 펀드(JIC)에 인수돼 상장 폐지됐다."
+ },
+ "co:siltronic": {
+  "name": "실트로닉",
+  "en": "Siltronic",
+  "ticker": "WAF.DE",
+  "semi": [
+   "wafer"
+  ],
+  "desc": "독일 웨이퍼 회사(책: 300mm 14.1%, 4위)."
+ },
+ "co:globalwafers": {
+  "name": "글로벌웨이퍼스",
+  "en": "GlobalWafers",
+  "ticker": "6488.TWO",
+  "semi": [
+   "wafer"
+  ],
+  "desc": "대만 웨이퍼 회사(책: 300mm 11.6%, 5위). 미국 텍사스에 300mm 공장을 지었다."
+ },
+ "co:semes": {
+  "name": "세메스",
+  "en": "SEMES",
+  "listed": false,
+  "semi": [
+   "clean"
+  ],
+  "desc": "삼성전자 자회사인 국내 최대 장비 회사(책: 2020년 장비 13위). 세정·트랙·테스트 장비. 비상장."
+ },
+ "c:hbm": {
+  "name": "HBM (고대역폭 메모리)",
+  "en": "High Bandwidth Memory",
+  "add": true,
+  "desc": "DRAM 칩 8~16장을 TSV로 수직으로 쌓고 맨 아래 로직 칩(베이스 다이)을 단 메모리. GPU 바로 옆에 붙여 통로를 1,024개(HBM4는 2,048개)로 넓혀 AI 연산에 필요한 데이터를 한꺼번에 나른다. 세대: HBM3 → HBM3E → HBM4(2026~). 책에는 없다."
+ },
+ "c:adv-pkg": {
+  "name": "첨단 패키징 (2.5D · CoWoS · 칩렛)",
+  "en": "Advanced packaging",
+  "add": true,
+  "desc": "칩 여러 개를 한 패키지에 묶는 기술. 2.5D는 실리콘 인터포저(가는 배선을 깐 실리콘 판) 위에 GPU와 HBM을 나란히 올려 잇는다 — TSMC의 CoWoS가 대표. 큰 칩을 기능별 작은 칩(칩렛)으로 나눠 만들고 다시 묶는 것도 같은 흐름. 책에는 없다."
+ },
+ "c:hybrid-bonding": {
+  "name": "하이브리드 본딩",
+  "en": "Hybrid bonding",
+  "add": true,
+  "desc": "범프 없이 칩 표면의 구리 패드끼리, 절연막끼리 직접 붙이는 접합. 범프보다 훨씬 촘촘히 이을 수 있어 HBM 고단 적층·로직 칩 적층에 도입이 추진되고 있다. 책에는 없다."
+ },
+ "co:cxmt": {
+  "name": "CXMT (창신메모리)",
+  "en": "ChangXin Memory Technologies",
+  "listed": false,
+  "add": true,
+  "desc": "중국 DRAM 회사. 정부 지원으로 범용 DRAM을 빠르게 늘려 2026년 2분기 세계 DRAM 매출 4위(TrendForce 기준 9.5%)에 올랐다. 책에는 없다."
+ },
+ "co:ymtc": {
+  "name": "YMTC (창장메모리)",
+  "en": "Yangtze Memory Technologies",
+  "listed": false,
+  "add": true,
+  "desc": "중국 낸드 회사. 미국 제재(2022) 속에서도 자체 3D 낸드를 키웠다. 책(4부)은 '6년 넘게 살아남은 곳'으로만 언급한다."
+ }
+}

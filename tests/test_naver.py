@@ -36,6 +36,19 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(rows[0]['close'], 229000)   # 정규장 종가
         self.assertEqual(rows[0]['frgn_ratio'], 46.16)
 
+    def test_flow_adds_nxt_and_skips_nxt_only_day(self):
+        payload = {'items': [
+            {'localTradedAt': '2026-11-10', 'foreignHoldingRatio': '46.1', 'krx': None,
+             'nxt': {'foreignNetVolume': '100', 'organizationNetVolume': '5', 'individualNetVolume': '-105'}},
+            {'localTradedAt': '2026-11-09', 'foreignHoldingRatio': '46.1',
+             'krx': {'foreignNetVolume': '-458714', 'organizationNetVolume': '1509865', 'individualNetVolume': '-1000000',
+                     'regularMarketClosingPrice': '201500'},
+             'nxt': {'foreignNetVolume': '306741', 'organizationNetVolume': '119090', 'individualNetVolume': '-400000'}}]}
+        rows = naver.parse_flow(payload, '005930')
+        self.assertEqual([r['date'] for r in rows], ['2026-11-09'])   # KRX 없는 날은 건너뜀
+        self.assertEqual((rows[0]['frgn'], rows[0]['org']), (-458714 + 306741, 1509865 + 119090))
+        self.assertEqual(rows[0]['close'], 201500)
+
     def test_high52_drops_etn(self):
         res = naver.parse_high52(load('naver_high52_kospi.json'), 'KOSPI')
         self.assertTrue(all(r['code'] != '520106' for r in res['rows']))
@@ -86,6 +99,38 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(s['fs'], 25)
         self.assertEqual(s['os'], -25)
         self.assertEqual(s['frd'], -2.0)      # 최신 10.0 − 20일 전 12.0
+        self.assertEqual(s['fp3'], 0.3)       # 직전 3거래일(오늘 제외) 외국인 합
+        self.assertIsNone(B.summarize_flow(rows[:3])['fp3'])
+
+    def test_summarize_map_mid_and_streak_window(self):
+        rows = [{'frgn': 1000, 'org': 2000, 'ind': 0, 'close': 10000, 'frgn_ratio': 10.0} for _ in range(B.MAP_MID + 10)]
+        s = B.summarize_flow(rows)
+        self.assertEqual(s[f'f{B.MAP_MID}'], round(0.1 * B.MAP_MID, 1))     # 수급 지도 중기 누적
+        self.assertEqual(s[f'o{B.MAP_MID}'], round(0.2 * B.MAP_MID, 1))
+        self.assertEqual(s['fs'], max(B.FLOW_DAYS))                         # 연속 일수는 예전처럼 60일까지만 센다
+        self.assertIsNone(B.summarize_flow(rows[:B.MAP_MID - 1])[f'f{B.MAP_MID}'])
+
+    def test_flow_signals(self):
+        st = lambda c, f1, o1, fs=1, fp3=0: {'c': c, 'f1': f1, 'o1': o1, 'fs': fs, 'fp3': fp3}
+        stocks = [
+            st('A', 600, 400),                    # 쌍끌이 순매수 (합 1,000)
+            st('B', 700, 60, fs=5),               # 쌍끌이 (합 760) + 5일 연속
+            st('C', 80, 40),                      # 기관이 50억 미만 → 쌍끌이 아님
+            st('D', -120, -170, fs=-2),           # 쌍끌이 순매도
+            st('E', 30, -10, fs=7),               # 7일 연속, 당일 30억(25억 이상) → 연속 순매수 1위
+            st('F', 20, 0, fs=9),                 # 9일 연속이지만 당일 25억 미만 → 빠짐
+            st('G', -40, 10, fs=-16),             # 연속 순매도
+            st('H', 1000, 30, fs=1, fp3=-200),    # 직전 3일 순매도 → 당일 강한 순매수: 반전
+            st('I', 55, -5, fs=1, fp3=10),        # 직전 3일이 순매수였으면 반전 아님
+            {'c': 'J', 'f1': None, 'o1': None, 'fs': 0, 'fp3': None},   # 그날 수급 없음
+        ]
+        sig = B.flow_signals(stocks)
+        self.assertEqual(sig['dual_buy'], ['A', 'B'])
+        self.assertEqual(sig['dual_sell'], ['D'])
+        self.assertEqual(sig['streak_buy'], ['E', 'B'])
+        self.assertEqual(sig['streak_sell'], ['G'])
+        self.assertEqual(sig['reversal'], ['H'])
+        self.assertEqual(B.flow_signals(stocks, top=1)['dual_buy'], ['A'])
 
     def test_prev_goals_same_broker(self):
         reps = [{'id': 1, 'code': 'A', 'broker': 'X', 'goal': 100},

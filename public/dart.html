@@ -6,6 +6,7 @@
 <title>공시 · Beom's Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/dart.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -16,13 +17,21 @@
   <div class="brand">Beom's Dashboard</div>
   <nav class="tabs">
     <a class="tab" href="./">홈</a>
-    <a class="tab" href="growth.html">이익 성장</a>
-    <a class="tab" href="revision.html">컨센 리비전</a>
+    <a class="tab" href="daily.html">데일리</a>
+    <a class="tab" href="list.html">공부 리스트</a>
+    <a class="tab" href="thesis.html">논지 추적</a>
+    <a class="tab" href="growth.html">이익·컨센</a>
     <a class="tab" href="high.html">신고가</a>
+    <a class="tab" href="turn.html">정점·빈 수급</a>
     <a class="tab" href="flow.html">수급</a>
     <a class="tab on" href="dart.html">공시</a>
-    <a class="tab" href="quant.html">퀀트</a>
+    <a class="tab" href="report.html">리포트</a>
+    <a class="tab" href="fund.html">펀더</a>
+    <a class="tab" href="strategy.html">전략</a>
     <a class="tab" href="event.html">이벤트</a>
+    <a class="tab" href="season.html">계절성</a>
+    <a class="tab" href="semi.html">반도체</a>
+    <a class="tab" href="visit.html">탐방</a>
   </nav>
   <div class="top-right">
     <select id="date" aria-label="기준일"></select>
@@ -30,10 +39,12 @@
   </div>
 </header>
 
-<main>
-  <div class="page-head"><h1>공시</h1><p>DART 주요 공시를 종류별로 정리합니다. 잠정실적은 분기 컨센서스와 비교해 서프라이즈·쇼크를 표시합니다.</p></div>
+<main class="deck">
+  <div class="page-head"><h1>공시</h1><p>DART 주요 공시 종류별 · 잠정실적은 컨센서스 대비 서프·쇼크, 실적 발표 덱은 발표 뒤 분봉 반응</p></div>
   <section class="filters" id="filters"></section>
   <section class="card dt-summary" id="summary"></section>
+  <section class="ed-wrap" id="earn-deck" hidden></section>
+  <details class="card ed-stats" id="earn-stats" hidden></details>
   <section class="dt-grid" id="sections"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
@@ -43,7 +54,9 @@
 <script src="js/util.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
+<script src="js/fund.js"></script>
 <script src="js/stock.js"></script>
+<script src="js/earn.js"></script>
 <script src="js/dart.js"></script>
 </body>
 </html>

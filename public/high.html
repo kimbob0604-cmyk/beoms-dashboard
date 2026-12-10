@@ -6,6 +6,7 @@
 <title>신고가 · Beom's Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/highx.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -16,13 +17,21 @@
   <div class="brand">Beom's Dashboard</div>
   <nav class="tabs">
     <a class="tab" href="./">홈</a>
-    <a class="tab" href="growth.html">이익 성장</a>
-    <a class="tab" href="revision.html">컨센 리비전</a>
+    <a class="tab" href="daily.html">데일리</a>
+    <a class="tab" href="list.html">공부 리스트</a>
+    <a class="tab" href="thesis.html">논지 추적</a>
+    <a class="tab" href="growth.html">이익·컨센</a>
     <a class="tab on" href="high.html">신고가</a>
+    <a class="tab" href="turn.html">정점·빈 수급</a>
     <a class="tab" href="flow.html">수급</a>
     <a class="tab" href="dart.html">공시</a>
-    <a class="tab" href="quant.html">퀀트</a>
+    <a class="tab" href="report.html">리포트</a>
+    <a class="tab" href="fund.html">펀더</a>
+    <a class="tab" href="strategy.html">전략</a>
     <a class="tab" href="event.html">이벤트</a>
+    <a class="tab" href="season.html">계절성</a>
+    <a class="tab" href="semi.html">반도체</a>
+    <a class="tab" href="visit.html">탐방</a>
   </nav>
   <div class="top-right">
     <span id="view"></span>
@@ -31,21 +40,32 @@
   </div>
 </header>
 
-<main>
-  <div class="page-head"><h1>52주 신고가</h1><p>그날 52주 신고가를 낸 종목과 이익 추정치·수급을 함께 봅니다</p></div>
+<main class="deck">
+  <div class="page-head"><h1>신고가</h1><p>시총 1,000억 이상 종목의 역사적·52주·120일·60일 신고가를 종가 기준으로 직접 계산해, 수급·이익 추정치와 함께 봅니다</p></div>
   <section class="filters" id="filters"></section>
   <details class="card summary" id="summary-box" open>
     <summary id="summary-head"></summary>
     <div id="summary"></div>
   </details>
-  <section class="cols">
-    <div class="col card" id="col-KOSPI"></div>
-    <div class="col card" id="col-KOSDAQ"></div>
+  <section class="hx" id="hx" hidden>
+    <details class="card hx-card" id="hx-sec-box" open>
+      <summary id="hx-sec-head"></summary>
+      <div id="hx-sec"></div>
+    </details>
+    <details class="card hx-card" id="hx-rs-box" open>
+      <summary id="hx-rs-head"></summary>
+      <div id="hx-rs"></div>
+    </details>
+  </section>
+  <section class="cols" id="axes">
+    <div class="col" id="col-hist"></div>
+    <div class="col" id="col-w52"></div>
+    <div class="col" id="col-d120"></div>
+    <div class="col" id="col-d60"></div>
   </section>
   <div class="sec-title" id="recent-title"></div>
   <section class="cols" id="recent-cols">
-    <div class="col card" id="rc-KOSPI"></div>
-    <div class="col card" id="rc-KOSDAQ"></div>
+    <div class="col" id="rc"></div>
   </section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
@@ -55,6 +75,7 @@
 <script src="js/util.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
+<script src="js/fund.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/high.js"></script>
 </body>

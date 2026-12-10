@@ -1,0 +1,68 @@
+/* 데일리 탭 (js/daily.js) */
+#daily { display: flex; flex-direction: column; gap: 14px; }
+.dl-head { padding: 18px 22px; }
+.dl-date b { font-size: 17px; }
+.dl-concl { margin: 10px 0 4px; padding-left: 18px; font-size: 15px; line-height: 1.7; }
+.dl-card { padding: 0 22px; }
+.dl-card > summary { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 16px 0 8px; cursor: pointer; list-style: none; }
+.dl-card > summary::-webkit-details-marker { display: none; }
+.dl-card > summary h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.dl-card > summary h2::before { content: '▸ '; color: var(--muted); font-size: 12px; }
+.dl-card[open] > summary h2::before { content: '▾ '; }
+.dl-body { padding-bottom: 16px; }
+.dl-body h3 { font-size: 14px; margin: 16px 0 6px; }
+.dl-judge { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--hover); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.6; }
+
+.dl-grp { padding: 10px 0; border-top: 1px dashed var(--line); }
+.dl-grp:first-child { border-top: 0; }
+.dl-grp-h { font-weight: 600; margin-bottom: 6px; }
+.dl-items { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.dl-it { white-space: nowrap; font-size: 14px; }
+.dl-it .tag { margin-left: 4px; }
+.dl-st { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--chip); color: var(--sub); }
+.dl-st.st-on { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); }
+.dl-st.st-rest { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.dl-st.st-slip { background: color-mix(in srgb, var(--inv-frgn) 16%, transparent); color: var(--inv-frgn); }
+.dl-st.st-out { color: var(--muted); }
+
+.dl-ixs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.dl-ix-n { font-size: 15px; }
+.dl-path { width: 100%; max-width: 760px; height: auto; display: block; }
+.dl-sc { width: 100%; height: auto; display: block; }
+.dl-path text, .dl-sc text { font-size: 10px; fill: var(--muted); }
+.dl-path .grid, .dl-sc .grid { stroke: var(--grid); } .dl-path .zero, .dl-sc .zero { stroke: var(--line); stroke-width: 1.2; }
+.dl-legend { display: flex; gap: 14px; font-size: 12px; color: var(--sub); margin: 2px 0 8px; }
+.dl-legend i { display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: middle; }
+
+.dl-chips > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.dl-lab { width: 96px; font-size: 13px; color: var(--muted); }
+.dl-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; }
+.dl-chip.in b { color: var(--up); } .dl-chip.out b { color: var(--down); } .dl-chip b { font-weight: 600; margin-left: 2px; }
+.dl-why { margin: 4px 0; font-size: 14px; line-height: 1.6; }
+.dl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dl-two .tbl td:first-child { padding-left: 8px; }
+
+.dl-sc circle { fill: var(--muted); opacity: .75; }
+.dl-sc .pos circle { fill: var(--up); } .dl-sc .neg circle { fill: var(--down); }
+.dl-sc .st-on circle { fill: var(--up); } .dl-sc .st-rest circle { fill: var(--accent); } .dl-sc .st-slip circle { fill: var(--inv-frgn); }
+.dl-sc g text { fill: var(--sub); font-size: 10.5px; }
+
+.dl-led td { font-size: 13px; }
+.dl-ev { padding: 8px 0; border-top: 1px dashed var(--line); }
+.dl-ev > summary { cursor: pointer; font-size: 14px; }
+.dl-sc3 { margin: 6px 0 4px 10px; font-size: 13px; line-height: 1.6; }
+.dl-sc3 p { margin: 0; }
+.dl-sc3 span { display: inline-block; width: 46px; font-weight: 600; }
+
+.dl-spark { color: var(--sub); vertical-align: middle; }
+.up .dl-spark, td.up .dl-spark { color: var(--up); } td.down .dl-spark { color: var(--down); }
+.tbl tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--up); }
+.dl-mat { white-space: normal !important; max-width: 420px; }
+.tag.warn { background: color-mix(in srgb, var(--inv-frgn) 18%, transparent); color: var(--inv-frgn); }
+.dl-hl ul { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+
+@media (max-width: 760px) {
+  .dl-ixs, .dl-two { grid-template-columns: 1fr; }
+  .dl-card, .dl-head { padding-left: 14px; padding-right: 14px; }
+  .dl-lab { width: 100%; }
+}

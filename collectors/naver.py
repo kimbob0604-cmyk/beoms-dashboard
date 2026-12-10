@@ -4,11 +4,12 @@
 사용하는 응답 (네이버 증권 웹·모바일 화면이 스스로 부르는 JSON과 동일)
 - m.stock.naver.com/api/research/company?page=&pageSize=     : 종목분석 리포트 목록 (최신순)
 - m.stock.naver.com/api/research/company/{id}                : 리포트 본문 요약·투자의견·목표주가
-- stock.naver.com/api/stockSecurity/investor-trend/v2/domestic/{code} : 일별 외국인·기관·개인 순매수 수량
+- stock.naver.com/api/stockSecurity/investor-trend/v2/domestic/{code}?exchangeType=all : 일별 외국인·기관·개인 순매수 수량 (KRX + 넥스트레이드 합산)
 - m.stock.naver.com/api/stocks/high52week/{KOSPI|KOSDAQ}     : 그날 52주 신고가를 낸 종목
 - m.stock.naver.com/api/index/{KOSPI|KOSDAQ|FUT}/integration|price : 지수·코스피200 선물 일별 종가, 투자자별 순매수, 상승/하락 종목 수
 - m.stock.naver.com/api/stocks/marketValue/{KOSPI|KOSDAQ}    : 전 종목 시세 (KRX 가격이 열리기 전 임시 종가)
 - api.stock.naver.com/chart/domestic/index/{code}/minute     : 지수 당일 1분봉
+- m.stock.naver.com/api/stocks/industry[/{no}]                : 네이버 업종 79개와 업종별 종목
 - fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day : 지수 일봉 (XML)
 
 주의: 이 API들은 다른 사이트의 브라우저 호출을 막는다(CORS 403). 그래서 맥에서 받아 JSON으로 만든다.
@@ -109,18 +110,26 @@ def fetch_research_detail(session, rid: int, timeout: float = 10) -> Dict:
 # ------------------------------------------------------------
 
 def parse_flow(payload: Dict, code: str) -> List[Dict]:
+    """
+    거래일별 외국인·기관·개인 순매수 수량 = KRX + 넥스트레이드(NXT).
+    exchangeType=krx 만 받으면 NXT 에서 거래된 분이 빠져 순매수가 작게(때로는 반대 부호로) 찍힌다(2026-11-10 확인).
+    KRX 분이 아직 안 올라온 날(NXT 만 있는 저녁)은 반쪽 숫자가 되므로 건너뛴다.
+    """
     items = payload.get('items')
     if items is None:
         raise ValueError('items 없음')
     out = []
     for it in items:
-        k = it.get('krx') or {}
+        k, n = it.get('krx') or {}, it.get('nxt') or {}
+        if not k:
+            continue
+        both = lambda f: None if to_num(k.get(f)) is None else to_num(k.get(f)) + (to_num(n.get(f)) or 0)
         out.append({
             'date': _date(it['localTradedAt']),
             'code': code,
-            'frgn': to_num(k.get('foreignNetVolume')),
-            'org': to_num(k.get('organizationNetVolume')),
-            'ind': to_num(k.get('individualNetVolume')),
+            'frgn': both('foreignNetVolume'),
+            'org': both('organizationNetVolume'),
+            'ind': both('individualNetVolume'),
             # 정규장 종가 (closingPrice 는 NXT 애프터마켓까지 반영된 값일 수 있음)
             'close': to_num(k.get('regularMarketClosingPrice')) or to_num(k.get('closingPrice')),
             'frgn_ratio': to_num(it.get('foreignHoldingRatio')),
@@ -128,11 +137,21 @@ def parse_flow(payload: Dict, code: str) -> List[Dict]:
     return out
 
 
-def fetch_flow(session, code: str, size: int = 5, timeout: float = 10) -> List[Dict]:
-    r = session.get(f'{S_API}/investor-trend/v2/domestic/{code}',
-                    params={'exchangeType': 'krx', 'size': size}, timeout=timeout)
-    r.raise_for_status()
-    return parse_flow(r.json(), code)
+def fetch_flow(session, code: str, size: int = 5, timeout: float = 10, pages: int = 1) -> List[Dict]:
+    """KRX·NXT 를 함께 받는다 (exchangeType=all). 한 번에 최대 200거래일, pages>1 이면 cursor 로 더 과거까지"""
+    out, cursor = [], None
+    for _ in range(pages):
+        params = {'exchangeType': 'all', 'size': min(size, 200)}
+        if cursor:
+            params['cursor'] = cursor
+        r = session.get(f'{S_API}/investor-trend/v2/domestic/{code}', params=params, timeout=timeout)
+        r.raise_for_status()
+        j = r.json()
+        out += parse_flow(j, code)
+        cursor = j.get('cursor')
+        if not j.get('hasNext') or not cursor:
+            break
+    return out
 
 
 # ------------------------------------------------------------
@@ -147,15 +166,19 @@ def parse_high52(payload: Dict, market: str) -> Dict:
     for s in stocks:
         if s.get('stockEndType') != 'stock':   # ETF·ETN 제외
             continue
+        close = to_num(s.get('closePriceRaw') or s.get('closePrice'))
+        diff = to_num(s.get('compareToPreviousClosePriceRaw'))     # 부호 있음 (하락이면 음수)
         rows.append({
             'date': _date(s['localTradedAt']),
             'code': s['itemCode'],
             'name': s.get('stockName'),
             'market': market,
-            'close': to_num(s.get('closePriceRaw') or s.get('closePrice')),
+            'close': close,
             'change_pct': to_num(s.get('fluctuationsRatio')),
             'mcap': (to_num(s.get('marketValueRaw')) or 0) / 1e8,
             'trd_val': (to_num(s.get('accumulatedTradingValueRaw')) or 0) / 1e8,
+            # 등락률의 기준가 (KRX 전일 종가, 권리락·분할이면 조정된 값). 종가를 정규장 종가로 바꿀 때 등락률을 다시 계산하는 데 쓴다
+            'base': close - diff if close and diff is not None else None,
         })
     return {'total': int(payload.get('totalCount') or 0), 'rows': rows}
 
@@ -167,11 +190,35 @@ def fetch_high52(session, market: str, page: int = 1, page_size: int = 100, time
     return parse_high52(r.json(), market)
 
 
+def fetch_industries(session, timeout: float = 10) -> List[Dict]:
+    """네이버 업종 [{no, name, n}] (79개)"""
+    r = session.get(f'{M_API}/stocks/industry', params={'page': 1, 'pageSize': 100}, timeout=timeout)
+    r.raise_for_status()
+    return [{'no': g['no'], 'name': g['name'], 'n': g.get('totalCount')} for g in r.json()['groups']]
+
+
+def fetch_industry_codes(session, no: int, timeout: float = 10) -> List[str]:
+    """업종 no 의 종목코드 (100개씩 끝까지)"""
+    codes, page = [], 1
+    while True:
+        r = session.get(f'{M_API}/stocks/industry/{no}', params={'page': page, 'pageSize': 100}, timeout=timeout)
+        r.raise_for_status()
+        j = r.json()
+        got = [s['itemCode'] for s in j.get('stocks') or []]
+        codes += got
+        if len(got) < 100 or len(codes) >= (j.get('totalCount') or 0):
+            return codes
+        page += 1
+
+
 def fetch_market_list(session, market: str, page: int = 1, page_size: int = 100, timeout: float = 10) -> Dict:
     """
     시총순 전 종목 시세. 신고가 목록과 응답 모양이 같다.
-    closePrice 는 네이버 통합 시세라 장 마감 뒤에도 넥스트레이드 시간외 거래(~20:00)를 따라 움직인다.
-    등락률은 KRX 전일 종가 대비. KRX 정규장 종가 자체는 이 응답에 없다.
+    closePrice 는 네이버 통합 시세라 장 마감 뒤에도 KRX 시간외 단일가(16:00~18:00)·넥스트레이드 애프터마켓(~20:00)을
+    따라 움직인다 (2026-11-27 디앤디파마텍 42,650 vs KRX 42,150 — 넥스트레이드 종목이 아니어도 KRX 시간외로 바뀐다).
+    overMarketPriceInfo.overPrice 는 넥스트레이드 애프터마켓 가격이다. 등락률은 KRX 전일 종가 대비.
+    KRX 정규장 종가 자체는 이 응답에 없다 (exchangeType 등 인자를 줘도 같다). 종목별 수급 응답의
+    krx.regularMarketClosingPrice(→ flow_daily.close)가 정규장 종가다.
     """
     r = session.get(f'{M_API}/stocks/marketValue/{market}',
                     params={'page': page, 'pageSize': page_size}, timeout=timeout)
