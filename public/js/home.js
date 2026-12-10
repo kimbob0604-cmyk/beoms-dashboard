@@ -252,9 +252,9 @@
   function flowCard() {
     const f = data.flow;
     if (!f) return '';
-    // 종목 순위만: 오른쪽 = 외국인+기관 순매수, 나눈 값은 툴팁 (시장 합계는 위 지수 카드에)
-    const row = (s, i) => item(s, `<b class="${U.cls(s.f + s.o)}" title="외국인 ${U.eok(s.f, true)} · 기관 ${U.eok(s.o, true)}">${U.eok(s.f + s.o, true)}</b>`,
-      [s.w && U.esc(s.w), U.eok(s.mc)].filter(Boolean).join(' · '), i + 1);
+    // 오른쪽 = 외국인+기관 순매수 합계, 아랫줄 = 외국인·기관 나눔(색) · 시총 (시장 합계는 위 지수 카드에)
+    const row = (s, i) => item(s, `<b class="${U.cls(s.f + s.o)}">${U.eok(s.f + s.o, true)}</b>`,
+      `외국인 <span class="${U.cls(s.f)}">${U.eok(s.f, true)}</span> · 기관 <span class="${U.cls(s.o)}">${U.eok(s.o, true)}</span> · 시총 ${U.eok(s.mc)}`, i + 1);
     // 네이버가 그날 종목별 수급을 아직 안 올렸으면 이전 거래일 것 (올라오면 10분 안에 자동으로 바뀜)
     const late = f.d < data.date ? ` · ${U.dateLabel(data.date)} 종목별 수급은 네이버 공개 전` : '';
     return card('flow', { title: '외국인 + 기관', meta: `${U.dateLabel(f.d)} 하루 순매수 금액${late}`, href: 'flow.html?who=fo&days=1',
