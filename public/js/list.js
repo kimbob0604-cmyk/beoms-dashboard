@@ -167,7 +167,7 @@
         <button class="lst-btn" data-cancel="1">닫기</button>
         ${n.hist && n.hist.length ? `<span class="muted small">끝낸 행동 ${n.hist.length}건 · 마지막 ${md(n.hist[n.hist.length - 1].d)}</span>` : ''}
       </div>
-      <p class="muted small">이 메모는 이 컴퓨터(.private/list_notes.json)에만 저장되고 공개 사이트·공개 파일에는 올라가지 않습니다. 사람이 고정한 티어가 자동 티어를 이깁니다.</p>
+      <p class="muted small">이 메모는 이 컴퓨터에만 저장되고(볼트가 있으면 ~/Beom's Vault 종목 노트 속성이 원본, 옵시디언에서 고쳐도 같음) 공개 사이트·공개 파일에는 올라가지 않습니다. 사람이 고정한 티어가 자동 티어를 이깁니다.</p>
     </div></td></tr>`;
   }
 
