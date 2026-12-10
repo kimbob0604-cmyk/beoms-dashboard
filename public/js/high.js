@@ -162,6 +162,18 @@
     return `<svg class="hx-spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(${up ? '--up' : '--down'})" stroke-width="1.4"/></svg>`;
   }
 
+  // 섹터 동반(52주 이상)보다 넓게: 오늘 60일 이상 신고가 종목의 업종 분포 상위 8 — 52주 섹터 동반 업종은 표시
+  function wideSec(sec) {
+    const by = {};
+    for (const s of data.today || []) if (s.w) (by[s.w] = by[s.w] || []).push(s);
+    const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko')).slice(0, 8);
+    if (!rows.length) return '';
+    const max = rows[0][1].length, on = new Set(sec.map(r => r.w));
+    return `<div class="hx-wide"><span class="muted small">60일 이상 신고가 ${data.today.length}종목의 업종 분포 상위 ${rows.length}</span>
+      ${rows.map(([w, a]) => `<div class="hx-wrow" title="${U.esc(w)} ${a.length}종목: ${U.esc(a.map(x => x.n).join(', '))}">
+        <b>${U.esc(w)}</b><i><s style="width:${(a.length / max * 100).toFixed(0)}%"></s></i><em>${a.length}</em>${on.has(w) ? '<span class="badge hx-sec">섹터 동반</span>' : ''}</div>`).join('')}</div>`;
+  }
+
   function renderHx() {
     $('hx').hidden = !hx;
     if (!hx) return;
@@ -183,6 +195,7 @@
     $('hx-sec').innerHTML = `
       ${sec.map(secRow).join('') || '<p class="muted empty">섹터 아웃퍼폼 업종 없음</p>'}
       ${single.length ? `<details class="hx-single"><summary class="muted small">단일 종목 업종 ${single.length}개</summary>${single.map(secRow).join('')}</details>` : ''}
+      ${wideSec(sec)}
       <div class="hx-hist"><span class="muted small">최근 ${hx.hist.length}거래일 섹터 동반 업종 수 (마우스를 올리면 업종)</span><div class="hx-hbars">${cells}</div></div>`;
 
     const rs = hx.rs, k0 = P.rs_windows[0], k1 = P.rs_windows[1];
