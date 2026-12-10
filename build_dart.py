@@ -18,7 +18,7 @@ from build_naver import DATA, market_info, write_json
 OUT = DATA / 'dart'
 KEEP_DAYS = 30           # 화면에 둘 날짜 수
 STOCK_DAYS = 90          # 종목 패널에 보일 기간
-SURPRISE = 0.10          # 영업이익이 추정치보다 ±10% 이상이면 서프라이즈·쇼크
+from earn import OP_T as SURPRISE   # 영업이익이 추정치보다 ±10% 이상이면 서프라이즈·쇼크 — 실적 덱(earn.py)과 같은 기준
 MISMATCH = 0.5           # 별도 실적 매출이 추정치와 50% 넘게 다르면 연결 추정치로 보고 비교 안 함
 
 

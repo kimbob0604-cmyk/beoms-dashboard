@@ -339,6 +339,17 @@ const U = (() => {
       const m = k.getHours() * 60 + k.getMinutes();
       return k.getDay() > 0 && k.getDay() < 6 && m >= 530 && m <= 940;
     },
+    // 보조 필터(시장·시총·정렬 세부 등) 줄을 '필터 더 보기' 단추 뒤로 접는다. 모든 탭 같은 모양.
+    // rows = .frow 줄들의 html, n = 그 안에서 기본값이 아닌 필터 수 → 1개 이상이면 펼친 채로 두고 "N개 적용 중" 표시.
+    // 펼침 여부는 탭마다 localStorage 에 기억.
+    more(rows, n = 0) {
+      if (!rows) return '';
+      let saved = null;
+      try { saved = localStorage.getItem('fold:' + location.pathname); } catch (e) {}
+      const open = n > 0 || saved === '1';
+      return `<div class="frow fold-bar"><button type="button" class="fold-btn" data-fold aria-expanded="${open}">${open ? '필터 접기 ▴' : '필터 더 보기 ▾'}</button>${n ? `<span class="fold-on">보조 필터 ${n}개 적용 중</span>` : ''}</div>
+        <div class="fold-body"${open ? '' : ' hidden'}>${rows}</div>`;
+    },
     initTheme(btn) {
       btn.addEventListener('click', () => {
         const root = document.documentElement;
@@ -351,6 +362,19 @@ const U = (() => {
     },
   };
 })();
+
+// ---------- '필터 더 보기' 단추 (U.more) ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fold]');
+  if (!b) return;
+  const body = b.closest('.fold-bar')?.nextElementSibling;
+  if (!body?.classList.contains('fold-body')) return;
+  const open = body.hidden;
+  body.hidden = !open;
+  b.setAttribute('aria-expanded', open);
+  b.textContent = open ? '필터 접기 ▴' : '필터 더 보기 ▾';
+  try { localStorage.setItem('fold:' + location.pathname, open ? '1' : '0'); } catch (err) {}
+});
 
 // ---------- 표 머리글을 누르면 그 열로 정렬 (모든 탭 공통) ----------
 // 숫자 열은 처음 누르면 큰 순, 다시 누르면 작은 순. 글자 열은 가나다 순부터. 값 없는 칸(–)은 늘 맨 아래.

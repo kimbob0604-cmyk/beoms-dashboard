@@ -6,7 +6,7 @@ const EarnDeck = (() => {
   const SS = [['all', '전체'], ['장전', '장전'], ['장중', '장중'], ['장후', '장후']];
   const CAPS = { L: [10000, Infinity], M: [3000, 10000], S: [0, 3000] };
   const $ = id => document.getElementById(id);
-  let day = null, cards = null, stats = null, opt = {}, ss = 'all', xs = false, cur = '';
+  let day = null, cards = null, stats = null, opt = {}, ss = 'all', xs = false, cur = '', dates = null;
 
   const pct = (v, d = 1) => (v == null ? '–' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(d)}%`);
   const pc = (v, d = 1) => `<b class="${U.cls(v)}">${pct(v, d)}</b>`;
@@ -79,7 +79,15 @@ const EarnDeck = (() => {
 
   function renderDeck() {
     const box = $('earn-deck');
-    if (!cards?.length) { box.innerHTML = ''; box.hidden = true; return; }
+    // 실적·전체 보기에서만. 다른 종류(수주 등)를 고르면 덱은 상관없는 칸이라 숨긴다
+    if (opt.g && opt.g !== 'all' && opt.g !== 'earn') { box.innerHTML = ''; box.hidden = true; return; }
+    if (!cards?.length) {
+      // 실적 시즌 밖이면 덱이 비는 게 정상 — 비었다는 것과 마지막 덱 날짜를 한 줄로
+      const last = (dates || []).find(x => x < cur) || (dates || [])[0];
+      box.hidden = !dates?.length;
+      box.innerHTML = `<p class="muted small ed-none">실적 발표 덱: ${U.dateLabel(cur)} 은 예상치가 있는 실적 발표가 없음 (실적 시즌 밖)${last ? ` · 마지막 덱 <a href="?date=${last}&g=earn">${U.dateLabel(last)}</a>` : ''}</p>`;
+      return;
+    }
     box.hidden = false;
     const list = filtered();
     const cases = (stats?.cases || [['both', '동반 서프'], ['op', '영업이익 서프'], ['sales', '매출 서프'], ['miss', '영업이익 미스'], ['inline', '부합']]);
@@ -154,6 +162,9 @@ const EarnDeck = (() => {
     opt = state || {};
     if (!stats) {
       try { stats = await U.json('data/earn/stats.json'); renderStats(); } catch (e) { stats = null; }
+    }
+    if (!dates) {
+      try { dates = await U.json('data/earn/dates.json'); } catch (e) { dates = []; }
     }
     if (d !== cur) {
       cur = d;
