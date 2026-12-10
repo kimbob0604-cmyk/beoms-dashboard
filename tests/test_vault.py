@@ -64,5 +64,59 @@ class VaultTest(unittest.TestCase):
         self.assertIn('[[영상]]', (self.v / '종목' / '삼성전자 (005930).md').read_text(encoding='utf-8'))
 
 
+class ListNotesLinkTest(unittest.TestCase):
+    """2단계: 노트 내 칸 ↔ list_notes(공부 리스트)·thesis_watch(논지)"""
+    def setUp(self):
+        import list_notes as LN
+        self.LN = LN
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.v = d / 'vault'
+        V.init(self.v)
+        self.old = (V.VAULT, LN.FILE, LN._DEFAULT)
+        V.VAULT = self.v
+        LN.FILE = LN._DEFAULT = d / 'list_notes.json'
+
+    def tearDown(self):
+        V.VAULT, self.LN.FILE, self.LN._DEFAULT = self.old
+        self.tmp.cleanup()
+
+    def test_note_to_list_notes_and_back(self):
+        p = self.v / '종목' / '삼성전자 (005930).md'
+        p.write_text('---\ncode: "005930"\nstatus: 공부 중\ntier: 2\nwhy: HBM\ndue: 2026-12-15\nnext: IR 문의\nmcap: 1\n---\n## 내 메모\n글\n', encoding='utf-8')
+        (self.v / '종목' / '자동만 (000660).md').write_text('---\ncode: "000660"\nauto_tier: 1\n---\n', encoding='utf-8')
+        (self.v / '종목' / '틀림 (035720).md').write_text('---\ncode: "035720"\nstatus: 보는중\nwhy: 오타\n---\n', encoding='utf-8')
+        warns = []
+        n = V.read_mine(warn=warns.append)
+        self.assertEqual(sorted(n), ['005930', '035720'])                     # 자동 칸만 있는 노트는 메모 아님
+        self.assertEqual((n['005930']['tier'], n['005930']['due'], n['005930']['why']), (2, '2026-12-15', 'HBM'))
+        self.assertEqual((n['035720']['status'], len(warns)), ('공부 전', 1))   # 틀린 상태는 빼고 알림
+        self.assertEqual(self.LN.load(), {**n, '035720': self.LN.load()['035720']})
+        self.assertTrue(self.LN.FILE.exists())                                 # JSON 사본도 씀
+        # 명령줄(done)로 끝내면 노트의 next·due 가 비고 hist 한 줄
+        self.assertEqual(self.LN.main(['done', '005930', '통화함']), 0)
+        fm, body = V.read_note(p)
+        self.assertNotIn('due', fm)
+        self.assertEqual(len(fm['hist']), 1)
+        self.assertTrue(fm['hist'][0].endswith('IR 문의 · 통화함'))
+        self.assertIn('글', body)
+        self.assertEqual(fm['mcap'], 1)                                         # 다른 칸은 그대로
+        # 화면 칸으로 새 종목 메모 → 노트가 생김, rm → 공부 리스트 칸만 비움
+        notes = self.LN.load()
+        self.LN.put(notes, '000660', {'why': '수출', 'status': '공부 중'})
+        self.LN.save(notes)
+        self.assertEqual(V.read_note(self.v / '종목' / '자동만 (000660).md')[0]['why'], '수출')
+        self.assertEqual(self.LN.main(['rm', '005930']), 0)
+        fm, _ = V.read_note(p)
+        self.assertNotIn('status', fm)
+        self.assertEqual(fm['code'], '005930')
+
+    def test_thesis_overlay(self):
+        (self.v / '종목' / 'a (000660).md').write_text('---\ncode: "000660"\nthesis: HBM 점유율\nbase_year: 2027\n---\n', encoding='utf-8')
+        w = V.thesis_overlay({'stocks': {'000660': {'status': '예시·검수 전', 'thesis': '예시', 'charts': [{'k': 'op_est'}]}}})
+        r = w['stocks']['000660']
+        self.assertEqual((r['thesis'], r['base_year'], r['status'], r['charts']), ('HBM 점유율', 2027, '공부 중', [{'k': 'op_est'}]))
+
+
 if __name__ == '__main__':
     unittest.main()

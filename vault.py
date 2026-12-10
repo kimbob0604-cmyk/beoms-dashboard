@@ -10,6 +10,7 @@
 
   python3 vault.py init      # 볼트 폴더·_사용법·Bases·로컬 git (이미 있으면 빠진 것만)
   python3 vault.py build     # 종목 노트 만들기·자동 칸 갱신 (build_thesis.py 끝에서도 부름)
+  python3 vault.py migrate   # 처음 한 번: .private 의 메모·논지 글을 노트로
   python3 vault.py status    # 노트 수·내 칸이 찬 노트·할 일
 """
 
@@ -250,6 +251,138 @@ def targets(ctx: dict, extra=()) -> list:
     cs |= {c for c, r in ctx['thesis'].items() if r.get('src') == 'watch'}
     cs |= {norm_code(c) for c in extra}
     return sorted(c for c in cs if c)
+
+
+# ---------- 2단계: 노트 내 칸 ↔ 공부 리스트 메모(list_notes)·논지 추적(thesis_watch) ----------
+LIST_KEYS = ('status', 'tier', 'why', 'ask', 'cond', 'next', 'due', 'hist')
+THESIS_KEYS = ('thesis', 'wrong_if', 'base_year')
+
+
+def hist_to_note(h: list) -> list:
+    """list_notes hist [{d, due, t, memo}] → 노트 목록 ['2026-12-15 · IR 문의 · 메모']"""
+    out = []
+    for x in h or []:
+        if isinstance(x, dict):
+            out.append(' · '.join(v for v in (x.get('d', ''), x.get('t', ''), x.get('memo', '')) if v))
+        elif x:
+            out.append(str(x))
+    return out
+
+
+def hist_from_note(h) -> list:
+    out = []
+    for x in (h if isinstance(h, list) else [h] if h else []):
+        parts = [p.strip() for p in str(x).split(' · ', 2)]
+        d = parts[0] if re.match(r'^\d{4}-\d{2}-\d{2}$', parts[0]) else ''
+        rest = parts[1:] if d else parts
+        out.append({'d': d, 'due': '', 't': rest[0] if rest else '', 'memo': rest[1] if len(rest) > 1 else ''})
+    return out
+
+
+def read_mine(vault: Path = None, warn=print) -> dict:
+    """볼트 → list_notes 형식 {코드: 메모}. 공부 리스트 칸이 하나라도 찬 노트만. 값이 틀린 칸은 빼고 알린다"""
+    import list_notes as LN
+    out = {}
+    for c, p in index(vault or VAULT).items():
+        try:
+            fm, _ = read_note(p)
+        except OSError:
+            continue
+        if not fm or not any(fm.get(k) not in (None, '', []) for k in LIST_KEYS):
+            continue
+        n = {}
+        for k in ('status', 'tier', 'why', 'ask', 'cond', 'next', 'due'):
+            if fm.get(k) in (None, '', []):
+                continue
+            try:
+                n.update({kk: vv for kk, vv in LN.clean({k: fm[k]}).items() if vv not in ('', None)})
+            except ValueError as e:
+                warn(f'볼트 {p.name}: {e} — 이 칸은 빼고 읽음')
+        n.setdefault('status', '공부 전')
+        if fm.get('hist'):
+            n['hist'] = hist_from_note(fm['hist'])
+        out[c] = n
+    return out
+
+
+def write_mine(notes: dict, vault: Path = None, names: dict = None) -> int:
+    """list_notes 형식 → 노트 속성(공부 리스트 칸만). 메모가 없어진 종목은 그 칸을 비운다. 바뀐 노트 수"""
+    v = vault or VAULT
+    idx = index(v)
+    names = names or {}
+    n_changed = 0
+    for c in sorted(set(notes) | set(idx)):
+        n = notes.get(c)
+        p = idx.get(c)
+        if p:
+            fm, body = read_note(p)
+            if fm is None:
+                continue
+        elif n:
+            p = v / STOCKS / note_name(c, names.get(c) or c)
+            fm, body = {'code': c, 'name': names.get(c) or c}, NEW_BODY
+        else:
+            continue
+        new = {k: val for k, val in fm.items() if k not in LIST_KEYS}
+        for k in LIST_KEYS:
+            if n and n.get(k) not in (None, '', []):
+                new[k] = hist_to_note(n[k]) if k == 'hist' else n[k]
+        if new != fm and write_if_changed(p, join(new, body)):
+            n_changed += 1
+    return n_changed
+
+
+def thesis_overlay(watch: dict, vault: Path = None) -> dict:
+    """thesis_watch(밴드·키차트) 위에 노트의 논지·틀린조건·기준연도를 얹는다 — 노트가 이긴다. 새 종목도 더한다"""
+    v = vault or VAULT
+    if not v.exists():
+        return watch
+    w = json.loads(json.dumps(watch or {}))
+    st = w.setdefault('stocks', {})
+    for c, p in index(v).items():
+        try:
+            fm, _ = read_note(p)
+        except OSError:
+            continue
+        if not fm or not any(fm.get(k) not in (None, '') for k in THESIS_KEYS):
+            continue
+        row = st.setdefault(c, {})
+        for k in THESIS_KEYS:
+            if fm.get(k) not in (None, ''):
+                row[k] = int(fm[k]) if k == 'base_year' and str(fm[k]).isdigit() else fm[k]
+        if row.get('status', '').startswith('예시'):
+            row['status'] = fm.get('status') or '공부 중'
+    return w
+
+
+def migrate(vault: Path = None, log=print) -> dict:
+    """처음 한 번: .private/list_notes.json 메모와 thesis_watch.json 논지 글을 노트로 옮긴다(노트에 이미 값이 있으면 노트가 이김)"""
+    import list_notes as LN
+    v = vault or VAULT
+    old = LN.load(LN.FILE, use_vault=False)
+    have = read_mine(v, warn=lambda *_: None)
+    merged = {**old, **have}
+    names = {c: (stock_file(c).get('n') or c) for c in merged}
+    n1 = write_mine(merged, v, names)
+    w = _read(ROOT / '.private' / 'thesis_watch.json') or {}
+    n2 = 0
+    idx = index(v)
+    for c, row in (w.get('stocks') or {}).items():
+        if str(row.get('status', '')).startswith('예시'):
+            continue
+        p = idx.get(c)
+        if not p:
+            p = v / STOCKS / note_name(c, stock_file(c).get('n') or c)
+            fm, body = {'code': c, 'name': stock_file(c).get('n') or c}, NEW_BODY
+        else:
+            fm, body = read_note(p)
+            if fm is None:
+                continue
+        add = {k: row[k] for k in THESIS_KEYS if row.get(k) not in (None, '') and fm.get(k) in (None, '')}
+        if add and write_if_changed(p, join({**fm, **add}, body)):
+            n2 += 1
+    log(f'볼트로 옮김: 공부 리스트 메모 {n1}건 · 논지 {n2}건')
+    return {'list': n1, 'thesis': n2}
 
 
 # ---------- 명령 ----------
@@ -554,6 +687,10 @@ def main(argv=None) -> int:
             print(f'볼트 {VAULT} 없음 — python3 vault.py init 먼저')
             return 1
         build()
+        return 0
+    if a[0] == 'migrate':
+        init()
+        migrate()
         return 0
     if a[0] == 'status':
         s = status()
