@@ -451,7 +451,7 @@ ASIDE_GUIDE = """
 ## 어사이드 (Aside 브라우저 에이전트)
 - 설정(2026-12-10): 메모리 소스 = 이 볼트(**먼저 묻기**), 권한 = 확인받기, 읽기 허용 = 볼트 전체, 쓰기 허용 = `수집함`.
 - 어사이드는 볼트에 직접 쓰지 못한다(메모리 소스가 '먼저 묻기'라 무인 루틴은 승인을 못 받음). 그래서 루틴은 어사이드 기본 쓰기 폴더
-  `~/.aside/u/0/beom-inbox/` 에 파일을 떨구고, 매일 밤 daily(논지 추적 뒤 볼트 갱신)나 손으로 돌리는 `python3 vault.py pull` 이 `수집함/` 으로 옮긴 뒤
+  `~/.aside/u/0/beom-inbox/` 에 파일을 떨구고, `python3 vault.py pull`(평일 09:40·13:10 launchd com.kimbob.beomdashboard.vaultpull, 매일 밤 daily 에서도)이 `수집함/` 으로 옮긴 뒤
   종목 노트 자동 블록에 링크를 단다. 같은 원문 주소가 이미 있으면 버린다.
 - Claude Code(범스보드 폴더)에는 `aside mcp` 가 연결돼 있다(`claude mcp remove aside -s local` 로 뗄 수 있음).
 - 무료: 주 125크레딧·루틴 3개. 맥이 깨어 있고 Aside 가 열려 있어야 루틴이 돈다.
@@ -901,7 +901,7 @@ def main(argv=None) -> int:
             return 1
         build()
         return 0
-    if a[0] == 'pull':                         # 떨굼 폴더 → 수집함 → 종목 노트 링크까지
+    if a[0] == 'pull':                         # 떨굼 폴더 → 수집함 → 종목 노트 링크까지 (launchd 평일 09:40·13:10)
         if not VAULT.exists():
             return 1
         build()
