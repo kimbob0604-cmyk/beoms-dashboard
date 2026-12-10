@@ -89,6 +89,13 @@ class EmptyTest(unittest.TestCase):
         self.assertEqual(T.analyze({'000010': flat}, [])['counts']['empty'], 0)                         # 고점 대비 안 빠졌다
         self.assertEqual(T.analyze({'00001K': self.build()}, [])['counts']['empty'], 0)                 # 우선주
 
+    def test_halted_stock_is_not_empty(self):
+        # 최근 20거래일 거래대금 0 = 거래정지 → 소외주가 아니라 따로 센다
+        res = T.analyze({'000010': self.build(tv_recent=0.0)}, [], {'000010': {'n': '가', 'mk': 'KOSPI'}})
+        self.assertEqual(res['counts']['empty'], 0)
+        self.assertEqual(res['counts']['halted'], 1)
+        self.assertEqual(res['halted'], [{'c': '000010', 'n': '가'}])
+
     def test_sign_volume_recovery_and_new_high_and_order(self):
         a = self.build()                                      # 조짐 없음, 시총 큼
         a['mc'] = [9000] * len(a['c'])

@@ -184,10 +184,13 @@ def analyze(stocks: Dict[str, dict], discs: List[dict], meta: Optional[Dict[str,
             sellon.append(dict(base(c, s, adj), d=last['d'], run=round(last['run'], 4), x=round(last['x'], 1),
                                tail=round(last['tail'], 4), tv=round(tv[last['i']]), times=len(ev)))
     # 소외주
-    empty = []
+    empty, halted = [], []
     for c, (s, adj, tv) in uni.items():
         e = empty_stat(adj, tv)
         if not e or e['dd'] >= EMPTY_DD or e['r60'] >= EMPTY_TV:
+            continue
+        if not e['t20']:            # 최근 20거래일 거래대금 0 = 거래정지. 소외가 아니라 못 사고파는 종목이라 뺀다 (2026-12-10)
+            halted.append({'c': c, 'n': (meta.get(c) or {}).get('n', c)})
             continue
         m1 = (rev.get(c) or {}).get('m1')
         signs = []
@@ -208,9 +211,9 @@ def analyze(stocks: Dict[str, dict], discs: List[dict], meta: Optional[Dict[str,
     peak += [{'c': r['c'], 'd': r['d'], 'k': 'sellon', 't': f"셀온 후보 · 거래대금 {r['x']:.0f}배 · 윗꼬리 {r['tail'] * 100:.0f}%"} for r in sellon]
     empty_list = [{'c': r['c'], 'd': asof, 't': '소외주 · ' + ('조짐 ' + ' '.join(SIGN_LABEL[k] for k in r['signs']) if r['signs']
                                                           else f"1년 대비 거래대금 {r['r60'] * 100:.0f}%")} for r in empty]
-    return {'asof': asof, 'n': len(uni), 'watch': watch_list, 'sellon': sellon, 'empty_rows': empty, 'peak': peak, 'empty': empty_list,
+    return {'asof': asof, 'n': len(uni), 'halted': halted, 'watch': watch_list, 'sellon': sellon, 'empty_rows': empty, 'peak': peak, 'empty': empty_list,
             'disc_stat': {'stocks': len(seen), 'closest': round(max(seen.values()), 4) if seen else None,
                           'near': sum(1 for v in seen.values() if v >= -NEAR_HIGH)},
             'counts': {'watch': len(watch_list), 'sellon': len(sellon), 'empty': len(empty),
-                       'empty_turn': sum(1 for r in empty if r['signs'])}}
+                       'empty_turn': sum(1 for r in empty if r['signs']), 'halted': len(halted)}}
 

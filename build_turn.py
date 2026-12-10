@@ -73,6 +73,8 @@ def load_meta() -> tuple:
     gd, g = latest('growth')
     rev = {}
     for s in g['stocks']:
+        if s.get('w') and not (meta.get(s['c']) or {}).get('w'):      # 수급 파일에 없는 종목은 이익 성장 쪽 업종으로 채운다
+            meta.setdefault(s['c'], {'n': s['n'], 'mk': s['mk']})['w'] = s['w']
         op = ((s.get('k') or {}).get('y0') or {}).get('op') or {}
         rev[s['c']] = {'m1': op.get('m1'), 'op': op.get('n')}
     return meta, rev, {'flow': fd, 'growth': g.get('cns_date') or gd}
@@ -97,7 +99,7 @@ def main() -> int:
            'params': {k: getattr(T, k) for k in ('MIN_MCAP', 'NEAR_HIGH', 'DISC_DAYS', 'RUN_DAYS', 'RUN_MIN', 'TV_BASE', 'TV_X', 'TAIL_MIN',
                                                  'SCAN_DAYS', 'EMPTY_DD', 'EMPTY_TV', 'TV_SHORT', 'TURN_X', 'TURN_SHORT', 'REV_MIN', 'NEW_HIGH_DAYS', 'YEAR')},
            'kinds': T.KIND_NAME, 'signs': T.SIGN_LABEL, 'uncollected': T.UNCOLLECTED, 'counts': r['counts'], 'disc_stat': r['disc_stat'],
-           'peak': r['peak'], 'empty': r['empty'], 'watch': r['watch'], 'sellon': r['sellon'], 'empty_rows': r['empty_rows']}
+           'halted': r['halted'], 'peak': r['peak'], 'empty': r['empty'], 'watch': r['watch'], 'sellon': r['sellon'], 'empty_rows': r['empty_rows']}
     write_json(OUT, out)
     c = r['counts']
     print(f"turn/{r['asof']}: 대상 보통주 {r['n']}종목 · 정점 주의 {c['watch']}종목 · 셀온 후보 {c['sellon']}건 · "

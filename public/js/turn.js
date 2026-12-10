@@ -133,7 +133,7 @@
         <thead><tr><th>종목</th><th>낙폭</th><th>거래대금 (60일 ÷ 1년)</th><th>돌아서는 조짐</th><th>밸류</th></tr></thead>
         <tbody>${body || `<tr><td colspan="5" class="muted empty">해당 종목 없음</td></tr>`}</tbody></table></div>
         ${more}
-        <p class="note">표본 ${data.n.toLocaleString('ko-KR')}종목 중 조건에 맞는 ${data.counts.empty}종목입니다. 거래대금은 일봉 거래대금 열(억원)${data.tv_calc ? `이고, 빈 칸 ${data.tv_calc}건은 종가 × 거래량으로 채웠습니다` : '을 그대로 썼습니다(빈 칸 0건, 종가 × 거래량 계산 안 함)'}.
+        <p class="note">표본 ${data.n.toLocaleString('ko-KR')}종목 중 조건에 맞는 ${data.counts.empty}종목입니다.${data.halted?.length ? ` 최근 20거래일 거래대금이 0인 거래정지 종목 ${data.halted.length}개(${data.halted.map(h => U.esc(h.n)).join(' · ')})는 뺐습니다.` : ''} 거래대금은 일봉 거래대금 열(억원)${data.tv_calc ? `이고, 빈 칸 ${data.tv_calc}건은 종가 × 거래량으로 채웠습니다` : '을 그대로 썼습니다(빈 칸 0건, 종가 × 거래량 계산 안 함)'}.
           싸 보이는 종목이 아니라 아무도 안 보는 종목을 모은 것이라, 조짐이 없는 종목은 더 식을 수 있습니다. 참고용이며 매수·매도 신호가 아닙니다.</p>
       </section>`;
   }
