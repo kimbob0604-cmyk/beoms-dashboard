@@ -1,5 +1,5 @@
 // 데일리 탭: data/daily/<날짜>.json (daily_close.py → daily_page.py). 계획 docs/daily-close-plan.md
-// - 순서: 결론 → 볼 곳(일정·섹터 바스켓·개별) → 장 흐름(지수·섹터 칩·업종) → 이어짐(업종 순매수) → 신고가 장부 → 일정 → 오늘 신고가 → 뉴스·IPO
+// - 순서: 결론(어제 점검·내일 볼 것) → 오늘 테마 → 외국인 포지션 → 장후 공시 → 정기변경 → 볼 곳(일정·섹터 바스켓·개별) → 장 흐름(지수·섹터 칩·업종) → 이어짐(업종 순매수) → 신고가 장부 → 일정 → 오늘 신고가 → 뉴스·IPO
 // - 가격은 KRX 정규장 종가. 그날 파일이라 실시간 시세를 덧입히지 않는다(util.js NO_OVERLAY)
 // - 장부는 새로 쌓지 않고 신고가 탭 날짜별 파일(52주·역사적, 최근 20거래일)을 읽은 것. 티어는 공부 리스트
 // - 상태 이름표는 관찰용(이어짐·쉬는 구간·밀림·끝)이며 매매 신호가 아니다
@@ -19,6 +19,7 @@
   const card = (title, sub, body, open = true, id = '') =>
     `<details class="card dl-card"${open ? ' open' : ''}${id ? ` id="${id}"` : ''}><summary><h2>${title}</h2>${sub ? `<span class="muted small">${sub}</span>` : ''}</summary><div class="dl-body">${body}</div></details>`;
   const judge = k => (P.judge && P.judge[k] ? `<p class="dl-judge">${U.num(P.judge[k])}</p>` : '');
+  const J = k => (P.judge && P.judge[k]) || (k === 'themes' ? {} : []);
 
   // ── 작은 그림 ──
   function spark(vals, w = 92, h = 26) {
@@ -98,7 +99,81 @@
       <div class="dl-date"><b>${U.dateLabel(P.date)} 장 마감</b><span class="muted small"> · ${conf} · 만든 시각 ${U.timeLabel(P.built)}</span></div>
       <ul class="dl-concl">${P.head.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>
       ${P.head_auto ? '<p class="muted small">자동 문장(판단 줄은 저녁 정리 뒤 채워짐)</p>' : ''}
+      ${J('recap').length ? `<h3>어제 판단 점검</h3><ul class="dl-recap">${J('recap').map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
+      ${J('next').length ? `<h3>내일 볼 것 <span class="muted small">다음 날 '어제 판단 점검'이 이 줄로 맞춰 봄</span></h3><ol class="dl-next">${J('next').map(l => `<li>${U.num(l)}</li>`).join('')}</ol>` : ''}
     </div>`;
+  }
+
+  // ── 오늘 장 이야기 (daily_story.py → P.story) — 텔레그램 첫 통과 같은 순서 ──
+  const tname = n => n.replace(/\(.*?\)/g, '').trim() || n;
+  const hm = x => `${x.slice(0, 2)}:${x.slice(2)}`;
+  function pathTxt(pa) {
+    if (!pa) return '';
+    const [ht, hv] = pa.hi, [lt, lv] = pa.lo;
+    const seq = ht < lt ? `${hm(ht)} 고점 ${p1(hv)} → ${hm(lt)} 저점 ${p1(lv)}` : `${hm(lt)} 저점 ${p1(lv)} → ${hm(ht)} 고점 ${p1(hv)}`;
+    return `시가 ${p1(pa.open)} → ${seq} → 마감 ${p1(pa.close)} <span class="muted small">(테마를 끈 5종목 평균: ${U.esc(pa.names.slice(0, 3).join('·'))} 등)</span>`;
+  }
+  function spk(pa) {
+    return pa && pa.pts ? spark(pa.pts.map(p => p[1]), 120, 30) : '';
+  }
+  function themes() {
+    const S = P.story || {}, jt = J('themes');
+    if (!(S.themes || []).length) return '';
+    const body = S.themes.map(t => {
+      const tr = t.trigger, trc = new Set(tr ? tr.who.map(w => w.c) : []);
+      const lead = t.lead.filter(z => !trc.has(z.c));
+      const al = t.lead.filter(z => z.alert7).map(z => `${U.esc(z.n)} ${md(P.date.slice(0, 5) + z.alert7.t.slice(0, 5))} ${/예고/.test(z.alert7.title) ? '지정예고' : '지정'}`);
+      return `<div class="dl-th"><div class="dl-th-h"><b>${U.esc(tname(t.name))}</b> <span class="${c(t.ret)}">${p1(t.ret)}</span>
+          <span class="muted small">${t.n}종목 · ${t.up} 상승 · 대금 ${(t.tvx || 0).toFixed(1)}배${t.kind === 'fade' ? ' · 장중 올랐다 밀림' : ''}</span> ${spk(t.path)}</div>
+        ${jt[t.name] ? `<p class="dl-judge">${U.num(jt[t.name])}</p>` : ''}
+        <ul class="dl-th-l">
+          ${t.path ? `<li><span class="muted">장중</span> ${pathTxt(t.path)}</li>` : ''}
+          ${tr ? `<li><span class="muted">재료</span> ${tr.t} ${U.esc(tr.src || '')} <a href="${U.esc(tr.url)}" target="_blank" rel="noopener">${U.esc(tr.title)}</a><br>
+            <span class="muted">반응</span> ${tr.who.map(w => `${link(w)} <span class="${c(w.ch)}">${p1(w.ch)}</span>`).join(' · ')}</li>` : ''}
+          ${lead.length ? `<li><span class="muted">크게 움직인 곳</span> ${lead.map(z => `${link(z)} <span class="${c(z.ch)}">${p1(z.ch)}</span>${t.kind === 'fade' && z.hi != null ? `<span class="muted small">(장중 ${p1(z.hi)})</span>` : ''}`).join(' · ')}</li>` : ''}
+          ${t.alerts ? `<li><span class="muted">경보</span> 최근 7일 경고·예고 ${t.alerts}/${t.n}종목${al.length ? ` (${al.join(' · ')})` : ''}</li>` : ''}
+        </ul></div>`;
+    }).join('');
+    return card('오늘 테마', '네이버 테마 중 대금 합 3,000억·시총 1,000억 이상 5종목 넘는 곳을 평균 등락 × 대금 배수로 고름 · 재료 = 크게 움직인 종목 여럿에 같이 걸린 기사', body);
+  }
+  function futpos() {
+    const F = (P.story || {}).futpos;
+    if (!F) return '';
+    const jo = v => (Math.abs(v) >= 10000 ? `${v > 0 ? '+' : ''}${(v / 10000).toFixed(1)}조` : U.eok(v, true));
+    const rows = F.rows.map(r => `<tr><td>${md(r.d)}</td><td class="num ${c(r.spot)}">${U.eok(r.spot, true)}</td><td class="num ${c(r.kq)}">${U.eok(r.kq, true)}</td>
+      <td class="num ${c(r.fut)}">${r.fut == null ? '–' : `${r.fut > 0 ? '+' : ''}${r.fut.toLocaleString('ko-KR')}계약`}</td><td class="num ${c(r.fut_eok)}">${r.fut_eok == null ? '–' : jo(r.fut_eok)}</td><td class="num ${c(r.prog)}">${U.eok(r.prog, true)}</td></tr>`).join('');
+    const s5 = F.sum5;
+    return card('외국인 포지션', '현물(코스피·코스닥) · K200 선물 외국인 순매수 계약(× 지수 × 25만 원) · 프로그램 — 같은 방향이면 방향 베팅, 반대면 헤지·차익',
+      `${judge('futpos')}<p>오늘: ${U.esc(F.tilt)}<br>${U.esc(F.tilt5)}</p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>날짜</th><th class="num">코스피 현물</th><th class="num">코스닥 현물</th><th class="num">K200 선물</th><th class="num">선물 금액</th><th class="num">프로그램</th></tr></thead>
+      <tbody>${rows}<tr class="muted"><td>5일</td><td class="num">${jo(s5.spot)}</td><td></td><td class="num">${s5.fut > 0 ? '+' : ''}${s5.fut.toLocaleString('ko-KR')}계약</td><td class="num">${jo(s5.fut_eok)}</td><td></td></tr></tbody></table></div>`);
+  }
+  function after() {
+    const A = (P.story || {}).after || [];
+    if (!A.length) return '';
+    return card('장후 공시', '시총 3,000억 이상 · 해지·임상·유상증자 같은 핵심어 · 시간외 = 정규장 종가 대비 18시 단일가',
+      `${judge('after')}<ul class="dl-th-l">${A.map(z => `<li>${link(z)} 장중 <span class="${c(z.ch)}">${p1(z.ch)}</span>${z.ah != null ? ` · 시간외 <b class="${c(z.ah)}">${p1(z.ah)}</b>` : ''} <span class="muted small">${U.eok(z.mc)}</span><br>${U.esc(z.title)}
+        ${z.theme && z.theme.path && Math.abs(z.ah || 0) >= 5 ? `<br><span class="muted">같은 테마</span> ${U.esc(tname(z.theme.name))} ${p1(z.theme.ret)}: ${pathTxt(z.theme.path)}` : ''}</li>`).join('')}</ul>`);
+  }
+  function rebal() {
+    const R = (P.story || {}).rebal;
+    if (!R) return '';
+    const idx = R.idx.map(I => {
+      const more = Object.entries({ TR: I.aum_more.tr, 레버리지: I.aum_more.lev }).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / 10000).toFixed(1)}조`).join('·');
+      const tr = z => `<tr><td>${link(z)}</td><td class="num">${z.amt == null ? '–' : `${z.amt.toLocaleString('ko-KR')}억`}</td><td class="num">${z.pe == null ? '–' : `${z.pe.toFixed(1)}배`}</td></tr>`;
+      return `<div><h3>${U.esc(I.name)} <span class="muted small">1배 ETF ${(I.aum / 10000).toFixed(1)}조 기준${more ? ` (${more} 별도)` : ''}</span></h3>
+        <div class="dl-two"><div><p class="small">편입 ${I.new.length} · 유입 <b>${I.new_sum.toLocaleString('ko-KR')}억</b></p><table class="tbl"><tbody>${I.new.map(tr).join('')}</tbody></table></div>
+        <div><p class="small">편출 ${I.out.length} · 유출 <b>${I.out_sum.toLocaleString('ko-KR')}억</b></p><table class="tbl"><tbody>${I.out.map(tr).join('')}</tbody></table></div></div></div>`;
+    }).join('');
+    return card(`${md(R.effective)} 지수 정기변경`, `${md(R.rebalance)} 종가에 패시브 매매 · 예상 유입 = 1배 ETF 순자산 × 편입 후 비중, 배 = 20일 평균 거래대금 대비${R.err != null ? ` · 신한 추정과 차이 최대 ${R.err.toFixed(0)}%` : ''} · 자세히는 수급 탭`,
+      judge('rebal') + idx);
+  }
+  function hist() {
+    const H = P.hist || [];
+    if (!H.length) return '';
+    return card('판단 기록', '앞 거래일들의 \'내일 볼 것\'과 그다음 날 점검 — 날짜를 바꿔 보면 하루씩 쌓인 것을 볼 수 있음',
+      H.map(h => `<div class="dl-grp"><div class="dl-grp-h">${md(h.d)}</div>${h.recap.length ? `<ul class="dl-recap">${h.recap.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
+        ${h.next.length ? `<ol class="dl-next">${h.next.map(l => `<li>${U.num(l)}</li>`).join('')}</ol>` : ''}</div>`).join(''), false);
   }
 
   function stateTag(r) {
@@ -215,7 +290,7 @@
   }
 
   function render() {
-    $('daily').innerHTML = head() + look() + flow() + persist() + ledger() + events() + newhigh() + news();
+    $('daily').innerHTML = head() + themes() + futpos() + after() + rebal() + look() + flow() + persist() + ledger() + events() + newhigh() + news() + hist();
     $('foot').innerHTML = `<p><b>읽는 법</b> · 판단 재료 정리이며 매수·매도 권유가 아닙니다. 상태 이름표(이어짐·쉬는 구간·밀림·끝)는 그동안 최고 대비 거리만 나눈 관찰용입니다.
       가격은 KRX 정규장 종가(넥스트레이드 제외), 수급 금액은 수량 × 정규장 종가 어림, 종목은 회사 시총 1,000억 이상 보통주.</p>
       <p>출처: ${U.esc(P.sources)}.</p>`;

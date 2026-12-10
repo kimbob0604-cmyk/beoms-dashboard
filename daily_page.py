@@ -99,7 +99,9 @@ def sector_part(info, info_prev, amt, days, nh_rows):
     used = {r['g'] for r in ins + outs}
     moves = sorted([r for r in rows if r['g'] not in used], key=lambda r: -abs(r['ret']))[:2]
     persist = sorted(rows, key=lambda r: -abs(r['sum5']))[:14]
-    return {'in': ins, 'out': outs, 'move': moves, 'persist': persist, 'all': len(rows)}
+    in6 = sorted([r for r in rows if r['amt'] > 0 and not r['theme']], key=lambda r: -r['amt'])[:6]   # 텔레그램 그림(daily_tg.py)
+    out6 = sorted([r for r in rows if r['amt'] < 0 and not r['theme']], key=lambda r: r['amt'])[:6]
+    return {'in': ins, 'out': outs, 'move': moves, 'persist': persist, 'all': len(rows), 'in6': in6, 'out6': out6}
 
 
 def ledger_part(conn, d, info, amt, days60, nh_rows, events, tiers):
@@ -264,6 +266,15 @@ def build(d, info=None, info_prev=None, conn=None):
         idx[k] = {kk: v.get(kk) for kk in ('close', 'change_pct', 'frgn', 'org', 'ind', 'prog', 'up', 'down', 'flat',
                                           'prev', 'open', 'high', 'low', 'path_low', 'path_high', 'path')}
     nh = D.get('newhigh') or {}
+    story = json.loads((out / 'story.json').read_text()) if (out / 'story.json').exists() else {}
+    story.pop('cands', None)
+    hist = []                                          # 판단 기록: 앞 5거래일의 '내일 볼 것'·'어제 점검' (매일 쌓아 다음 날 판단에 씀)
+    for x in trade_days(conn, D['prev'], 5)[::-1]:
+        f = OUT / x.replace('-', '')[2:] / 'judge.json'
+        if f.exists():
+            j = json.loads(f.read_text())
+            if j.get('next') or j.get('recap'):
+                hist.append({'d': x, 'next': j.get('next') or [], 'recap': j.get('recap') or []})
     P = {'date': d, 'prev': D['prev'], 'built': datetime.now().isoformat(timespec='seconds'), 'confirmed': D.get('confirmed'),
          'head': judge.get('head') or auto_head(D, sec, watch), 'head_auto': not judge.get('head'),
          'judge': {k: v for k, v in judge.items() if k != 'head'},
@@ -272,7 +283,9 @@ def build(d, info=None, info_prev=None, conn=None):
          'rules': {'win': WIN, 'rest': DD_REST, 'out': DD_OUT, 'state': STATE_NOTE},
          'events': ev_out, 'headlines': D['headlines'][:12], 'movers': D['movers'], 'ipo': public_ipo(D['ipo']),
          'newhigh': {'rows': nh.get('rows', []), 'n_universe': nh.get('n_universe'), 'dash_n': nh.get('dash_n')},
-         'sources': D['sources'] + ', 신고가 장부 = 신고가 탭 날짜별 파일 최근 20거래일, 티어 = 공부 리스트'}
+         'story': story, 'hist': hist,
+         'sources': D['sources'] + ', 테마 = 네이버 테마, 선물 = K200 선물 외국인 계약, 정기변경 = 수급 탭 계산(1배 ETF)'
+                    + ', 신고가 장부 = 신고가 탭 날짜별 파일 최근 20거래일, 티어 = 공부 리스트'}
     PAGE.mkdir(parents=True, exist_ok=True)
     (PAGE / f'{d}.json').write_text(json.dumps(P, ensure_ascii=False, separators=(',', ':'), default=str), encoding='utf-8')
     ds = sorted((p.stem for p in PAGE.glob('20*.json')), reverse=True)
