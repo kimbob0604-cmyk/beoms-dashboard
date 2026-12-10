@@ -30,6 +30,11 @@ SITE_REPO = 'beoms-study'
 BRANCH = 'gh-pages'
 ASSETS = ('css/app.css', 'css/study.css', 'js/util.js', 'js/study_chart.js', 'js/study.js')
 DASH_ONLY = ('plot.js', 'dartfmt.js', 'fund.js', 'stock.js')   # 종목 패널용 — Study 사이트에선 뺀다
+# 연결이 끊긴 채 끝없이 기다리지 않게 (2026-12-09 범스 컨슈머 push 가 22시간 멈춰 daily.py 가 막혔다).
+# 1KB/s 아래 60초면 git 이 스스로 끊고, 전체 PUSH_TIMEOUT 초면 여기서 끊는다. 다음 실행이 다시 시도한다
+PUSH_TIMEOUT = 600
+GH_TIMEOUT = 60
+LOW_SPEED = {'GIT_HTTP_LOW_SPEED_LIMIT': '1000', 'GIT_HTTP_LOW_SPEED_TIME': '60'}
 
 
 def remote_url() -> str:
@@ -44,10 +49,14 @@ def ensure_pages(remote: str):
         return
     repo = m.group(1)
     env = {k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}   # 대시보드 전용 토큰 빼고 본인 gh 로그인으로
-    if subprocess.run(['gh', 'api', f'repos/{repo}/pages'], capture_output=True, env=env).returncode == 0:
+    try:
+        if subprocess.run(['gh', 'api', f'repos/{repo}/pages'], capture_output=True, env=env, timeout=GH_TIMEOUT).returncode == 0:
+            return
+        r = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/pages', '-f', f'source[branch]={BRANCH}', '-f', 'source[path]=/'],
+                           capture_output=True, text=True, env=env, timeout=GH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        print(f'Study GitHub Pages 확인 시간 초과({GH_TIMEOUT}초), 다음 배포 때 다시 확인')
         return
-    r = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/pages', '-f', f'source[branch]={BRANCH}', '-f', 'source[path]=/'],
-                       capture_output=True, text=True, env=env)
     print('GitHub Pages 켬' if r.returncode == 0 else f'GitHub Pages 켜기 실패: {r.stderr.strip()[:200]}')
 
 
@@ -91,7 +100,11 @@ def _main() -> int:
         P.git('config', 'core.logAllRefUpdates', 'false', cwd=REPO)
         P.git('remote', 'add', 'origin', remote, cwd=REPO)
     P.git('remote', 'set-url', 'origin', remote, cwd=REPO)
-    subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True)
+    try:   # 받기 실패는 원래도 무시한다 (push 가 다 보낼 뿐)
+        subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True,
+                       timeout=PUSH_TIMEOUT, env={**os.environ, **LOW_SPEED})
+    except subprocess.TimeoutExpired:
+        print(f'Study fetch 시간 초과({PUSH_TIMEOUT}초), 받지 않고 계속')
     for p in REPO.iterdir():
         if p.name != '.git':
             shutil.rmtree(p) if p.is_dir() else p.unlink()
@@ -111,10 +124,14 @@ def _main() -> int:
     P.git('update-ref', f'refs/heads/{BRANCH}', commit, cwd=REPO)
     # config.py 가 읽어 오는 GITHUB_TOKEN 은 대시보드 저장소 전용이라, 그대로 두면 gh 로그인 대신 그 토큰으로 푸시해 403 이 난다
     # (2026-11-18). 푸시할 때만 빼서 본인 gh 로그인(keyring)을 쓰게 한다.
-    push_env = {k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}
+    push_env = {**{k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}, **LOW_SPEED}
     for attempt in (1, 2):   # 큰 첫 배포(약 240MB)는 HTTP 업로드가 한 번씩 끊긴다 → 한 번 더
-        r = subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO,
-                           capture_output=True, text=True, env=push_env)
+        try:
+            r = subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO,
+                               capture_output=True, text=True, env=push_env, timeout=PUSH_TIMEOUT)
+        except subprocess.TimeoutExpired:   # 연결이 끊긴 것이라 다시 해도 같다 → 실패로 끝내고 다음 실행이 다시 시도
+            print(f'Study 사이트 푸시 시간 초과({PUSH_TIMEOUT}초), 다음 실행 때 다시 시도')
+            return 1
         if r.returncode == 0:
             break
         print(f'Study 사이트 푸시 실패({attempt}): {r.stderr.strip()[:200]}')

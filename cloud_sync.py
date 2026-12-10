@@ -40,11 +40,16 @@ ITER = 200_000
 MAGIC = b'BDS1'
 ALIVE_MIN = 15
 EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+# 연결이 끊긴 채 끝없이 기다리지 않게 (2026-12-09 범스 컨슈머 push 가 22시간 멈춰 daily.py 가 막혔다).
+# gh·git 호출마다 timeout 을 주고, 시간 초과는 맨 아래에서 한 줄 남기고 실패 코드로 끝낸다 — 다음 실행이 다시 한다
+GH_TIMEOUT = 60
+XFER_TIMEOUT = 1800                    # DB 사본 올리기·받기 (수백 MB)
+LOW_SPEED = {'GIT_HTTP_LOW_SPEED_LIMIT': '1000', 'GIT_HTTP_LOW_SPEED_TIME': '60'}   # 1KB/s 아래 60초면 git 이 스스로 끊음
 
 
 def env_no_token() -> dict:
     """config.py 가 올리는 GITHUB_TOKEN 은 대시보드 내용 쓰기 전용 → 릴리스·푸시는 본인 gh 로그인(keyring)으로 (publish_study 와 같음)"""
-    return {k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}
+    return {**{k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}, **LOW_SPEED}
 
 
 def repo_slug() -> str:
@@ -119,25 +124,26 @@ def snapshot() -> int:
                 'parts': [p.name for p in files], 'sha': hashlib.sha256(blob).hexdigest()}
         (tmp / 'meta.json').write_text(json.dumps(meta))
         slug, env = repo_slug(), env_no_token()
-        if subprocess.run(['gh', 'release', 'view', TAG, '-R', slug], capture_output=True, env=env).returncode != 0:
+        if subprocess.run(['gh', 'release', 'view', TAG, '-R', slug], capture_output=True, env=env, timeout=GH_TIMEOUT).returncode != 0:
             r = subprocess.run(['gh', 'release', 'create', TAG, '-R', slug, '--prerelease', '--title', 'DB 사본 (암호화, 클라우드 수집용)',
                                 '--notes', '맥이 자는 동안 GitHub Actions(cloud-data)가 공시·리포트·수급을 받을 때 쓰는 DB 사본입니다. '
                                           '암호화되어 있어 열 수 없습니다. cloud_sync.py 가 6시간마다 덮어씁니다.'],
-                               capture_output=True, text=True, env=env)
+                               capture_output=True, text=True, env=env, timeout=GH_TIMEOUT)
             if r.returncode != 0:
                 print(f'릴리스 만들기 실패: {r.stderr.strip()[:200]}')
                 return 1
         # 조각 수가 줄면 남는 옛 조각을 지운다
         old = subprocess.run(['gh', 'release', 'view', TAG, '-R', slug, '--json', 'assets', '--jq', '.assets[].name'],
-                             capture_output=True, text=True, env=env).stdout.split()
+                             capture_output=True, text=True, env=env, timeout=GH_TIMEOUT).stdout.split()
         r = subprocess.run(['gh', 'release', 'upload', TAG, '-R', slug, '--clobber', *map(str, files), str(tmp / 'meta.json')],
-                           capture_output=True, text=True, env=env, timeout=1800)
+                           capture_output=True, text=True, env=env, timeout=XFER_TIMEOUT)
         if r.returncode != 0:
             print(f'DB 사본 올리기 실패: {r.stderr.strip()[:200]}')
             return 1
         for name in old:
             if name.startswith('snap.') and name not in meta['parts']:
-                subprocess.run(['gh', 'release', 'delete-asset', TAG, name, '-R', slug, '--yes'], capture_output=True, env=env)
+                subprocess.run(['gh', 'release', 'delete-asset', TAG, name, '-R', slug, '--yes'], capture_output=True, env=env,
+                               timeout=GH_TIMEOUT)
     (LOG_DIR / 'cloud_snapshot.stamp').write_text(meta['at'])
     print(f"DB 사본 올림: {meta['db'] / 1e6:.0f}MB → {meta['size'] / 1e6:.0f}MB ({len(meta['parts'])}조각, {time.time() - t0:.0f}초)")
     return 0
@@ -207,7 +213,8 @@ def keep_cloud_running(env: dict) -> None:
 
 def alive() -> int:
     """mac 브랜치 커밋 시각이 ALIVE_MIN 분 안이면 0 (클라우드는 쉰다)"""
-    r = subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', 'mac'], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', 'mac'], cwd=ROOT, capture_output=True, text=True,
+                       timeout=120, env={**os.environ, **LOW_SPEED})
     if r.returncode != 0:
         print('맥 신호 없음 (mac 브랜치를 못 받음)')
         return 1
@@ -227,14 +234,16 @@ def fetch() -> int:
     mark = DB.parent / '.snap_sha'
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        r = subprocess.run(['gh', 'release', 'download', TAG, '-R', slug, '-p', 'meta.json', '-D', str(tmp)], capture_output=True, text=True)
+        r = subprocess.run(['gh', 'release', 'download', TAG, '-R', slug, '-p', 'meta.json', '-D', str(tmp)], capture_output=True, text=True,
+                           timeout=GH_TIMEOUT)
         if r.returncode != 0:
             print(f'DB 사본 정보 받기 실패: {r.stderr.strip()[:200]}')
             return 1
         meta = json.loads((tmp / 'meta.json').read_text())
         if DB.exists() and mark.exists() and mark.read_text() == meta['sha']:
             return 10
-        r = subprocess.run(['gh', 'release', 'download', TAG, '-R', slug, '-p', 'snap.*', '-D', str(tmp)], capture_output=True, text=True)
+        r = subprocess.run(['gh', 'release', 'download', TAG, '-R', slug, '-p', 'snap.*', '-D', str(tmp)], capture_output=True, text=True,
+                           timeout=XFER_TIMEOUT)
         if r.returncode != 0:
             print(f'DB 사본 받기 실패: {r.stderr.strip()[:200]}')
             return 1
@@ -271,4 +280,8 @@ if __name__ == '__main__':
     if not fn:
         print(__doc__)
         sys.exit(2)
-    sys.exit(fn())
+    try:
+        sys.exit(fn())
+    except subprocess.TimeoutExpired as e:   # 연결이 끊겼다 — 한 줄 남기고 실패로 (alive 면 '맥 신호 없음'과 같게 1)
+        print(f'{cmd}: 시간 초과({e.timeout:.0f}초) {" ".join(map(str, e.cmd[:3]))}, 다음 실행 때 다시 시도')
+        sys.exit(1)
