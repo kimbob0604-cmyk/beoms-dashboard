@@ -40,15 +40,18 @@
 </header>
 
 <main class="deck">
-  <div class="page-head"><h1>정점·빈 수급</h1><p>주가가 고점 근처인데 팔 사람이 나오는 곳(정점 주의)과, 주가도 거래대금도 식어 버린 곳(소외주)을 따로 모아 봅니다. 참고용이며 매도 신호가 아닙니다</p></div>
+  <div class="page-head"><h1>정점·빈 수급</h1><p>고점 근처에서 팔 사람이 나오는 곳(정점)과 주가·거래대금이 다 식은 곳(소외주). 참고용이며 매수·매도 신호가 아닙니다</p></div>
+  <section class="card tn-verdict" id="verdict"></section>
+  <section class="tn-viz" id="viz"></section>
   <section class="filters" id="filters"></section>
-  <details class="card summary" id="summary-box" open>
+  <div id="peak"></div>
+  <div id="empty"></div>
+  <details class="card summary" id="summary-box">
     <summary id="summary-head"></summary>
     <div id="summary"></div>
   </details>
-  <div id="peak"></div>
-  <div id="empty"></div>
   <p class="msg" id="msg">불러오는 중…</p>
+  <div class="tn-tip" id="tip" hidden></div>
 </main>
 
 <footer id="foot"></footer>

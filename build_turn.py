@@ -90,7 +90,9 @@ def main() -> int:
     discs = load_discs(asof)
     r = T.analyze(stocks, discs, meta, rev)
     tv_null = sum(1 for s in stocks.values() for x in s['tv'][-T.YEAR:] if x is None)
-    out = {'date': r['asof'], 'n': r['n'], 'tv_calc': tv_null,
+    # 셀온 후보를 날짜별로 세는 차트의 x 축: 최근 SCAN_DAYS 거래일 (자료가 가장 많은 날짜 모음 기준)
+    days = sorted({d for s in stocks.values() for d in s['d'][-T.SCAN_DAYS:]})[-T.SCAN_DAYS:]
+    out = {'date': r['asof'], 'n': r['n'], 'tv_calc': tv_null, 'days': days,
            'src': dict(src, price=r['asof'], disc=max((x['d'] for x in discs), default=None)),
            'params': {k: getattr(T, k) for k in ('MIN_MCAP', 'NEAR_HIGH', 'DISC_DAYS', 'RUN_DAYS', 'RUN_MIN', 'TV_BASE', 'TV_X', 'TAIL_MIN',
                                                  'SCAN_DAYS', 'EMPTY_DD', 'EMPTY_TV', 'TV_SHORT', 'TURN_X', 'TURN_SHORT', 'REV_MIN', 'NEW_HIGH_DAYS', 'YEAR')},
