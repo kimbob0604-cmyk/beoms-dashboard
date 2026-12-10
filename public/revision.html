@@ -2,69 +2,26 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>컨센 리비전 · Beom's Dashboard</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/app.css">
+<title>이익·컨센 · Beom's Dashboard</title>
 <script>
-  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
-  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  // 컨센 리비전 탭은 2026-12-10 이익·컨센(growth.html)으로 합쳐졌다. 옛 주소의 조건을 새 주소로 옮겨 넘긴다.
+  (() => {
+    const p = new URLSearchParams(location.search), q = new URLSearchParams();
+    for (const k of ['date', 'market', 'cap', 'q']) if (p.get(k)) q.set(k, p.get(k));
+    if (p.get('view') === 'tgt') {
+      q.set('view', 'tgt');
+      if (p.get('dir') === 'dn') q.set('tdir', 'dn');
+      if (p.get('tdays')) q.set('tdays', p.get('tdays'));
+    } else {
+      q.set('sort', 'rev');
+      q.set('rv', p.get('dir') === 'dn' ? 'dn' : 'up');
+      if (p.get('per') && p.get('per') !== 'm1') q.set('rp', p.get('per'));
+      if (p.get('metric')) q.set('metric', p.get('metric'));
+      if (p.get('fy') === 'f2') q.set('period', 'y1');
+    }
+    location.replace(`growth.html?${q}`);
+  })();
 </script>
 </head>
-<body>
-<header class="top">
-  <div class="brand">Beom's Dashboard</div>
-  <nav class="tabs">
-    <a class="tab" href="./">홈</a>
-    <a class="tab" href="daily.html">데일리</a>
-    <a class="tab" href="list.html">공부 리스트</a>
-    <a class="tab" href="thesis.html">논지 추적</a>
-    <a class="tab" href="growth.html">이익 성장</a>
-    <a class="tab on" href="revision.html">컨센 리비전</a>
-    <a class="tab" href="high.html">신고가</a>
-    <a class="tab" href="turn.html">정점·빈 수급</a>
-    <a class="tab" href="flow.html">수급</a>
-    <a class="tab" href="dart.html">공시</a>
-    <a class="tab" href="report.html">리포트</a>
-    <a class="tab" href="fund.html">펀더</a>
-    <a class="tab" href="strategy.html">전략</a>
-    <a class="tab" href="event.html">이벤트</a>
-    <a class="tab" href="season.html">계절성</a>
-    <a class="tab" href="semi.html">반도체</a>
-    <a class="tab" href="visit.html">탐방</a>
-  </nav>
-  <div class="top-right">
-    <span id="view"></span>
-    <select id="date" aria-label="기준일"></select>
-    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
-  </div>
-</header>
-
-<main class="deck">
-  <div class="page-head"><h1>컨센 리비전</h1><p>증권사 이익 추정치가 올라가거나 내려간 종목, 같은 증권사 직전 대비 목표가 변경</p></div>
-  <section class="filters" id="filters"></section>
-  <details class="card summary" id="summary-box" open>
-    <summary id="summary-head"></summary>
-    <div id="summary"></div>
-  </details>
-  <details class="card sectors" id="sectors">
-    <summary id="sectors-head"></summary>
-    <div id="sector-list"></div>
-  </details>
-  <section class="cols">
-    <div class="col card" id="col-KOSPI"></div>
-    <div class="col card" id="col-KOSDAQ"></div>
-  </section>
-  <p class="msg" id="msg">불러오는 중…</p>
-</main>
-
-<footer id="foot"></footer>
-
-<script src="js/util.js"></script>
-<script src="js/plot.js"></script>
-<script src="js/dartfmt.js"></script>
-<script src="js/fund.js"></script>
-<script src="js/stock.js"></script>
-<script src="js/revision.js"></script>
-</body>
+<body><p><a href="growth.html">이익·컨센 탭으로 옮겼습니다</a></p></body>
 </html>

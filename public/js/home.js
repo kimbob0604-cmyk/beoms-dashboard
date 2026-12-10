@@ -265,7 +265,7 @@
     if (!r) return '';
     const fy = `FY${String(r.fy).slice(2)}`;
     const row = (s, i) => item(s, `<b class="${U.cls(s.r)}">${U.pct(s.r)}</b>`, `${fy} 영업이익 ${U.eok(s.now)}`, i + 1);
-    return card('rev', { title: '추정치 리비전', meta: `${fy} 영업이익 1주 변화`, href: 'revision.html?per=w1',
+    return card('rev', { title: '추정치 리비전', meta: `${fy} 영업이익 1주 변화`, href: 'growth.html?sort=rev&rp=w1',
       tabs: [['up', `상향 ${r.nup}`, 'up', list(r.up.map(row))], ['dn', `하향 ${r.ndn}`, 'down', list(r.dn.map(row))]] });
   }
 
@@ -274,7 +274,7 @@
     if (!t) return '';
     const row = (s, i) => item(s, `<b class="${U.cls(s.r)}">${U.pct(s.r, 0)}</b>`,
       `${U.esc(s.b)} · ${U.price(s.pg)} → ${U.price(s.g)}`, i + 1);
-    return card('tgt', { title: '목표가 변경', meta: `최근 1주 리포트 ${t.n}건 · 같은 증권사 직전 대비`, href: 'revision.html?view=tgt',
+    return card('tgt', { title: '목표가 변경', meta: `최근 1주 리포트 ${t.n}건 · 같은 증권사 직전 대비`, href: 'growth.html?view=tgt',
       tabs: [['up', `상향 ${t.nup}`, 'up', list(t.up.map(row))], ['dn', `하향 ${t.ndn}`, 'down', list(t.dn.map(row))]] });
   }
 

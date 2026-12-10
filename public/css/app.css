@@ -524,6 +524,7 @@ line.pl-up, line.pl-dn, line.pl-eq { stroke-width: 1; }
 .tag { border-radius: 6px; padding: 1px 7px; }
 .chip { border-radius: 6px; }
 .r-rev .chip { font-size: 11px; }
+.r-rev .chip.on { box-shadow: inset 0 0 0 1px var(--muted); }   /* 고른 리비전 기간 */
 .more { border-style: solid; background: var(--hover); color: var(--sub); font-weight: 600; transition: background .1s; }
 .more:hover { background: var(--chip); color: var(--text); }
 .tbl-wrap.card, .card > .tbl-wrap { border-radius: 16px; }

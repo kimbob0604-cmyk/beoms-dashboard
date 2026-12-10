@@ -1,25 +1,29 @@
-// 이익 성장 탭: data/growth/{기준일}.json → 필터·정렬·합계·종목 목록
+// 이익·컨센 탭 (2026-12-10 이익 성장 + 컨센 리비전 합침)
+// - 이익 성장·추정치 리비전: data/growth/{기준일}.json → 필터·정렬·합계·종목 목록
+// - 목표가: data/reports/recent.json (최근 30일 리포트, 같은 증권사 직전 목표가와 비교)
 (() => {
   const BUCKETS = [
     ['turnaround', '흑자전환'], ['g100', '100% 이상'], ['g50', '50~100%'],
     ['g0', '0~50%'], ['decline', '감익'], ['loss', '적자 지속'],
   ];
   const METRICS = { op: ['영업이익', 'POR'], ni: ['순이익', 'PER'], revenue: ['매출', 'PSR'], eps: ['EPS', 'PER'] };
+  const REV_PERIODS = { w1: '1주', m1: '1개월', m3: '3개월' };
   const CAPS = { L: [10000, Infinity], M: [3000, 10000], S: [0, 3000] };   // 억
   const MARKETS = { KOSPI: '코스피', KOSDAQ: '코스닥' };
   const DEFAULTS = {
     date: '', period: 'y0', metric: 'op', sort: 'g', dir: '', market: 'all', cap: 'all', sector: '', bucket: '', q: '',
-    nolb: '', st: '', up: '', view: '',
+    nolb: '', st: '', rp: 'm1', rv: '', view: '', tdir: 'up', tdays: '7',
   };
   const PAGE = 40;           // 목록: 시장별 처음 보이는 수
   const PAGE_T = 100;        // 표: 처음 보이는 행 수
   const STREAK_MIN = 3;      // 연속 증익 배지: 화면 5개 연도 중 3년 이상
-  const REV_BADGE = 0.01;    // 상향/하향 배지: 다음 연도 추정치 1개월 변화 ±1% 이상
+  const FLAT = 0.001;        // 리비전: ±0.1% 미만은 변화 없음
 
   const $ = id => document.getElementById(id);
   let state = readState();
   let dates = [];
   let data = null;
+  let reports = null;
   let shown = {};
 
   // ---------- 상태 ↔ URL ----------
@@ -27,6 +31,9 @@
     const p = new URLSearchParams(location.search);
     const s = { ...DEFAULTS };
     for (const k in s) if (p.has(k)) s[k] = p.get(k);
+    // 옛 주소: ?up=1(상향만) → 리비전 상향, ?sort=m3 → 3개월 리비전 순
+    if (p.get('up') && !p.has('rv')) s.rv = 'up';
+    if (s.sort === 'm3') Object.assign(s, { sort: 'rev', rp: 'm3' });
     return s;
   }
 
@@ -47,16 +54,33 @@
     render();
   }
 
+  const isTgt = () => state.view === 'tgt';
+
   // ---------- 계산 ----------
   // 현재 기간·지표의 계산값 (없으면 undefined)
   const pick = s => s.k[state.period]?.[state.metric];
+  // 도착 연도(내년 또는 내후년) 추정치의 선택 기간 리비전
+  const rev = s => pick(s)?.[state.rp];
   const isEps = () => state.metric === 'eps';
   const fmtVal = (v, signed) => (isEps() ? U.won(v, signed) : U.eok(v, signed));
   const streakYears = s => s.st[state.metric]?.years ?? 0;
   const fy2 = fy => String(fy).slice(2);
   const baseFy = () => data.fy0 + (state.period === 'y1' ? 1 : 0);   // 헤더 표기용 출발 연도
+  const nextFy = () => baseFy() + 1;
+  const RP = () => REV_PERIODS[state.rp];
+  // 변화율에서 이전 값 되돌리기 (이전 값이 양수일 때만 정확)
+  const prevOf = (now, r) => (now != null && r != null && r > -1 ? now / (1 + r) : null);
 
-  // skip: 이 화면 요소에는 적용하지 않을 필터 (예: 요약 카운트는 구간 필터 무시)
+  // 올해·내년·내후년 추정치의 리비전 (선택 기간). 도착 연도 말고 나머지 두 해를 줄에 붙인다.
+  function yearRevs(s) {
+    const y0 = s.k.y0?.[state.metric], y1 = s.k.y1?.[state.metric];
+    const rp = state.rp, brp = `b${rp}`;
+    return [
+      [s.fy0, y0?.[brp]], [s.fy0 + 1, y0?.[rp] ?? y1?.[brp]], [s.fy0 + 2, y1?.[rp]],
+    ];
+  }
+
+  // skip: 이 화면 요소에는 적용하지 않을 필터 (예: 요약 카운트는 구간·리비전 필터 무시)
   function filtered(skip = []) {
     const q = state.q.trim().toLowerCase();
     const cap = CAPS[state.cap];
@@ -67,7 +91,10 @@
       if (cap && (s.mc < cap[0] || s.mc >= cap[1])) return false;
       if (state.nolb && v.lb) return false;
       if (state.st && !(streakYears(s) >= STREAK_MIN)) return false;
-      if (state.up && !(v.m1 >= REV_BADGE)) return false;
+      if (!skip.includes('rv') && state.rv) {
+        const r = v[state.rp];
+        if (r == null || (state.rv === 'up' ? r < FLAT : r > -FLAT)) return false;
+      }
       if (!skip.includes('sector') && state.sector && s.w !== state.sector) return false;
       if (!skip.includes('q') && q && !s.n.toLowerCase().includes(q) && !s.c.includes(q)) return false;
       if (!skip.includes('bucket') && state.bucket && v.k !== state.bucket) return false;
@@ -88,6 +115,20 @@
     return { b, n, g: b > 0 ? (n - b) / b : null };
   }
 
+  // 리비전 폭: 상향·하향·변화 없음 종목 수 + 도착 연도 추정치 합계 변화 (이전 값이 적자면 합계에서 뺌)
+  function breadth(list) {
+    let up = 0, dn = 0, m = 0, now = 0, prev = 0;
+    for (const s of list) {
+      const v = pick(s), r = v[state.rp];
+      if (r == null) continue;
+      m++;
+      if (r >= FLAT) up++; else if (r <= -FLAT) dn++;
+      const p = prevOf(v.n, r);
+      if (!isEps() && v.n > 0 && p > 0) { now += v.n; prev += p; }
+    }
+    return { up, dn, flat: m - up - dn, m, g: prev > 0 ? now / prev - 1 : null, now, prev };
+  }
+
   // ---------- 정렬 ----------
   // 각 키의 기본 방향(desc=큰 값 먼저)이 있고, dir='r'이면 뒤집는다. 값 없는 종목은 방향과 상관없이 맨 뒤.
   const reversed = () => state.dir === 'r';
@@ -95,7 +136,7 @@
     const x = f(a), y = f(b);
     if (x == null) return y == null ? 0 : 1;
     if (y == null) return -1;
-    return desc !== reversed() ? y - x : x - y;
+    return (typeof desc === 'function' ? desc() : desc) !== reversed() ? y - x : x - y;
   };
   // 성장률 순: 흑자전환 → 성장률 높은 순 → 기저(출발값이 작아 성장률 과장) → 적자 지속.
   // 흑자전환·적자는 성장률이 정의 안 돼서 증가액 순.
@@ -105,34 +146,39 @@
     return (group(x) - group(y))
       || (x.g != null && y.g != null ? y.g - x.g : (y.n - y.b) - (x.n - x.b));
   };
-  const m1Cmp = byKey(s => pick(s).m1, true);
-  const m3Cmp = byKey(s => pick(s).m3, true);
+  // 리비전 순: 하향만 보고 있으면 많이 내려간 순이 기본
+  const revDesc = () => state.rv !== 'dn';
   const SORTS = {
     g: (a, b) => (reversed() ? growthCmp(b, a) : growthCmp(a, b)),
     por: byKey(s => pick(s).mn, false),
     // 내년 배수 ÷ 성장률(%) — PEG처럼 낮을수록 성장 대비 싸다. 역성장·적자는 뒤로.
     peg: byKey(s => { const v = pick(s); return v.g > 0 && v.mn != null ? v.mn / (v.g * 100) : null; }, false),
-    // 컨센 상향 순: 1개월 변화, 같으면 3개월 변화
-    rev: (a, b) => m1Cmp(a, b) || m3Cmp(a, b),
-    m3: m3Cmp,
+    rev: byKey(rev, revDesc),
     delta: byKey(s => { const v = pick(s); return v.n - v.b; }, true),
     mc: byKey(s => s.mc, true),
     ch: byKey(s => s.ch, true),
     st: byKey(s => streakYears(s) || null, true),
     name: (a, b) => (reversed() ? -1 : 1) * a.n.localeCompare(b.n, 'ko'),
   };
-  // 표의 다른 지표 성장률 열: g_revenue / g_op / g_ni
-  const sorter = key => SORTS[key]
-    || (key.startsWith('g_') && METRICS[key.slice(2)] ? byKey(s => s.k[state.period]?.[key.slice(2)]?.g, true) : SORTS.g);
-  const DESC = key => ['g', 'rev', 'm3', 'delta', 'mc', 'ch', 'st'].includes(key) || key.startsWith('g_');
+  // 표의 열: g_revenue / g_op / g_ni (다른 지표 성장률), r_w1 / r_m1 / r_m3 (기간별 리비전)
+  function sorter(key) {
+    if (SORTS[key]) return SORTS[key];
+    if (key.startsWith('g_') && METRICS[key.slice(2)]) return byKey(s => s.k[state.period]?.[key.slice(2)]?.g, true);
+    if (key.startsWith('r_') && REV_PERIODS[key.slice(2)]) return byKey(s => pick(s)[key.slice(2)], true);
+    return SORTS.g;
+  }
+  const DESC = key => (key === 'rev' ? revDesc() : ['g', 'delta', 'mc', 'ch', 'st'].includes(key) || /^[gr]_/.test(key));
 
   function sortLabel() {
     const mult = METRICS[state.metric][1];
     const labels = {
-      g: '성장률 순', por: `${mult} 낮은 순`, peg: `성장률+${mult} 순`, rev: '컨센 상향 순', m3: '3개월 상향 순',
+      g: '성장률 순', por: `${mult} 낮은 순`, peg: `성장률+${mult} 순`, rev: `${RP()} 리비전 ${revDesc() ? '상향' : '하향'} 큰 순`,
       delta: '증가액 순', mc: '시총 순', ch: '등락률 순', st: '연속 증익 순', name: '이름 순',
     };
-    const label = labels[state.sort] || (state.sort.startsWith('g_') ? `${METRICS[state.sort.slice(2)]?.[0] ?? ''} 성장률 순` : '성장률 순');
+    const k = state.sort;
+    const label = labels[k]
+      || (k.startsWith('g_') ? `${METRICS[k.slice(2)]?.[0] ?? ''} 성장률 순`
+        : k.startsWith('r_') ? `${REV_PERIODS[k.slice(2)] ?? ''} 리비전 순` : '성장률 순');
     return label + (reversed() ? ' (역순)' : '');
   }
 
@@ -146,7 +192,21 @@
     return `<label class="chk${state[key] ? ' on' : ''}" title="${title}"><input type="checkbox" data-chk="${key}"${state[key] ? ' checked' : ''}> ${label}</label>`;
   }
 
+  const marketSeg = () => seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']]);
+  const capSeg = () => seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']]);
+  const qBox = () => `<input id="q" type="search" placeholder="종목명·코드 검색" value="${U.esc(state.q)}" autocomplete="off">`;
+
   function renderFilters() {
+    $('view').innerHTML = seg('view', [['', '목록'], ['compact', '간단히', '연도별 실적 줄 숨기기'],
+      ['table', '표', '한 줄에 한 종목, 열 제목으로 정렬'], ['tgt', '목표가', '최근 리포트의 목표가 변경']]);
+    if (isTgt()) {
+      $('filters').innerHTML = `<div class="frow">
+        ${seg('tdir', [['up', '목표가 상향'], ['dn', '목표가 하향']])}
+        ${seg('tdays', [['1', '오늘'], ['7', '1주'], ['30', '1개월']])}
+        ${marketSeg()}${capSeg()}${qBox()}
+      </div>`;
+      return;
+    }
     const mult = METRICS[state.metric][1];
     const sectors = {};
     for (const s of data.stocks) if (pick(s) && s.w) sectors[s.w] = (sectors[s.w] || 0) + 1;
@@ -157,24 +217,29 @@
         ${seg('period', [['y0', '올해→내년'], ['y1', '내년→내후년']])}
         ${seg('metric', Object.entries(METRICS).map(([k, [l]]) => [k, l]))}
         ${seg('sort', [['g', '성장률 순'], ['por', `${mult} 낮은 순`], ['peg', `성장률+${mult}`, `내년 ${mult} ÷ 성장률(%) 낮은 순`],
-          ['rev', '컨센 상향', '내년 추정치 1개월 변화 큰 순 (같으면 3개월)']])}
+          ['rev', '리비전 순', `FY${fy2(nextFy())}E 추정치의 ${RP()} 변화 큰 순`]])}
       </div>
       <div class="frow">
-        ${seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
-        ${seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']])}
+        ${marketSeg()}${capSeg()}
         <select id="sector" aria-label="업종"><option value="">업종 전체</option>${sectorOpts}</select>
-        <input id="q" type="search" placeholder="종목명·코드 검색" value="${U.esc(state.q)}" autocomplete="off">
+        ${qBox()}
+      </div>
+      <div class="frow">
+        ${seg('rp', Object.entries(REV_PERIODS).map(([k, l]) => [k, `${l} 리비전`, `FY${fy2(nextFy())}E 추정치를 ${l} 전과 비교`]))}
+        ${seg('rv', [['', '리비전 전체'], ['up', '상향만', '±0.1% 이상 올라간 종목'], ['dn', '하향만', '±0.1% 이상 내려간 종목']])}
         ${chk('st', '연속 증익만', `화면 5개 연도 중 ${STREAK_MIN}년 이상 연속 증가`)}
-        ${chk('up', '상향만', `내년 추정치가 1개월 전보다 ${REV_BADGE * 100}% 이상 상향`)}
         ${chk('nolb', '기저 제외', '출발값이 30억 미만이거나 시총의 1% 미만인 종목')}
       </div>`;
-    $('view').innerHTML = seg('view', [['', '목록'], ['compact', '간단히', '연도별 실적 줄 숨기기'], ['table', '표', '한 줄에 한 종목, 열 제목으로 정렬']]);
   }
 
   const onSeg = e => {
     const b = e.target.closest('button[data-k]');
     if (!b) return;
-    set(b.dataset.k === 'sort' ? { sort: b.dataset.v, dir: '' } : { [b.dataset.k]: b.dataset.v });
+    const k = b.dataset.k, v = b.dataset.v;
+    if (k === 'sort') return set({ sort: v, dir: '' });
+    // 표에서 고른 열 정렬은 표 밖에선 없는 버튼이라 기본으로 돌린다
+    if (k === 'view' && state.view === 'table' && v !== 'table' && /^[gr]_/.test(state.sort)) return set({ view: v, sort: 'g', dir: '' });
+    set({ [k]: v });
   };
   $('filters').addEventListener('click', onSeg);
   $('view').addEventListener('click', onSeg);
@@ -195,6 +260,8 @@
   });
 
   // ---------- 요약 ----------
+  const revBar = (b, sm) => `<span class="rv-bar${sm ? ' sm' : ''}">${b.m ? `<i class="up-bg" style="width:${b.up / b.m * 100}%"></i><i class="flat-bg" style="width:${b.flat / b.m * 100}%"></i><i class="dn-bg" style="width:${b.dn / b.m * 100}%"></i>` : ''}</span>`;
+
   function renderSummary() {
     const list = filtered(['bucket']);
     const counts = Object.fromEntries(BUCKETS.map(([k]) => [k, 0]));
@@ -203,15 +270,23 @@
     const mult = METRICS[state.metric][1];
     const fy = baseFy();
 
-    $('summary-head').innerHTML = `<h2>FY${fy2(fy)}→FY${fy2(fy + 1)} ${mName} 성장률</h2>
+    $('summary-head').innerHTML = `<h2>FY${fy2(fy)}→FY${fy2(fy + 1)} ${mName} 성장률 · ${RP()} 리비전</h2>
       <span class="muted small">컨센 ${U.dateLabel(data.cns_date)} 기준</span>`;
 
-    const aggs = Object.entries(MARKETS).map(([m, label]) => {
+    // 리비전 폭은 상향만·하향만 필터를 빼고 센다 (켜 두면 한쪽이 0이 되니까)
+    const revList = filtered(['bucket', 'rv']);
+    const mks = Object.entries(MARKETS).map(([m, label]) => {
       const l = list.filter(s => s.mk === m);
-      if (!l.length) return '';
-      const a = aggregate(l);
+      const rl = revList.filter(s => s.mk === m);
+      if (!l.length && !rl.length) return '';
+      const a = aggregate(l), b = breadth(rl);
       const detail = isEps() ? `${l.length}종목, EPS 성장률 중앙값` : `${l.length}종목, ${U.eok(a.b)} → ${U.eok(a.n)}`;
-      return `<span>${label} 합계 <b class="${U.cls(a.g)}">${U.pct(a.g)}</b> <span class="muted">(${detail})</span></span>`;
+      return `<div class="rv-mk">
+        <div class="rv-mk-head"><b>${label}</b><span>합계 성장 <b class="${U.cls(a.g)}">${U.pct(a.g)}</b></span><span class="muted small">(${detail})</span></div>
+        ${revBar(b)}
+        <div class="rv-cnt small"><span>${RP()} 상향 <b class="up">${b.up}</b></span><span class="muted">변화 없음 ${b.flat}</span><span>하향 <b class="down">${b.dn}</b></span>
+          ${isEps() ? '' : `<span title="FY${fy2(nextFy())}E 추정치 합계 ${U.eok(b.prev)} → ${U.eok(b.now)}">추정치 합계 <b class="${U.cls(b.g)}">${U.pct(b.g, 2)}</b></span>`}</div>
+      </div>`;
     }).join('');
 
     const multNote = state.metric === 'eps'
@@ -229,8 +304,9 @@
         <div class="dist">${BUCKETS.map(([k, label]) =>
           counts[k] ? `<i class="${k}" style="flex:${counts[k]}" title="${label} ${counts[k]}종목"></i>` : '').join('')}</div>
       </div>
-      <p class="aggs">${aggs || '<span class="muted">해당 종목 없음</span>'}</p>
-      <p class="note">${multNote} 기저 = 출발 연도 이익이 30억 미만이거나 시총의 1% 미만이라 성장률이 과장될 수 있는 종목.</p>`;
+      <div class="rv-mks">${mks || '<span class="muted">해당 종목 없음</span>'}</div>
+      <p class="note">${multNote} 기저 = 출발 연도 이익이 30억 미만이거나 시총의 1% 미만이라 성장률이 과장될 수 있는 종목.
+        리비전 = FY${fy2(nextFy())}E 추정치를 ${RP()} 전과 비교, ±0.1% 미만은 변화 없음. 추정치 합계는 이전 값이 적자인 종목을 뺀 합.</p>`;
   }
 
   $('summary').addEventListener('click', e => {
@@ -240,19 +316,25 @@
 
   // ---------- 업종별 합계 ----------
   function renderSectors() {
-    $('sectors-head').innerHTML = `<b>업종별 합계 성장률</b> <span class="muted">그 업종 종목들의 ${isEps() ? 'EPS 성장률 중앙값' : `${METRICS[state.metric][0]} 합계`} 기준, 2종목 이상 · 누르면 업종 필터</span>`;
+    $('sectors').hidden = isTgt();
+    if (isTgt()) return;
+    const byRev = state.sort === 'rev';
+    $('sectors-head').innerHTML = `<b>업종별 합계 성장률 · ${RP()} 리비전</b> <span class="muted">${isEps() ? 'EPS 성장률 중앙값' : `${METRICS[state.metric][0]} 합계`} 기준, 2종목 이상, ${byRev ? (revDesc() ? '상향−하향 종목 수 순' : '하향−상향 종목 수 순') : '성장률 순'} · 누르면 업종 필터</span>`;
     const groups = {};
-    for (const s of filtered(['sector', 'bucket', 'q'])) if (s.w) (groups[s.w] ||= []).push(s);
+    for (const s of filtered(['sector', 'bucket', 'q', 'rv'])) if (s.w) (groups[s.w] ||= []).push(s);
     const rows = Object.entries(groups).filter(([, l]) => l.length >= 2)
-      .map(([w, l]) => ({ w, l, a: aggregate(l) }))
-      .sort((x, y) => (y.a.g ?? -Infinity) - (x.a.g ?? -Infinity));
+      .map(([w, l]) => ({ w, l, a: aggregate(l), b: breadth(l) }))
+      .sort(byRev
+        ? (x, y) => (revDesc() ? 1 : -1) * ((y.b.up - y.b.dn) - (x.b.up - x.b.dn) || (y.b.g ?? 0) - (x.b.g ?? 0))
+        : (x, y) => (y.a.g ?? -Infinity) - (x.a.g ?? -Infinity));
     const maxAbs = Math.max(...rows.map(r => Math.abs(r.a.g ?? 0)), 0.01);
 
     $('sector-list').innerHTML = rows.length ? `<div class="sec-grid">${rows.map(r => `
-      <button class="sec${r.w === state.sector ? ' on' : ''}" data-w="${U.esc(r.w)}">
+      <button class="sec${r.w === state.sector ? ' on' : ''}" data-w="${U.esc(r.w)}"
+        title="${isEps() ? '' : `${METRICS[state.metric][0]} ${U.eok(r.a.b)} → ${U.eok(r.a.n)} · `}${RP()} 리비전 상향 ${r.b.up} · 변화 없음 ${r.b.flat} · 하향 ${r.b.dn}">
         <span class="sec-name">${U.esc(r.w)} <small class="muted">${r.l.length}</small></span>
-        <span class="sec-val muted">${isEps() ? '' : `${U.eok(r.a.b)} → ${U.eok(r.a.n)}`}</span>
-        <span class="sec-bar"><i style="width:${Math.min(100, Math.abs(r.a.g ?? 0) / maxAbs * 100)}%"></i></span>
+        <span class="sec-val"><span class="up">▲${r.b.up}</span> <span class="down">▼${r.b.dn}</span></span>
+        ${byRev ? revBar(r.b, true) : `<span class="sec-bar"><i style="width:${Math.min(100, Math.abs(r.a.g ?? 0) / maxAbs * 100)}%"></i></span>`}
         <b class="${U.cls(r.a.g)}">${U.pct(r.a.g)}</b>
       </button>`).join('')}</div>` : '<p class="muted">해당 업종 없음</p>';
   }
@@ -271,7 +353,6 @@
   }
 
   const gClass = v => (v.k === 'turnaround' ? 'up' : v.k === 'loss' ? 'down' : U.cls(v.g));
-  const nextFyOf = s => s.fy0 + (state.period === 'y1' ? 2 : 1);
   const naverLink = s => Stock.link(s);   // 누르면 종목 상세 패널, ⌘/Ctrl+클릭은 네이버 새 탭
   const chHtml = s => `<span class="${U.cls(s.ch)}">${s.ch > 0 ? '+' : ''}${s.ch?.toFixed(2) ?? '–'}%</span>`;
   const streakBadge = s => {
@@ -280,12 +361,6 @@
       ? `<span class="badge">FY${fy2(st.from)}부터 ${st.years}년 연속 ${state.metric === 'revenue' ? '성장' : '증익'}</span>` : '';
   };
   const lowBadge = v => (v.lb ? '<span class="pill" title="출발값이 작아 성장률이 과장될 수 있음">기저</span>' : '');
-  function revPill(s, v) {
-    const title = `FY${fy2(nextFyOf(s))}E 추정치가 1개월 전보다 ${U.pct(v.m1)}`;
-    if (v.m1 >= REV_BADGE) return `<span class="pill" title="${title}">상향</span>`;
-    if (v.m1 <= -REV_BADGE) return `<span class="pill" title="${title}">하향</span>`;
-    return '';
-  }
 
   // FY24 484억 +37% · FY25 565억 +17% · ...
   function seriesHtml(s) {
@@ -295,6 +370,19 @@
       const yoy = prev > 0 && val != null ? (val - prev) / prev : null;
       return `<span class="yr">FY${fy2(fy)}${est ? 'E' : ''} <b>${fmtVal(val)}</b>${yoy == null ? '' : ` <span class="${U.cls(yoy)}">${U.pct(yoy, 0)}</span>`}</span>`;
     }).join('');
+  }
+
+  // FY27E 추정치 1주 · 1개월 · 3개월 | FY26 · FY28 (선택 기간)
+  function revLine(s, v) {
+    const nfy = s.fy0 + (state.period === 'y1' ? 2 : 1);
+    const others = yearRevs(s).filter(([fy, r]) => fy !== nfy && r != null)
+      .map(([fy, r]) => `<span class="muted">FY${fy2(fy)}</span> <b class="${U.cls(r)}">${U.pct(r)}</b>`);
+    return `<div class="r-rev" title="추정치의 1주·1개월·3개월 전 대비 변화 (다른 연도는 ${RP()})">FY${fy2(nfy)}E 추정치
+      ${Object.entries(REV_PERIODS).map(([k, l]) =>
+        `<span class="chip${k === state.rp ? ' on' : ''}">${l} <b class="${U.cls(v[k])}">${U.pct(v[k])}</b></span>`).join('')}
+      ${others.length ? `<span class="muted small">· ${RP()}</span> ${others.join(' ')}` : ''}
+      ${lowBadge(v)}
+    </div>`;
   }
 
   function rowHtml(s, rank) {
@@ -309,11 +397,7 @@
         </div>
         <div class="r-line">${mName} ${fmtVal(v.b)} → <b>${fmtVal(v.n)}</b>, ${mult} ${U.mult(v.mb)} → <b>${U.mult(v.mn)}</b>${isEps() ? `, 주가 ${U.price(s.p)}` : ` <span class="muted">(시총 ${U.eok(s.mc)} ÷ ${mName})</span>`}</div>
         <div class="r-series">${seriesHtml(s)}</div>
-        <div class="r-rev" title="FY${fy2(nextFyOf(s))}E 추정치의 1개월 전·3개월 전 대비 변화">FY${fy2(nextFyOf(s))} 추정치
-          <span class="chip">1개월 <b class="${U.cls(v.m1)}">${U.pct(v.m1)}</b></span>
-          <span class="chip">3개월 <b class="${U.cls(v.m3)}">${U.pct(v.m3)}</b></span>
-          ${revPill(s, v)}${lowBadge(v)}
-        </div>
+        ${revLine(s, v)}
       </div>
     </article>`;
   }
@@ -348,13 +432,12 @@
         <td class="num muted">${fmtVal(v.n - v.b, true)}</td>
         ${otherCells}
         <td class="num">${U.mult(v.mb)} → ${U.mult(v.mn)}</td>
-        <td class="num ${U.cls(v.m1)}">${U.pct(v.m1)}</td>
-        <td class="num ${U.cls(v.m3)}">${U.pct(v.m3)}</td>
+        ${Object.keys(REV_PERIODS).map(k => `<td class="num ${U.cls(v[k])}">${U.pct(v[k])}</td>`).join('')}
         <td class="num">${st >= STREAK_MIN ? `${st}년` : ''}</td>
-        <td>${revPill(s, v)}${lowBadge(v)}</td>
+        <td>${lowBadge(v)}</td>
       </tr>`;
     }).join('');
-    const cols = 12 + others.length;
+    const cols = 13 + others.length;
     $('table').innerHTML = `<div class="tbl-wrap card">
       <div class="col-head"><h3>전체 <span class="muted">${list.length}종목, ${sortLabel()} · 열 제목을 누르면 정렬, 한 번 더 누르면 반대로</span></h3></div>
       <table class="tbl">
@@ -362,7 +445,9 @@
         ${th('', '#', 'num')}${th('name', '종목')}${th('mc', '시총', 'num')}${th('ch', '등락률', 'num')}
         ${th('', `${mName} FY${fy2(fy)}→${fy2(fy + 1)}E`, 'num')}${th('g', `${mName} 성장`, 'num')}${th('delta', '증가액', 'num')}
         ${others.map(m => th(`g_${m}`, `${METRICS[m][0]} 성장`, 'num', `같은 기간 ${METRICS[m][0]} 성장률`)).join('')}
-        ${th('por', mult, 'num')}${th('rev', '컨센 1M', 'num')}${th('m3', '3M', 'num')}${th('st', '연속', 'num')}${th('', '')}
+        ${th('por', mult, 'num')}
+        ${Object.entries(REV_PERIODS).map(([k, l]) => th(`r_${k}`, `컨센 ${{ w1: '1W', m1: '1M', m3: '3M' }[k]}`, 'num', `FY${fy2(fy + 1)}E 추정치 ${l} 변화`)).join('')}
+        ${th('st', '연속', 'num')}${th('', '')}
       </tr></thead>
       <tbody>${rows || `<tr><td colspan="${cols}" class="muted empty">해당 종목 없음</td></tr>`}</tbody>
     </table></div>
@@ -401,21 +486,99 @@
     const b = e.target.closest('.more');
     if (!b) return;
     shown[b.dataset.m] = (shown[b.dataset.m] || PAGE) + PAGE * 2;
-    renderList();
+    isTgt() ? renderTgt() : renderList();
   });
+
+  // ---------- 목표가 ----------
+  function tgtList(skipDir) {
+    const since = new Date(new Date(reports.date + 'T00:00:00') - (+state.tdays - 1) * 864e5).toISOString().slice(0, 10);
+    const q = state.q.trim().toLowerCase();
+    const cap = CAPS[state.cap];
+    return reports.reports.filter(r => {
+      if (r.d < since || !r.g) return false;
+      if (state.market !== 'all' && r.mk !== state.market) return false;
+      if (cap && (r.mc == null || r.mc < cap[0] || r.mc >= cap[1])) return false;
+      if (q && !r.n.toLowerCase().includes(q) && !r.c.includes(q)) return false;
+      if (skipDir) return true;
+      return r.pg && (state.tdir === 'up' ? r.g > r.pg : r.g < r.pg);
+    });
+  }
+
+  function renderTgtSummary() {
+    const list = tgtList(true);
+    const up = list.filter(r => r.pg && r.g > r.pg), dn = list.filter(r => r.pg && r.g < r.pg);
+    const same = list.filter(r => r.pg && r.g === r.pg).length, first = list.filter(r => !r.pg).length;
+    const label = { 1: '오늘', 7: '최근 1주', 30: '최근 1개월' }[state.tdays];
+    // 목표가를 올린(내린) 증권사가 많은 종목
+    const cnt = {};
+    for (const r of (state.tdir === 'up' ? up : dn)) (cnt[r.c] ||= { r, n: 0 }).n++;
+    const top = Object.values(cnt).sort((a, b) => b.n - a.n).slice(0, 12);
+    $('summary-head').innerHTML = `<h2>목표가 변경 <span class="muted small">${label} 리포트</span></h2>
+      <span class="muted small">${U.dateLabel(reports.date)}까지</span>`;
+    $('summary').innerHTML = `
+      <p class="sub">${label} 나온 리포트 ${list.length}건 중 목표가 상향 <b class="up">${up.length}</b> · 하향 <b class="down">${dn.length}</b> · 유지 ${same} · 직전 비교 없음 ${first}</p>
+      ${top.length ? `<div class="tgt-top">${top.map(({ r, n }) =>
+        `<span class="chip" ${Stock.hintAttr({ n: r.n, mk: r.mk, w: r.w, mc: r.mc, p: r.cp })}>${Stock.link({ c: r.c, n: r.n })} <b class="${state.tdir === 'up' ? 'up' : 'down'}">${n}건</b></span>`).join('')}</div>` : ''}
+      <p class="note">직전 목표가 = 같은 증권사가 최근 90일 안에 낸 바로 앞 리포트의 목표가. 그 기간에 앞 리포트가 없으면 비교하지 않습니다.</p>`;
+  }
+
+  function tgtRow(r) {
+    const ch = r.g / r.pg - 1;
+    const upside = r.cp ? r.g / r.cp - 1 : null;
+    const k = r.mc && r.cp ? r.mc / r.cp : null;   // 주가 1원당 시총(억): 목표가 → 목표 시총 (지금 주식 수 기준)
+    return `<article class="row" ${Stock.hintAttr({ n: r.n, mk: r.mk, w: r.w, mc: r.mc, p: r.cp })}>
+      <div class="r-main">
+        <div class="r-top">
+          <div class="r-name">${Stock.link({ c: r.c, n: r.n })}${r.w ? `<span class="tag">${U.esc(r.w)}</span>` : ''}<span class="muted">${U.eok(r.mc)}</span></div>
+          <div class="r-growth"><small title="목표가 ${U.price(r.pg)} → ${U.price(r.g)}원">${k ? `목표 시총 ${U.eok(r.pg * k)} → ${U.eok(r.g * k)}` : `${U.price(r.pg)} → ${U.price(r.g)}`}</small><b class="${U.cls(ch)}">${U.pct(ch)}</b></div>
+        </div>
+        <div class="r-line"><span class="muted">${U.md(r.d)}</span> <b>${U.esc(r.b)}</b>${r.op ? ` · ${r.op}` : ''} · ${U.esc(r.t)}</div>
+        <div class="r-sub">${k ? `<span>지금 시총 <b>${U.eok(r.mc)}</b></span>` : `<span>현재가 <b>${U.price(r.cp)}</b></span>`}${upside != null ? `<span>목표 ${k ? '시총' : '가'}까지 <b class="${U.cls(upside)}">${U.pct(upside)}</b></span>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderTgt() {
+    const cols = document.querySelector('.cols');
+    $('table').hidden = true;
+    cols.hidden = false;
+    cols.classList.remove('compact');
+    const list = tgtList().sort((a, b) => (b.d > a.d ? 1 : b.d < a.d ? -1 : Math.abs(b.g / b.pg - 1) - Math.abs(a.g / a.pg - 1)));
+    for (const [m, label] of Object.entries(MARKETS)) {
+      const items = list.filter(r => r.mk === m);
+      const n = shown[m] || PAGE;
+      const col = $(`col-${m}`);
+      col.hidden = state.market !== 'all' && state.market !== m;
+      col.innerHTML = `<div class="col-head"><h3>${label} <span class="muted">${items.length}건, 최신순</span></h3></div>
+        ${items.slice(0, n).map(tgtRow).join('') || '<p class="muted empty">해당 리포트 없음</p>'}
+        ${items.length > n ? `<button class="more" data-m="${m}">더 보기 (${items.length - n}개 남음)</button>` : ''}`;
+    }
+  }
 
   // ---------- 출처 ----------
   function renderFoot() {
     const d = U.dateLabel(data.date);
     $('foot').innerHTML = `
-      <p>컨센서스: FnGuide 종목별 컨센서스(네이버 종목분석, 연결 우선·없으면 별도), 기준일 ${U.dateLabel(data.cns_date)}. 1개월·3개월 비교는 FnGuide의 1개월 전·3개월 전 값.</p>
+      <p>컨센서스: FnGuide 종목별 컨센서스(네이버 종목분석, 연결 우선·없으면 별도), 기준일 ${U.dateLabel(data.cns_date)}. 1주·1개월·3개월 리비전은 FnGuide의 그 시점 값과 비교.</p>
+      <p>목표가: 네이버 증권 리서치 종목분석 리포트(증권사 제공), 같은 증권사 직전 리포트 대비.</p>
       <p>시세: ${d} KRX 종가(KRX Open API). KRX가 자료를 여는 다음 날 아침 전까지는 네이버 시세(시간외 거래 포함)로 임시 표시. 시총은 보통주+우선주.</p>
       <p>업종: WICS(네이버 금융). 금액 단위 억원, EPS·주가 원. 변화율 = (현재 − 이전) ÷ |이전|.</p>
-      <p>컨센서스 데이터의 권리는 FnGuide에 있습니다. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
+      <p>컨센서스 데이터의 권리는 FnGuide에, 리포트의 권리는 각 증권사에 있습니다. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
   }
 
   // ---------- 진입 ----------
   function renderBody() {
+    if (isTgt()) {
+      renderSectors();
+      if (!reports) {
+        $('summary-head').innerHTML = '<h2>목표가 변경</h2>';
+        $('summary').innerHTML = '<p class="muted">리포트를 불러오는 중…</p>';
+        for (const m of Object.keys(MARKETS)) $(`col-${m}`).innerHTML = '';
+        return;
+      }
+      renderTgtSummary();
+      return renderTgt();
+    }
     renderSummary();
     renderSectors();
     renderList();
@@ -483,6 +646,7 @@
     if (!dates.length) return showError('빌드된 날짜가 없습니다. python3 build_growth.py 를 먼저 실행하세요.');
     if (!dates.includes(state.date)) state.date = dates[0];
     $('date').innerHTML = dates.map(d => `<option value="${d}"${d === state.date ? ' selected' : ''}>${U.dateLabel(d)} 기준</option>`).join('');
+    U.json('data/reports/recent.json').then(r => { reports = r; if (isTgt() && data) render(); }).catch(() => {});
     loadDate(state.date);
   })();
 })();
