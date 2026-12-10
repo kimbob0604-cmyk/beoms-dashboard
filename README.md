@@ -673,6 +673,7 @@ US_EARN_REUSE=1 python3 us_earn.py am --date 2026-11-30 --dry   # 양식만 고�
 
 - 티어: 1 = (숫자 또는 업황) + 가격·수급, 2 = 숫자 또는 업황만, 3 = 가격·수급·접촉·이벤트만. 점수를 합치지 않는다. 배수는 POR(시총 ÷ 영업이익).
 - 내 메모·티어 고정·밴드·논지 글은 이 컴퓨터에만 둔다(`.private/list_notes.json`·`.private/thesis_watch.json` — 이 저장소가 공개라 설정 파일도 비공개 폴더에 둔다. 공개판 논지 추적에는 설정 종목이 통째로 빠진다). 암호 배포 사이트(컨슈머·IPO·PQC)에서 온 값은 공개판에서 숫자를 뺀다.
+- 옵시디언 볼트(`vault.py`, 계획 `docs/vault-plan.md`): 볼트(`~/Beom's Vault`, 이 컴퓨터만·원격 없는 로컬 git)가 있으면 내 메모·티어 고정·논지 글의 원본은 종목 노트 속성이다(`list_notes` 가 읽고 쓰며 `.private/list_notes.json` 은 사본). `build_thesis.py` 끝에서 종목 노트 자동 칸·일지·어사이드 관심 종목을 갱신한다. `python3 vault.py status|inbox|journal|migrate`.
 - `daily.py` 순서: 네이버 빌드 → 신고가 보강 → … → 계절성 → … → 정점·빈 수급 → 공부 리스트 → 리스트 알림(스톡봇, 바뀐 것만) → 논지 추적 → 홈.
 
 ```bash
