@@ -231,6 +231,7 @@ def steps(log, problems: list):
     # 조건 백테스트(20년): 과거 DB(history.db)에 어제까지의 확정 가격을 복사. 다시 계산은 아침 실행에서만 (약 8분)
     run('백테스트 과거 가격', ['collect_history.py', 'sync'], log)
     if datetime.now().hour < 12:
+        run('네이버 테마', ['collect_themes.py'], log)     # 데일리 텔레그램 '오늘 테마' 칸 (하루 한 번, 2분 남짓)
         run('백테스트 수급', ['collect_history.py', 'flow', '--recent', '10'], log)
         if fin_stale():                        # 분기 실적은 마지막 수집 뒤 6일 지났을 때만 (토요일 고정이던 때 맥이 꺼져 있어 11-09 뒤로 멈췄음)
             run('백테스트 실적', ['collect_history.py', 'fin'], log)
@@ -288,8 +289,11 @@ def steps(log, problems: list):
         problems.append('종목 차트 JSON 빌드 실패')
     # 장 마감 데일리(daily_close.py → 데일리 탭 data/daily + logs/daily/YYMMDD 노션 요약 초안). 저녁 실행에서만.
     # 신고가·수급·공부 리스트 빌드 뒤, 배포 앞. 실패해도 daily 실패로 세지 않는다(로그만) — docs/daily-close-plan.md
-    if datetime.now().hour >= 15 and run('장 마감 데일리', ['daily_close.py'], log) not in (0, 3):
-        log.write(f'=== {datetime.now():%H:%M:%S} 장 마감 데일리 실패 (daily 결과에는 안 셈)\n')
+    if datetime.now().hour >= 15:
+        if run('장 마감 데일리', ['daily_close.py'], log) not in (0, 3):
+            log.write(f'=== {datetime.now():%H:%M:%S} 장 마감 데일리 실패 (daily 결과에는 안 셈)\n')
+        else:   # 텔레그램: 보통은 live.py 가 네이버 수급 받자마자 먼저 보낸다. 놓쳤을 때만 여기서 (보낸 날·수급 미도착이면 바로 끝)
+            run('데일리 텔레그램', ['daily_send.py', '--no-close'], log)
 
     if built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')

@@ -363,6 +363,11 @@ def stock_row(c: str, cfg: dict, lrow: dict, ctx_all: dict) -> dict:
 def build(today: str = None) -> dict:
     today = today or date.today().isoformat()
     watch = read(WATCH) or read(WATCH_EXAMPLE) or {}
+    try:                                   # 옵시디언 종목 노트의 논지·틀린조건·기준연도가 이긴다 (docs/vault-plan.md 2단계)
+        import vault
+        watch = vault.thesis_overlay(watch)
+    except Exception as e:
+        print(f'  볼트 논지 읽기 실패: {e}')
     wst = {c: v for c, v in (watch.get('stocks') or {}).items() if not c.startswith('_')}
     lst = read(DATA / 'list.json')
     lrows = {r['c']: r for r in (lst or {}).get('stocks', [])}
@@ -450,6 +455,12 @@ def main() -> int:
     print(f"  밴드 {c['band_set']}칸 · 이탈 {c['band_out']}칸 · 알림 {c['alerts']}건")
     for a in data['alerts'][:8]:
         print(f"    {a['d']} {a['c']} {a['t']}")
+    try:                                   # 옵시디언 볼트 종목 노트 자동 칸 (docs/vault-plan.md) — 볼트가 없거나 실패해도 논지 추적은 성공
+        import vault
+        if vault.VAULT.exists():
+            vault.build()
+    except Exception as e:
+        print(f'  볼트 갱신 실패: {e}')
     return 0
 
 

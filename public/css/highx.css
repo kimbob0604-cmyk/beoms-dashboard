@@ -32,3 +32,12 @@
   .hx-row { grid-template-columns: 90px 80px 60px 1fr; }
   .hx-names { grid-column: 1 / -1; }
 }
+
+/* 섹터 동반 카드 안: 60일 이상 신고가 업종 분포 */
+.hx-wide { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.hx-wrow { display: grid; grid-template-columns: 130px minmax(0, 1fr) 28px auto; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; }
+.hx-wrow b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-wrow i { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.hx-wrow s { display: block; height: 100%; border-radius: 4px; background: var(--up); opacity: .75; }
+.hx-wrow em { font-style: normal; font-weight: 700; text-align: right; }
+@media (max-width: 560px) { .hx-wrow { grid-template-columns: 96px minmax(0, 1fr) 24px auto; } }

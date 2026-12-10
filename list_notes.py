@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FILE = ROOT / '.private' / 'list_notes.json'
+_DEFAULT = FILE
 NAMES = ROOT / 'public' / 'data' / 'names.json'
 STATUS = ('공부 전', '공부 중', '보유', '제외')
 TEXT = ('why', 'ask', 'cond', 'next')        # 글 칸 (MAX_LEN 자까지)
@@ -43,9 +44,25 @@ def norm_code(c) -> str:
     return c
 
 
-def load(path: Path = None) -> dict:
-    """코드 → 메모. 파일이 없거나 깨졌으면 빈 dict"""
+def _vault_on(path: Path) -> bool:
+    """기본 파일을 쓸 때만, 볼트(~/Beom's Vault)가 있으면 볼트가 원본 (docs/vault-plan.md 2단계). 시험·다른 경로는 JSON 그대로"""
+    if path != _DEFAULT:
+        return False
+    try:
+        import vault
+        return vault.VAULT.exists()
+    except Exception:
+        return False
+
+
+def load(path: Path = None, use_vault: bool = True) -> dict:
+    """코드 → 메모. 볼트가 있으면 종목 노트 속성에서 읽고 JSON 사본을 다시 쓴다. 파일이 없거나 깨졌으면 빈 dict"""
     path = path or FILE
+    if use_vault and _vault_on(path):
+        import vault
+        notes = vault.read_mine()
+        _write_json(notes, path)
+        return notes
     try:
         d = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -55,8 +72,16 @@ def load(path: Path = None) -> dict:
 
 
 def save(notes: dict, path: Path = None) -> None:
-    """임시 파일에 쓰고 바꿔치기 (쓰다 끊겨도 옛 파일이 남는다). 이 파일 하나만 쓴다"""
+    """JSON 에 쓰고, 볼트가 있으면 종목 노트 속성(공부 리스트 칸)에도 쓴다"""
     path = path or FILE
+    _write_json(notes, path)
+    if _vault_on(path):
+        import vault
+        vault.write_mine(notes, names=_names())
+
+
+def _write_json(notes: dict, path: Path) -> None:
+    """임시 파일에 쓰고 바꿔치기 (쓰다 끊겨도 옛 파일이 남는다)"""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix='.list_notes.', suffix='.tmp', dir=str(path.parent))
     try:
