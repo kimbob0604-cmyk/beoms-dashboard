@@ -450,6 +450,12 @@ def main() -> int:
     print(f"  밴드 {c['band_set']}칸 · 이탈 {c['band_out']}칸 · 알림 {c['alerts']}건")
     for a in data['alerts'][:8]:
         print(f"    {a['d']} {a['c']} {a['t']}")
+    try:                                   # 옵시디언 볼트 종목 노트 자동 칸 (docs/vault-plan.md) — 볼트가 없거나 실패해도 논지 추적은 성공
+        import vault
+        if vault.VAULT.exists():
+            vault.build()
+    except Exception as e:
+        print(f'  볼트 갱신 실패: {e}')
     return 0
 
 
