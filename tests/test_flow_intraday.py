@@ -136,6 +136,91 @@ class FinalTest(unittest.TestCase):
         self.assertIn('B', F.final_rows(conn, '2026-12-01', extra=['B']))
 
 
+class NewListingTest(unittest.TestCase):
+    """상장 첫날 종목: price_daily(전날까지)에 없어도 KIND 신규상장·장중 시세로 대상에 들어간다 (2026-12-11 엔키화이트햇)"""
+    DAY = '2026-12-11'
+
+    def dbs(self):
+        tmp = Path(tempfile.mkdtemp())
+        ipo = tmp / 'ipo.db'
+        c = sqlite3.connect(ipo)
+        c.execute('CREATE TABLE kind_listing (name TEXT, list_date TEXT, sec_type TEXT, shares REAL, isur_cd TEXT)')
+        c.executemany('INSERT INTO kind_listing VALUES (?,?,?,?,?)', [
+            ('엔키화이트햇', '2026-12-11', '주권', 10_598_414, '0091L'),
+            ('어제상장', '2026-12-10', '주권', 20_000_000, '11111'),
+            ('오래전상장', '2026-11-01', '주권', 5_000_000, '22222'),
+            ('시세없는상장', '2026-12-08', '주권', 5_000_000, '66666'),   # 코넥스 등 — price_daily 에 없다
+            ('리츠', '2026-12-11', '부동산투자회사', 1_000_000, '33333')])
+        c.commit()
+        c.close()
+        conn = sqlite3.connect(':memory:')
+        conn.row_factory = sqlite3.Row
+        conn.execute('CREATE TABLE price_daily (date TEXT, code TEXT, name TEXT, market TEXT, shares REAL, mcap REAL)')
+        conn.execute('CREATE TABLE quote_live (code TEXT, name TEXT, market TEXT, date TEXT, close REAL, mcap REAL)')
+        conn.executemany('INSERT INTO price_daily VALUES (?,?,?,?,?,?)', [
+            ('2026-12-10', '000660', 'SK하이닉스', 'KOSPI', 728_002_365, 1), ('2026-12-10', '111110', '어제상장', 'KOSDAQ', 20_000_000, 1),
+            ('2026-12-09', '444440', '정지풀림', 'KOSDAQ', 1_000_000, 1)])
+        conn.executemany('INSERT INTO quote_live VALUES (?,?,?,?,?,?)', [
+            ('0091L0', '엔키화이트햇', 'KOSDAQ', self.DAY, 48_250, 5113.734755),
+            ('555550', 'IPO에없는새종목', 'KOSPI', self.DAY, 10_000, 2000.0),   # 범스 IPO 가 못 받은 날: 시총 ÷ 현재가
+            ('444440', '정지풀림', 'KOSDAQ', self.DAY, 5_000, 50.0),
+            ('000660', 'SK하이닉스', 'KOSPI', self.DAY, 1_209_000, 1)])
+        meta = {r['code']: r for r in conn.execute("SELECT * FROM price_daily WHERE date = '2026-12-10'")}
+        return conn, meta, ipo
+
+    def test_new_listings(self):
+        conn, meta, ipo = self.dbs()
+        new = F.new_listings(conn, self.DAY, meta, F.ipo_listings(self.DAY, ipo))
+        self.assertEqual(new['0091L0'], ['엔키화이트햇', 'KOSDAQ', 10_598_414, '2026-12-11', 1])   # KIND 상장 주식 수
+        self.assertEqual(new['111110'][3:], ['2026-12-10', 2])        # 어제 상장: price_daily 에 하루 쌓임 → 2일째
+        self.assertEqual(new['555550'], ['IPO에없는새종목', 'KOSPI', 20_000_000, self.DAY, 1])
+        self.assertNotIn('222220', new)     # 14일 넘게 지난 상장
+        self.assertNotIn('333330', new)     # 주권 아님
+        self.assertNotIn('666660', new)     # 지난날 상장인데 시세를 안 받는 종목
+        self.assertNotIn('444440', new)     # price_daily 에 있던 종목(거래정지 풀림)
+        self.assertNotIn('000660', new)
+
+    def test_first_day_stock_ranked(self):
+        """첫날 종목이 대상·시총 컷·순위·메시지까지 들어가고, 연속 표시는 '상장 첫날'"""
+        targets = {'date': self.DAY, 'v': F.TARGETS_V, 'extra': [], 'new': {'0091L0': ['2026-12-11', 1]}, 'codes': {
+            '000660': ['SK하이닉스', 'KOSPI', 728_002_365, 2, -1],
+            '0091L0': ['엔키화이트햇', 'KOSDAQ', 10_598_414, 0, 0]}}
+        prices = {'000660': [1_209_000, 1.0], '0091L0': [48_250, 192.4]}
+        self.assertIn('0091L0', F.scan_codes(targets, prices))       # 48,250원 × 1,060만 주 = 5,114억
+        q = lambda f, o: {'f': [None, f, f, None, None], 'o': [None, o, o, None, None]}
+        day = {'date': self.DAY, 'series': {'000660': q(10_000, 0), '0091L0': q(100_000, 50_000)}, 'sub': {}, 'sent': {}}
+        rows = {r['code']: r for r in F.rows_at(day, targets, 3, prices)}
+        self.assertAlmostEqual(rows['0091L0']['mcap'], 48_250 * 10_598_414 / 1e8)
+        self.assertAlmostEqual(rows['0091L0']['f'], 100_000 * 48_250 / 1e8)   # 48.25억
+        self.assertEqual(F.top(list(rows.values()), 'f', True)[0]['code'], '0091L0')   # 시총 대비 0.94% → 1위
+        m = F.compose(day, targets, 3, prices)[0]
+        self.assertIn('<b>엔키화이트햇</b>  <b>+48억</b> · 시총 0.94%', m)
+        self.assertIn('상장 첫날', m)
+        self.assertEqual(F.site_json(day, targets, prices)['rows']['0091L0']['nl'], 1)
+
+    def test_listed_txt_and_streak_first(self):
+        self.assertEqual(F.listed_txt(1), '상장 첫날')
+        self.assertEqual(F.listed_txt(3), '상장 3일째')
+        self.assertEqual(F.listed_txt(None), '')
+        r = {'name': 'A', 'f': 10.0, 'mcap': 1000, 'chg': 1.0, 'fs': 2, 'nth': 3}
+        self.assertIn('2일째 매수 이어감', F.line(1, r, 'f', True, {}, None))   # 연속 이력이 있으면 그것 먼저
+        self.assertNotIn('상장', F.line(1, r, 'f', True, {}, None))
+
+    def test_missing_ipo_db(self):
+        self.assertEqual(F.ipo_listings(self.DAY, Path('/nonexistent/ipo.db')), {})
+
+    def test_final_rows_fallback_shares(self):
+        """저녁 확정판: price_daily 에 아직 없는 첫날 종목은 targets 의 주식 수로"""
+        conn = sqlite3.connect(':memory:')
+        conn.execute('CREATE TABLE flow_daily (date TEXT, code TEXT, frgn REAL, org REAL, ind REAL, close REAL, frgn_ratio REAL)')
+        conn.execute(f"CREATE TABLE flow_detail (date TEXT, code TEXT, frgn REAL, org REAL, {', '.join(k + ' REAL' for k, _ in F.SUB_DB)})")
+        conn.execute('CREATE TABLE price_daily (date TEXT, code TEXT, name TEXT, shares REAL)')
+        conn.execute("INSERT INTO flow_daily VALUES ('2026-12-11', '0091L0', 100000, 0, 0, 48250, 0)")
+        self.assertEqual(F.final_rows(conn, '2026-12-11'), {})
+        rows = F.final_rows(conn, '2026-12-11', fallback={'0091L0': ('엔키화이트햇', 10_598_414)})
+        self.assertAlmostEqual(rows['0091L0']['mc'], 48_250 * 10_598_414 / 1e8)
+
+
 class MergeTest(unittest.TestCase):
     def test_merge_keeps_first_sender_and_fills(self):
         mine = {'date': DAY, 'series': {'A': {'f': [1, 2, None, None, None], 'o': [0, 1, None, None, None]}},
@@ -159,7 +244,7 @@ class StoreTest(unittest.TestCase):
         self.mac, self.cloud = F.Store(base / 'mac', str(self.remote)), F.Store(base / 'cloud', str(self.remote))
         for s in (self.mac, self.cloud):
             s.sync()
-            s.write('targets.json', {**TARGETS, 'v': F.TARGETS_V, 'extra': list(TARGETS['codes'])})   # 새 형식이면 맥이 DB 로 다시 만들지 않는다
+            s.write('targets.json', {**TARGETS, 'v': F.TARGETS_V, 'extra': list(TARGETS['codes']), 'new': {}})   # 새 형식이면 맥이 DB 로 다시 만들지 않는다
         self.sent = []
         self._send, F.tg_send = F.tg_send, lambda texts: self.sent.append(texts) or True
         self._local, F.mark_local = F.mark_local, lambda *a: None

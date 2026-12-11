@@ -11,6 +11,8 @@
 금액은 수량 × 현재가(억원)다 — 가집계 순위 API 도 같은 식으로 금액을 낸다(SK하이닉스 738,000주 × 1,209,000원 = 8,922억 확인).
 대상: 실행할 때의 현재가로 잰 시총 1,000억 이상 보통주 + 컨센서스·리포트 종목(collect_naver.flow_targets 의 덧붙이는 몫).
 (2026-12-01: 직전 종가 시총으로 자르면 그날 급등해 1,000억을 넘은 종목 — 하나에어로 970억→1,230억 — 이 빠졌다)
+(2026-12-11: 대상은 전날까지의 price_daily 로 만들어 상장 첫날 종목 — 엔키화이트햇 — 이 빠졌다. 범스 IPO 의 KIND 신규상장
+ (상장 주식 수)과 장중 시세 quote_live 로 채우고, 상장 5거래일 안이면 '상장 첫날'·'상장 N일째' 를 붙인다)
 
 맥·클라우드 나눠 맡기:
 - 맥(live.py 가 장중 매분 띄움): 시점 입력 3분 뒤부터 받는다. 클라우드(cloud-live.yml, 맥이 자도 돎)는 9분 뒤부터.
@@ -58,7 +60,10 @@ GAP = 0.11                           # KIS 초당 한도 20회 — 같은 키를
 PROBE = '005930'
 NO_WORK, NO_KEY = 10, 4
 MIN_MCAP = 1000                      # 억원 — 현재가 시총이 이 이상인 보통주 (collect_naver.FLOW_MIN_MCAP 과 같게)
-TARGETS_V = 2                        # targets.json 형식 (2: 상장 보통주 전부 + extra)
+TARGETS_V = 2                        # targets.json 형식 (2: 상장 보통주 전부 + extra, 'new' 는 덧붙임이라 그대로 2)
+IPO_DB = Path(os.environ.get('IPO_DB', Path.home() / "Beom's IPO" / 'db' / 'ipo.db'))   # 범스 IPO (KIND 신규상장)
+NEW_DAYS = 5                         # 상장 몇 거래일째까지 '상장 N일째' 를 붙이나
+NEW_LOOKBACK = 14                    # 신규상장 목록을 며칠 전까지 보나 (달력일)
 
 EST_TR, EST_PATH = 'HHPTJ04160200', '/uapi/domestic-stock/v1/quotations/investor-trend-estimate'
 RANK_TR, RANK_PATH = 'FHPTJ04400000', '/uapi/domestic-stock/v1/quotations/foreign-institution-total'
@@ -214,9 +219,59 @@ def streaks(conn, codes, upto: str) -> Dict[str, list]:
     return out
 
 
+def ipo_listings(day: str, path: Path = None) -> Dict[str, list]:
+    """범스 IPO db(KIND 신규상장) → 최근 상장 주권 {종목: [이름, 상장일, 상장 주식 수]}. 파일이 없거나 못 읽으면 빈 것"""
+    import sqlite3
+    path = Path(path or IPO_DB)
+    if not path.exists():
+        return {}
+    since = (datetime.strptime(day, '%Y-%m-%d') - timedelta(days=NEW_LOOKBACK)).strftime('%Y-%m-%d')
+    try:
+        conn = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=10)
+        try:
+            rows = conn.execute("SELECT name, list_date, shares, isur_cd FROM kind_listing "
+                                "WHERE sec_type = '주권' AND list_date >= ? AND list_date <= ?", (since, day)).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        log.warning('범스 IPO 신규상장을 못 읽음: %s', e)
+        return {}
+    # KIND 표준코드 앞 5자리 + '0' = 단축코드 (범스 IPO collect.py 와 같은 식)
+    return {f'{cd}0': [n, ld, sh] for n, ld, sh, cd in rows if cd and len(cd) == 5}
+
+
+def new_listings(conn, day: str, meta: dict, ipo: Dict[str, list]) -> Dict[str, list]:
+    """최근 상장 보통주 → {종목: [이름, 시장, 주식 수, 상장일, 상장 N거래일째]}
+    1) 범스 IPO 의 KIND 신규상장(상장 주식 수) 2) 장중 시세 quote_live 에 있는데 price_daily 에 한 번도 없던 종목
+    (시총 ÷ 현재가 = 주식 수, 상장일은 오늘). N거래일째 = price_daily 에 쌓인 상장일 뒤 날짜 수 + 1"""
+    from universe import is_common
+    live = {r[0]: r for r in conn.execute('SELECT code, name, market, close, mcap FROM quote_live WHERE date = ?', (day,))}
+    out = {}
+    for code, (name, ld, sh) in ipo.items():
+        if is_common(code) and sh:
+            q = live.get(code)
+            out[code] = [name, (q[2] if q else None) or (meta[code]['market'] if code in meta else ''), sh, ld]
+    for code, (_, name, mkt, close, mcap) in live.items():
+        if code in out or code in meta or not is_common(code) or not close or not mcap:
+            continue
+        if conn.execute('SELECT 1 FROM price_daily WHERE code = ? LIMIT 1', (code,)).fetchone():
+            continue   # 거래정지였다 풀린 종목 등 — 신규 상장이 아니다
+        out[code] = [name, mkt, round(mcap * 1e8 / close), day]
+    for code, v in list(out.items()):
+        n = conn.execute('SELECT COUNT(DISTINCT date) FROM price_daily WHERE code = ? AND date >= ? AND date < ?',
+                         (code, v[3], day)).fetchone()[0] + 1
+        if n > NEW_DAYS or (n == 1 and v[3] < day):   # 지난날 상장인데 price_daily 에 없으면 시세를 안 받는 종목(코넥스 등)
+            del out[code]
+        else:
+            v.append(n)
+    return out
+
+
 def mac_targets(day: str) -> dict:
-    """맥 DB → {'date', 'v', 'codes': {종목: [이름, 시장, 주식 수, 외국인 연속, 기관 연속]}, 'extra': [시총과 상관없이 받는 종목]}
-    codes 는 상장 보통주 전부다 — 시총 1,000억 컷은 실행할 때 현재가로 자른다(scan_codes). 클라우드는 DB 가 없어 이 파일을 쓴다"""
+    """맥 DB → {'date', 'v', 'codes': {종목: [이름, 시장, 주식 수, 외국인 연속, 기관 연속]}, 'extra': [시총과 상관없이 받는 종목],
+    'new': {최근 상장 종목: [상장일, 상장 N거래일째]}}
+    codes 는 상장 보통주 전부다 — 시총 1,000억 컷은 실행할 때 현재가로 자른다(scan_codes). 클라우드는 DB 가 없어 이 파일을 쓴다.
+    price_daily 는 전날 치까지라 상장 첫날 종목은 new_listings 로 더한다(주식 수 = KIND 상장 주식 수)"""
     import sqlite3
     import config  # noqa: F401
     from collect_naver import FLOW_MIN_MCAP, flow_targets, is_common
@@ -228,16 +283,22 @@ def mac_targets(day: str) -> dict:
                 if r['shares'] and is_common(r['code'])}
         extra = sorted(c for c in flow_targets(conn) if c in meta and (meta[c]['mcap'] or 0) < FLOW_MIN_MCAP)
         st = streaks(conn, list(meta), day)
+        new = new_listings(conn, day, meta, ipo_listings(day))
     finally:
         conn.close()
-    return {'date': day, 'v': TARGETS_V, 'extra': extra,
-            'codes': {c: [m['name'], m['market'], m['shares'], *st.get(c, [0, 0])] for c, m in meta.items()}}
+    codes = {c: [m['name'], m['market'], m['shares'], *st.get(c, [0, 0])] for c, m in meta.items()}
+    for c, (name, mkt, sh, *_) in new.items():
+        codes.setdefault(c, [name, mkt, sh, 0, 0])
+    if new:
+        log.info('최근 상장: %s', ', '.join(f'{v[0]}({v[4]}일째)' for v in new.values()))
+    return {'date': day, 'v': TARGETS_V, 'extra': extra, 'codes': codes,
+            'new': {c: [v[3], v[4]] for c, v in new.items()}}
 
 
 def scan_codes(targets: dict, prices: Dict[str, list]) -> List[str]:
     """받을 종목: 현재가 시총 1,000억 이상 + extra. 옛 형식(v 없음)은 codes 가 이미 걸러진 목록이라 그대로"""
     codes = targets.get('codes') or {}
-    if targets.get('v') != TARGETS_V:
+    if (targets.get('v') or 1) < 2:
         return list(codes)
     extra = set(targets.get('extra') or [])
     return [c for c, m in codes.items() if c in extra or (prices.get(c) and prices[c][0] * m[2] / 1e8 >= MIN_MCAP)]
@@ -370,6 +431,7 @@ def rows_at(day: dict, targets: dict, gb: int, prices: Dict[str, list]) -> List[
     """gb 시점 종목별 금액(억)·시총 대비(%)·직전 대비(억)"""
     out = []
     codes = targets.get('codes') or {}
+    new = targets.get('new') or {}
     for code, s in (day.get('series') or {}).items():
         meta, px = codes.get(code), prices.get(code)
         if not meta or not px or not meta[2]:
@@ -377,6 +439,8 @@ def rows_at(day: dict, targets: dict, gb: int, prices: Dict[str, list]) -> List[
         price, chg = px[0], px[1]
         mcap = price * meta[2] / 1e8
         row = {'code': code, 'name': meta[0], 'mkt': meta[1], 'chg': chg, 'mcap': mcap}
+        if code in new:
+            row['nth'] = new[code][1]
         for w, k in (('f', 3), ('o', 4)):
             q = s[w][gb - 1]
             if q is None:
@@ -416,6 +480,13 @@ def streak_txt(n: int, buy: bool) -> str:
     return ''
 
 
+def listed_txt(nth) -> str:
+    """상장 N거래일째 (연속 일수를 셀 이력이 없거나 짧은 종목)"""
+    if not nth:
+        return ''
+    return '상장 첫날' if nth == 1 else f'상장 {nth}일째'
+
+
 def line(i: int, r: dict, w: str, buy: bool, sub: Dict[str, float], prev_t: Optional[str]) -> str:
     pct = r[w] / r['mcap'] * 100 if r['mcap'] else 0
     head = f"{i} <b>{esc(r['name'])}</b>  <b>{eok(r[w])}</b> · 시총 {pct:.2f}% · {r['chg']:+.1f}%"
@@ -425,7 +496,7 @@ def line(i: int, r: dict, w: str, buy: bool, sub: Dict[str, float], prev_t: Opti
     d = r.get(w + 'd')
     if prev_t and d is not None and abs(d) >= 1:
         tail.append(f'{prev_t}比 {eok(d)}')
-    st = streak_txt(r.get(w + 's') or 0, buy)
+    st = streak_txt(r.get(w + 's') or 0, buy) or listed_txt(r.get('nth'))
     if st:
         tail.append(st)
     return head + (f"\n    └ {' · '.join(tail)}" if tail else '')
@@ -499,6 +570,8 @@ def site_json(day: dict, targets: dict, prices: Dict[str, list]) -> dict:
             continue
         r = {'n': meta[0], 'm': meta[1], 'c': px[1], 'mc': round(price * meta[2] / 1e8), 'f': f, 'o': o,
              'sf': meta[3] if len(meta) > 3 else 0, 'so': meta[4] if len(meta) > 4 else 0}
+        if code in (targets.get('new') or {}):
+            r['nl'] = targets['new'][code][1]
         sub = next((((day.get('sub') or {}).get(str(g)) or {}).get(code) for g in sorted(gbs, reverse=True)
                     if ((day.get('sub') or {}).get(str(g)) or {}).get(code)), None)
         if sub:
@@ -569,7 +642,7 @@ def run(cloud: bool, store_dir: Optional[str], quotes: Optional[str], out: Optio
     name = f'{day}.json'
     have = store.read(name)
     targets = store.read('targets.json')
-    if not cloud and (targets.get('date') != day or targets.get('v') != TARGETS_V):
+    if not cloud and (targets.get('date') != day or targets.get('v') != TARGETS_V or 'new' not in targets):
         targets = mac_targets(day)
         store.write('targets.json', targets)
     if not targets.get('codes'):
@@ -659,10 +732,11 @@ def compose_final(day: dict, targets: dict, fin: Dict[str, dict]) -> List[str]:
     return [msg] if len(msg) <= 4000 else [msg[:3990] + '\n…']
 
 
-def final_rows(conn, date: str, extra=()) -> Dict[str, dict]:
+def final_rows(conn, date: str, extra=(), fallback: Optional[Dict[str, tuple]] = None) -> Dict[str, dict]:
     """flow_daily(수량·종가) + flow_detail(기관 세부, 백만원) → {종목: {n, c, mc, f, o, sub}}
     시총 = 그날 종가 × 주식 수(price_daily 마지막 날). price_daily 는 다음 날 아침에야 그날 치가 들어와서(2026-12-01 확인)
-    같은 날짜로 붙이면 저녁 확정판이 0종목이 된다. 등락률은 직전 거래일 종가 대비. 장중과 같은 1,000억 컷(+ extra)"""
+    같은 날짜로 붙이면 저녁 확정판이 0종목이 된다. 등락률은 직전 거래일 종가 대비. 장중과 같은 1,000억 컷(+ extra).
+    fallback {종목: (이름, 주식 수)} 은 price_daily 에 아직 없는 상장 첫날 종목 몫(targets.json 의 new)"""
     out = {}
     extra = set(extra)
     det = {r[0]: r for r in conn.execute(
@@ -672,7 +746,7 @@ def final_rows(conn, date: str, extra=()) -> Dict[str, dict]:
     prev_d = conn.execute('SELECT MAX(date) FROM flow_daily WHERE date < ?', (date,)).fetchone()[0]
     prev = dict(conn.execute('SELECT code, close FROM flow_daily WHERE date = ?', (prev_d,))) if prev_d else {}
     for code, f, o, close in conn.execute('SELECT code, frgn, org, close FROM flow_daily WHERE date = ?', (date,)):
-        name, shares = meta.get(code, (None, None))
+        name, shares = meta.get(code) or (fallback or {}).get(code) or (None, None)
         if not close or not shares or not name:
             continue
         mcap = close * shares / 1e8
@@ -722,7 +796,9 @@ def final(force: bool = False) -> int:
         day = store.read(name)
         if not day.get('sent') or (day.get('final') and not force):
             return NO_WORK
-        fin = final_rows(conn, date, store.read('targets.json').get('extra') or ())
+        tg = store.read('targets.json')
+        fb = {c: (tg['codes'][c][0], tg['codes'][c][2]) for c in (tg.get('new') or {}) if c in (tg.get('codes') or {})}
+        fin = final_rows(conn, date, tg.get('extra') or (), fb)
     finally:
         conn.close()
     if len(fin) < 100:
