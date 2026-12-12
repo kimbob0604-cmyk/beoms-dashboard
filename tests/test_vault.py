@@ -159,5 +159,21 @@ class AsideTest(unittest.TestCase):
             self.assertIn('- 삼성전자 (005930)', V.write_watch(v, CTX).read_text(encoding='utf-8'))
 
 
+class PullTest(unittest.TestCase):
+    def test_pull_moves_and_dedupes(self):
+        with tempfile.TemporaryDirectory() as d:
+            v, drop = Path(d) / 'v', Path(d) / 'drop'
+            V.init(v)
+            drop.mkdir()
+            (v / '수집함' / '있던 것.md').write_text('---\nurl: https://a/1\n---\n', encoding='utf-8')
+            (drop / '같은 주소.md').write_text('---\ncode: "192820"\nurl: https://a/1\n---\n', encoding='utf-8')
+            (drop / '새 자료.md').write_text('---\ncode: "192820"\nurl: https://a/2\n---\n요약', encoding='utf-8')
+            (drop / '있던 것.md').write_text('---\ncode: "192820"\nurl: https://a/3\n---\n', encoding='utf-8')
+            moved = V.pull(v, drop, log=lambda *_: None)
+            self.assertEqual(sorted(moved), ['새 자료.md', '있던 것 (2).md'])     # 이름이 겹치면 번호를 붙임
+            self.assertEqual(list(drop.glob('*.md')), [])                         # 떨굼 폴더는 비움(같은 주소는 버림)
+            self.assertEqual(V.pull(v, Path(d) / 'none', log=lambda *_: None), [])
+
+
 if __name__ == '__main__':
     unittest.main()

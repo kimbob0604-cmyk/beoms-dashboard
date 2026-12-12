@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/semi.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -41,9 +42,9 @@
 
 <main>
   <div class="page-head"><h1>반도체·AI 인프라</h1><p>웨이퍼 위 DRAM 셀에서 HBM, 가속기 패키지, 서버, 랙, 데이터센터, 발전소까지 실제 구조를 그림으로 따라갑니다. 그림의 번호를 누르면 그 부품의 국내·해외 공급사와 실적, 만드는 장비·소재, 시장 규모가 나오고, 아래 표는 그 그림에 걸린 종목만 보여 줍니다.</p></div>
-  <section class="card sm-figcard" id="figs"></section>
+  <section class="card sm-figcard" id="figs" data-sk="chart:320"></section>
   <section class="filters" id="filters"></section>
-  <section class="card col" id="table"></section>
+  <section class="card col" id="table" data-sk="table:10,6"></section>
   <details class="card sm-chainbox" id="chainbox"><summary>전체 칸 지도 <span class="muted small">칸별 추상 도식 · 칸을 누르면 아래 표가 그 칸만</span></summary><div class="sm-chain" id="chain"></div></details>
   <section class="card sm-aicard" id="ai"></section>
   <section id="demand"></section>
@@ -53,9 +54,11 @@
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/semi.js"></script>
 </body>

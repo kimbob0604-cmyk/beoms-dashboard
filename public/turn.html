@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/turn.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -41,8 +42,8 @@
 
 <main class="deck">
   <div class="page-head"><h1>정점·빈 수급</h1><p>고점 근처에서 팔 사람이 나오는 곳(정점)과 주가·거래대금이 다 식은 곳(소외주). 참고용이며 매수·매도 신호가 아닙니다</p></div>
-  <section class="card tn-verdict" id="verdict"></section>
-  <section class="tn-viz" id="viz"></section>
+  <section class="card tn-verdict" id="verdict" data-sk="card:3"></section>
+  <section class="tn-viz" id="viz" data-sk="chart:240"></section>
   <section class="filters" id="filters"></section>
   <div id="peak"></div>
   <div id="empty"></div>
@@ -57,9 +58,11 @@
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/turn.js"></script>
 </body>

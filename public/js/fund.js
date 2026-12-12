@@ -225,7 +225,8 @@ const Fund = (() => {
       else if (u) { keep(); s.unit = u.dataset.fu; draw(el); }
       else if (q) { keep(); s.sel = +q.dataset.fq; draw(el); }
       else if (c) {
-        try { await navigator.clipboard.writeText(tsv(s)); c.textContent = '복사됨 ✓'; } catch (e) { c.textContent = '복사 실패'; }
+        try { await navigator.clipboard.writeText(tsv(s)); c.textContent = '복사됨 ✓'; window.UI?.toast('표를 복사했습니다', { key: 'copy' }); }
+        catch (e) { c.textContent = '복사 실패'; window.UI?.toast('복사하지 못했습니다 — 브라우저의 클립보드 권한을 확인하세요', { kind: 'error', key: 'copy' }); }
         setTimeout(() => { c.textContent = '복사'; }, 1500);
       }
     });

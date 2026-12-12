@@ -299,7 +299,11 @@
     try {
       await navigator.clipboard.writeText(digest(filtered()));
       b.textContent = '복사됨 ✓';
-    } catch (err) { b.textContent = '복사 실패'; }
+      UI.toast('리포트 글을 복사했습니다', { key: 'copy' });
+    } catch (err) {
+      b.textContent = '복사 실패';
+      UI.toast('복사하지 못했습니다 — 브라우저의 클립보드 권한을 확인하세요', { kind: 'error', key: 'copy' });
+    }
     setTimeout(() => { b.textContent = '글로 복사'; }, 1600);
   });
   // 카드의 '리포트 N건 더'

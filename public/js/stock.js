@@ -446,7 +446,9 @@ const Stock = (() => {
     if (slot) slot.outerHTML = dartHtml();
   }
 
+  let ratios, lastD;                  // ratios.json (받기 전 undefined), 마지막으로 그린 종목 자료
   function render(d) {
+    lastD = d;
     const s = { c: code, ...hint, ...(d || {}) };
     if (live) {   // 하루 한 번 빌드한 종가보다 새 시세 (장중이면 10분마다)
       if (s.mc && s.p) s.mc = s.mc * live.p / s.p;
@@ -454,9 +456,10 @@ const Stock = (() => {
     }
     capK = s.mc && s.p ? s.mc / s.p : null;
     etfMc = s.mc || null;
+    const ratio = typeof Ratios !== 'undefined' ? Ratios.card(ratios, code) : '';
     panel.innerHTML = `${headHtml(s)}${chartHtml()}
       <div class="st-body">${d === undefined ? '<p class="muted st-loading">리포트·수급 불러오는 중…</p>'
-        : `${growthHtml(s)}${targetHtml(s)}<div class="st-fund-slot"></div>${dartHtml()}${kwHtml(s)}${reportsHtml(s)}${flowHtml(s)}${flowDetailHtml(s)}<div class="st-etf-slot">${etfHtml()}</div>
+        : `${growthHtml(s)}${targetHtml(s)}${ratio}<div class="st-fund-slot"></div>${dartHtml()}${kwHtml(s)}${reportsHtml(s)}${flowHtml(s)}${flowDetailHtml(s)}<div class="st-etf-slot">${etfHtml()}</div>
            <p class="muted small st-note">리포트: 네이버 증권 리서치(증권사 제공) 요약에서 키워드를 뽑았습니다. 원문은 제목·PDF 링크로 보세요.
            목표가 변경은 같은 증권사의 직전 리포트와 비교했습니다. 목표 시총 = 목표가 × 지금 주식 수(우선주 포함 회사 시총 기준 어림).</p>`}</div>`;
     drawChart();
@@ -475,6 +478,7 @@ const Stock = (() => {
     cdata = undefined;
     live = null;
     render(undefined);
+    if (ratios === undefined && typeof Ratios !== 'undefined') Ratios.load().then(x => { ratios = x; if (code === c && lastD !== undefined) render(lastD); });
     panel.scrollTop = 0;
     loadChart(c);
     loadFilings(c);

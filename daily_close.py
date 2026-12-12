@@ -360,8 +360,9 @@ def alert_tag(conn, code, d):
 
 
 def research(conn, code, d):
-    return [dict(r) for r in conn.execute(
-        'SELECT broker, title, opinion, goal FROM research WHERE code=? AND date=?', (code, d))]
+    rows = conn.execute('SELECT broker, title, opinion, goal FROM research WHERE code=? AND date=?', (code, d))
+    # 열 이름으로 묶는다: daily_story.py 는 row_factory 없이 부르므로 dict(r) 로는 깨진다 (12/10 리포트 있는 주도주에서)
+    return [dict(zip(('broker', 'title', 'opinion', 'goal'), tuple(r))) for r in rows]
 
 
 def material(conn, code, name, d, pdv, offline):
@@ -566,6 +567,8 @@ def newhigh_part(conn, d, pdv, info, offline, confirmed=True):
 
 
 def candle(ax, bars, prior_high, label_hi):
+    # 시가·고가·저가가 빈 날(거래정지·신규 상장 첫날 등)은 종가로 채운다 — 12/10 하나 때문에 데일리 전체가 멈췄다
+    bars = [(b[0], *(v if v is not None else b[4] for v in b[1:4]), *b[4:]) for b in bars]
     xs = np.arange(len(bars))
     o = np.array([b[1] for b in bars]); h = np.array([b[2] for b in bars])
     lo = np.array([b[3] for b in bars]); c = np.array([b[4] for b in bars])

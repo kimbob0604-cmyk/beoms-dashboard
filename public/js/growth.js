@@ -24,6 +24,7 @@
   let dates = [];
   let data = null;
   let reports = null;
+  let ratios;                // data/ratios.json — 재무비율 보기를 처음 고를 때 받는다 (undefined: 아직, null: 실패)
   let shown = {};
 
   // ---------- 상태 ↔ URL ----------
@@ -55,6 +56,8 @@
   }
 
   const isTgt = () => state.view === 'tgt';
+  const isFin = () => state.view === 'fin';
+  const finOf = s => ratios?.rows?.[s.c];
 
   // ---------- 계산 ----------
   // 현재 기간·지표의 계산값 (없으면 undefined)
@@ -160,14 +163,16 @@
     st: byKey(s => streakYears(s) || null, true),
     name: (a, b) => (reversed() ? -1 : 1) * a.n.localeCompare(b.n, 'ko'),
   };
+  const finCol = key => key.startsWith('f_') && Ratios.COLS.find(c => c.k === key.slice(2));
   // 표의 열: g_revenue / g_op / g_ni (다른 지표 성장률), r_w1 / r_m1 / r_m3 (기간별 리비전)
   function sorter(key) {
     if (SORTS[key]) return SORTS[key];
+    if (finCol(key)) return byKey(s => finOf(s)?.m[key.slice(2)], finCol(key).good);
     if (key.startsWith('g_') && METRICS[key.slice(2)]) return byKey(s => s.k[state.period]?.[key.slice(2)]?.g, true);
     if (key.startsWith('r_') && REV_PERIODS[key.slice(2)]) return byKey(s => pick(s)[key.slice(2)], true);
     return SORTS.g;
   }
-  const DESC = key => (key === 'rev' ? revDesc() : ['g', 'delta', 'mc', 'ch', 'st'].includes(key) || /^[gr]_/.test(key));
+  const DESC = key => (key === 'rev' ? revDesc() : finCol(key) ? finCol(key).good : ['g', 'delta', 'mc', 'ch', 'st'].includes(key) || /^[gr]_/.test(key));
 
   function sortLabel() {
     const mult = METRICS[state.metric][1];
@@ -177,6 +182,7 @@
     };
     const k = state.sort;
     const label = labels[k]
+      || (finCol(k) ? `${finCol(k).label} ${finCol(k).good ? '높은' : '낮은'} 순` : '')
       || (k.startsWith('g_') ? `${METRICS[k.slice(2)]?.[0] ?? ''} 성장률 순`
         : k.startsWith('r_') ? `${REV_PERIODS[k.slice(2)] ?? ''} 리비전 순` : '성장률 순');
     return label + (reversed() ? ' (역순)' : '');
@@ -198,7 +204,7 @@
 
   function renderFilters() {
     $('view').innerHTML = seg('view', [['', '목록'], ['compact', '간단히', '연도별 실적 줄 숨기기'],
-      ['table', '표', '한 줄에 한 종목, 열 제목으로 정렬'], ['tgt', '목표가', '최근 리포트의 목표가 변경']]);
+      ['table', '표', '한 줄에 한 종목, 열 제목으로 정렬'], ['fin', '재무비율', 'ROE·영업이익률·부채비율·유동비율·EPS·현금회전일수 (DART)'], ['tgt', '목표가', '최근 리포트의 목표가 변경']]);
     if (isTgt()) {
       $('filters').innerHTML = `<div class="frow">
         ${seg('tdir', [['up', '목표가 상향'], ['dn', '목표가 하향']])}
@@ -212,6 +218,11 @@
     for (const s of data.stocks) if (pick(s) && s.w) sectors[s.w] = (sectors[s.w] || 0) + 1;
     const sectorOpts = Object.keys(sectors).sort((a, b) => a.localeCompare(b, 'ko'))
       .map(w => `<option value="${U.esc(w)}"${w === state.sector ? ' selected' : ''}>${U.esc(w)} (${sectors[w]})</option>`).join('');
+    if (isFin()) {                    // 재무비율 보기: 성장·리비전 조건은 해당 없어 시장·시총·업종·검색만 (정렬은 표의 열 제목)
+      $('filters').innerHTML = `<div class="frow">${marketSeg()}${capSeg()}
+        <select id="sector" aria-label="업종"><option value="">업종 전체</option>${sectorOpts}</select>${qBox()}</div>`;
+      return;
+    }
     // 밖: 기간·지표·정렬, 리비전 기간·방향·검색 / 접기(U.more): 시장·시총·업종·연속 증익·기저 제외
     const nMore = ['market', 'cap', 'sector', 'st', 'nolb'].filter(k => (state[k] || '') !== (DEFAULTS[k] || '')).length;
     $('filters').innerHTML = `
@@ -243,6 +254,8 @@
     if (k === 'sort') return set({ sort: v, dir: '' });
     // 표에서 고른 열 정렬은 표 밖에선 없는 버튼이라 기본으로 돌린다
     if (k === 'view' && state.view === 'table' && v !== 'table' && /^[gr]_/.test(state.sort)) return set({ view: v, sort: 'g', dir: '' });
+    if (k === 'view' && state.view === 'fin' && v !== 'fin' && /^f_/.test(state.sort)) return set({ view: v, sort: 'g', dir: '' });
+    if (k === 'view' && v === 'fin' && state.view !== 'fin') return set({ view: v, sort: 'f_roe', dir: '' });
     set({ [k]: v });
   };
   $('filters').addEventListener('click', onSeg);
@@ -458,6 +471,51 @@
     ${list.length > n ? `<button class="more" data-m="table">더 보기 (${list.length - n}개 남음)</button>` : ''}`;
   }
 
+  // ---------- 재무비율 ----------
+  const median = v => { const a = [...v].sort((x, y) => x - y), n = a.length; return n ? (a[(n - 1) >> 1] + a[n >> 1]) / 2 : null; };
+  function renderFin(list) {
+    if (ratios === undefined) {
+      $('table').innerHTML = '<div class="card"><p class="muted empty">재무비율을 불러오는 중…</p></div>';
+      Ratios.load().then(x => { ratios = x; if (isFin()) renderList(); });
+      return;
+    }
+    if (ratios === null) {
+      ratios = undefined;                  // 다음에 다시 시도
+      $('table').innerHTML = '<div class="card"><p class="muted empty">재무비율 자료를 받지 못했습니다. 새로고침해 주세요.</p></div>';
+      return;
+    }
+    const have = list.filter(finOf), n = shown.table || PAGE_T;
+    const cards = Ratios.COLS.map(c => {
+      const v = have.map(s => finOf(s).m[c.k]).filter(x => x != null);
+      return `<div title="${U.esc(c.tip)}"><span>${c.label}</span><b>${Ratios.fmt(c, median(v))}</b><small class="muted">${v.length}종목 중앙값</small></div>`;
+    }).join('');
+    const flagged = have.filter(s => finOf(s).flags.length).length;
+    const rows = list.slice(0, n).map((s, i) => {
+      const r = finOf(s);
+      const cells = Ratios.COLS.map(c => {
+        const v = r?.m[c.k];
+        return `<td class="num"${v == null && r?.nm[c.k] ? ` title="${U.esc(r.nm[c.k])}"` : ''}>${Ratios.fmt(c, v)}</td>`;
+      }).join('');
+      return `<tr ${Stock.hintAttr(s)}>
+        <td class="num muted">${i + 1}</td>
+        <td class="name-cell">${naverLink(s)}<small class="muted">${MARKETS[s.mk]} · ${U.esc(s.w || '')}</small></td>
+        <td class="num">${U.eok(s.mc)}</td>${cells}
+        <td class="rt-cell">${r ? Ratios.flags(r) : ''}</td>
+        <td class="num muted small">${r ? `${r.q.slice(2)}${r.fs === 'OFS' ? ' 별도' : ''}` : '–'}</td>
+      </tr>`;
+    }).join('');
+    $('table').innerHTML = `<div class="rt-cards card"><p class="muted small">필터된 ${list.length}종목 중 계산된 ${have.length}종목 · 배지 있는 종목 ${flagged}</p><div class="rt-grid">${cards}</div></div>
+    <div class="tbl-wrap card">
+      <div class="col-head"><h3>재무비율 <span class="muted">${list.length}종목, ${sortLabel()} · 열 제목을 누르면 정렬</span></h3></div>
+      <table class="tbl">
+      <thead><tr>${th('', '#', 'num')}${th('name', '종목')}${th('mc', '시총', 'num')}
+        ${Ratios.COLS.map(c => th(`f_${c.k}`, c.label, 'num', c.tip)).join('')}${th('', '주의')}${th('', '분기', 'num')}</tr></thead>
+      <tbody>${rows || '<tr><td colspan="11" class="muted empty">해당 종목 없음</td></tr>'}</tbody>
+    </table></div>
+    ${list.length > n ? `<button class="more" data-m="table">더 보기 (${list.length - n}개 남음)</button>` : ''}
+    <p class="muted small">DART 정기보고서(연결 우선, 없으면 별도). 손익은 최근 4분기 합. 금융업은 유동·부채·회전 지표를 비웁니다. 배지 기준: 유동비율 &lt; 100% · 부채비율 ≥ 200% · DSO +10일 · 재고증가율 − 매출증가율 ≥ 10%p · 매출총이익률 −3%p.</p>`;
+  }
+
   $('table').addEventListener('click', e => {
     const h = e.target.closest('th[data-s]');
     if (h) set(state.sort === h.dataset.s ? { dir: state.dir ? '' : 'r' } : { sort: h.dataset.s, dir: '' });
@@ -469,11 +527,11 @@
 
   function renderList() {
     const list = filtered().sort(sorter(state.sort));
-    const table = state.view === 'table';
+    const table = state.view === 'table' || isFin();
     const cols = document.querySelector('.cols');
     $('table').hidden = !table;
     cols.hidden = table;
-    if (table) return renderTable(list);
+    if (table) return isFin() ? renderFin(list) : renderTable(list);
     cols.classList.toggle('compact', state.view === 'compact');
     for (const [m, label] of Object.entries(MARKETS)) {
       const col = $(`col-${m}`);

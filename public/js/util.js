@@ -46,6 +46,10 @@ const U = (() => {
   }
   const applyQuotes = (url, data) => { if (overlayable(url)) overlay(data); return data; };
 
+  // 자료 받기 상태를 알리는 곳 (ui.js 가 듣는다): 'start' → 'ok' | 'fail'(HTTP 상태)
+  const hooks = [];
+  const tell = (ev, url, status) => hooks.forEach(f => f(ev, url, status));
+
   const num = (v, nd = 0) => v.toLocaleString('ko-KR', { minimumFractionDigits: nd, maximumFractionDigits: nd });
 
   return {
@@ -119,15 +123,17 @@ const U = (() => {
     bust(url, every = 60000) {
       return `${url}${url.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / every)}`;
     },
+    on(f) { hooks.push(f); },
     async json(url) {
       if (!cache[url]) {
+        tell('start', url);
         cache[url] = Promise.all([fetch(U.bust(url), { cache: 'no-store' }), overlayable(url) ? U.quotes() : null]).then(async ([r]) => {
-          if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+          if (!r.ok) throw Object.assign(new Error(`${url}: HTTP ${r.status}`), { status: r.status });
           const text = await r.text();
           last[url] = text;
           return (got[url] = applyQuotes(url, JSON.parse(text)));
         });
-        cache[url].catch(() => delete cache[url]);
+        cache[url].then(() => tell('ok', url), e => { delete cache[url]; tell('fail', url, e?.status); });
       }
       return cache[url];
     },

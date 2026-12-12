@@ -108,3 +108,8 @@
 - 텔레그램도 같은 순서. 4,000자 넘으면 칸 경계에서 다음 통으로(12/9 = 3통)
 - 발송 사슬: daily_close → daily_story → daily_judge → daily_page → daily_tg --send → publish (daily_send.py)
 - 12/9 예전 노션 예약이 쓴 판단 줄은 logs/daily/261209/judge_notion.json 에 남김
+
+### 늦게 들어온 날 (2026-12-11 고침)
+- 12/10: 맥이 17:24~23:58 자서 네이버 수급이 00:07 에 들어옴 → live.py 는 15시 뒤만 불렀고, daily_send.py 는 지금 날짜(12/11)로 찾아 0종목 → 탭·판단 줄이 통째로 빠짐.
+- 이제 daily_send.py 는 flow_daily 의 마지막 거래일을 기준으로 돌고, live.py 는 새 수급이 들어오면 시각과 상관없이 부른다.
+- 그날 23:30 안이면 텔레그램까지, 넘으면 탭·판단 줄만 쌓고 `tg/built.txt` 를 남긴다 (늦은 날도 보내려면 `--send`). 4일 넘게 지난 날은 `--force` 로만.

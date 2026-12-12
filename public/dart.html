@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/dart.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -41,20 +42,22 @@
 
 <main class="deck">
   <div class="page-head"><h1>공시</h1><p>DART 주요 공시 종류별 · 잠정실적은 컨센서스 대비 서프·쇼크, 실적 발표 덱은 발표 뒤 분봉 반응</p></div>
-  <section class="filters" id="filters"></section>
-  <section class="card dt-summary" id="summary"></section>
+  <section class="filters" id="filters" data-sk="chips:4"></section>
+  <section class="card dt-summary" id="summary" data-sk="lines:3"></section>
   <section class="ed-wrap" id="earn-deck" hidden></section>
   <details class="card ed-stats" id="earn-stats" hidden></details>
-  <section class="dt-grid" id="sections"></section>
+  <section class="dt-grid" id="sections" data-sk="cards:6,140"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
 
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/earn.js"></script>
 <script src="js/dart.js"></script>

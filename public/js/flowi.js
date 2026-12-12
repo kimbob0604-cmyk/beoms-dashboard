@@ -71,7 +71,7 @@
           <td class="num"><span class="${U.cls(r.c)}">${r.c > 0 ? '+' : ''}${(+r.c).toFixed(1)}%</span></td>
           <td class="num">${d == null || Math.abs(d) < 0.5 ? '–' : `<span class="${U.cls(d)}">${U.eok(d, true)}</span>`}</td><td>${spark(r, st.who, gi)}</td>
           ${st.who === 'o' ? `<td class="small">${sub || '<span class="muted">–</span>'}</td>` : ''}
-          <td class="small">${streak(st.who === 'o' ? r.so : r.sf, buy) || '<span class="muted">–</span>'}</td>
+          <td class="small">${streak(st.who === 'o' ? r.so : r.sf, buy) || (r.nl ? (r.nl === 1 ? '상장 첫날' : `상장 ${r.nl}일째`) : '') || '<span class="muted">–</span>'}</td>
           ${D.final ? `<td class="num">${fin == null ? '–' : `<span class="${U.cls(fin)}">${U.eok(fin, true)}</span>`}</td>` : ''}</tr>`;
       }).join('') || `<tr><td colspan="10" class="muted empty">해당 없음</td></tr>`}</tbody></table></div>
       ${rows.length > TOP ? `<button type="button" class="more" data-k="more" data-v="${st.more ? '' : '1'}">${st.more ? '접기' : `더 보기 (${Math.min(rows.length, 60)}개)`}</button>` : ''}

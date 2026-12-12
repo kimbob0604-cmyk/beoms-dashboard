@@ -618,5 +618,15 @@
   "name": "Calpine",
   "en": "Calpine",
   "desc": "텍사스·캘리포니아·북동부 가스발전 중심 IPP(지열 Geysers 약 0.7GW 포함). 2026.1 Constellation이 인수(매각 후 약 23GW 추가, 합산 약 55GW)."
+ },
+ "co:cs-bearing": {
+  "name": "씨에스베어링 (297090)",
+  "en": "CS Bearing",
+  "desc": "풍력 터빈용 대형 베어링 제조사(생산은 베트남 일원화). 3Q26 누계 북미향 매출 77.6%, GE향 비중이 높다. 삼성 12/08 Buy 6,500원(중소형 Pick)."
+ },
+ "c:uk-cfd": {
+  "name": "영국 CfD 입찰 (AR7·AR8)",
+  "en": "UK Contracts for Difference allocation round",
+  "desc": "정부가 재생에너지 사업자에게 경쟁입찰로 장기 고정 판매가격(차액결제)을 보장하는 제도. AR7(2026.1)이 역대 최대 8.4GW 낙찰, AR8(2026.12.3~9 입찰, 결과 2027.2.15~17)은 17.4GW 18개 사업이 나온다. 삼성 12/08."
  }
 }

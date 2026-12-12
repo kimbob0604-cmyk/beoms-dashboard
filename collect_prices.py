@@ -14,6 +14,7 @@ CLI
   python3 collect_prices.py                     # 가장 최근 거래일 + 최근 HEAL_DAYS 일 중 KRX 확정값이 아닌 날
   python3 collect_prices.py --date 2026-11-02   # 지정일
   python3 collect_prices.py --days 30           # 최근 30일 백필 (휴장일은 자동 건너뜀)
+  python3 collect_prices.py --regular           # 마지막 날 임시 종가를 종목별 수급의 정규장 종가로 다시 맞춤 (daily.py 가 수급 단계 뒤에 부름)
 """
 
 import argparse
@@ -159,6 +160,51 @@ def collect_naver(conn, session, d: date) -> int:
     return len(rows)
 
 
+def refix_regular(conn, d: date = None):
+    """
+    이미 들어간 d 의 네이버 임시 종가를 종목별 수급(flow_daily)의 정규장 종가로 다시 맞춘다 (바꾼 종목 수, KRX 확정이면 None).
+    daily.py 저녁 실행은 가격 단계가 종목별 수급 단계보다 먼저 돌아서, 가격 단계 때 수급이 아직 없던 종목은
+    통합 시세(NXT 포함)로 남았다 (2026-12-08: 수급 1,440종목 중 550종목, 솔트룩스 16,840 +29.94% vs 정규장 16,520 +27.47%).
+    그래서 수급 단계 뒤에 이걸 한 번 더 부른다. 네이버를 다시 받지 않고 DB 만 고친다.
+    기준가는 전일 종가(price_daily). 전일 종가가 없거나 네이버 등락률로 거꾸로 구한 기준가와 0.1% 넘게 다르면
+    (권리락·분할로 기준가가 조정된 날) 거꾸로 구한 값을 쓴다. 시총은 상장주식수 × 정규장 종가 (regular_close 와 같은 방식).
+    d 를 안 주면 price_daily 의 마지막 날. KRX 확정값이 이미 들어간 날은 건드리지 않는다.
+    """
+    if d is None:
+        last = conn.execute('SELECT MAX(date) FROM price_daily').fetchone()[0]
+        if not last:
+            return None
+        d = date.fromisoformat(last)
+    ds = d.isoformat()
+    if ds in confirmed_dates(conn, ds):
+        return None
+    pd = conn.execute('SELECT MAX(date) FROM price_daily WHERE date < ?', (ds,)).fetchone()[0]
+    prev = dict(conn.execute('SELECT code, close FROM price_daily WHERE date = ?', (pd,))) if pd else {}
+    rows = []
+    for code, close, chg, shares, mcap in conn.execute(
+            'SELECT code, close, change_pct, shares, mcap FROM price_daily WHERE date = ? AND close > 0', (ds,)):
+        base = round(close / (1 + chg / 100)) if chg is not None and chg > -100 else None   # 기준가는 원 단위
+        pc = prev.get(code)
+        if pc and (base is None or abs(pc / base - 1) <= 0.001):
+            base = pc
+        rows.append({'code': code, 'close': close, 'change_pct': chg, 'shares': shares, 'mcap': mcap, 'base': base})
+    before = {r['code']: r['close'] for r in rows}
+    regs = {r[0] for r in conn.execute('SELECT code FROM flow_daily WHERE date = ? AND close > 0', (ds,))}
+    regular_close(conn, rows, d)
+    changed = [r for r in rows if r['close'] != before[r['code']]]
+    with conn:
+        conn.executemany('UPDATE price_daily SET close = :close, change_pct = :change_pct, mcap = :mcap '
+                         'WHERE date = :date AND code = :code', [{**r, 'date': ds} for r in changed])
+        conn.executemany('UPDATE ohlc_daily SET close = :close, chg = :change_pct '
+                         'WHERE date = :date AND code = :code AND open IS NULL', [{**r, 'date': ds} for r in changed])
+    left = conn.execute(
+        """SELECT COUNT(*) FROM price_daily p JOIN flow_daily f ON f.date = p.date AND f.code = p.code
+           WHERE p.date = ? AND f.close > 0 AND f.close != p.close""", (ds,)).fetchone()[0]
+    log.info('%s: 종목별 수급의 정규장 종가로 다시 맞춤 %d종목 (수급 %d종목 중 남은 불일치 %d)',
+             d, len(changed), sum(1 for r in rows if r['code'] in regs), left)
+    return len(changed)
+
+
 def fill_from_naver(conn, session, latest: str):
     """KRX 최근 거래일(latest)보다 뒤인 장 날짜가 끝났으면 그날 종가를 네이버로 채운다"""
     d = expected_session(datetime.now())
@@ -210,9 +256,17 @@ def main():
     ap.add_argument('--date', help='YYYY-MM-DD')
     ap.add_argument('--days', type=int, help='오늘부터 N일 전까지 백필')
     ap.add_argument('--ohlc-days', type=int, help='차트용 일봉만 N일 전까지 백필 (이미 있는 날은 건너뜀)')
+    ap.add_argument('--regular', nargs='?', const='', metavar='YYYY-MM-DD',
+                    help='네이버 임시 종가를 종목별 수급의 정규장 종가로 다시 맞춤 (날짜 없으면 마지막 날, 네트워크 안 씀)')
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s', datefmt='%H:%M:%S')
+    if args.regular is not None:
+        conn = db.connect()
+        if refix_regular(conn, date.fromisoformat(args.regular) if args.regular else None) is None:
+            log.info('정규장 종가 다시 맞춤: KRX 확정값이 이미 있어 건너뜀')
+        return
+
     if not config.KRX_API_KEY:
         sys.exit('KRX_API_KEY 없음 (.env 확인)')
 

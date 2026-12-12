@@ -121,10 +121,16 @@
   const SUMMARY_COUNTS = () => { const c = {}; for (const r of rows) c[r.tier] = (c[r.tier] || 0) + 1; return c; };
 
   async function api(body) {
-    const r = await fetch('api/list_note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.ok) throw new Error(j.err || `HTTP ${r.status}`);
-    return j;
+    try {
+      const r = await fetch('api/list_note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.err || `HTTP ${r.status}`);
+      UI.toast(body.op === 'del' ? '메모를 지웠습니다' : '메모를 저장했습니다', { key: 'note' });
+      return j;
+    } catch (e) {
+      UI.toast(`메모 저장에 실패했습니다 (${e.message})`, { kind: 'error', key: 'note' });
+      throw e;
+    }
   }
 
   async function reloadNotes() {
@@ -167,7 +173,7 @@
         <button class="lst-btn" data-cancel="1">닫기</button>
         ${n.hist && n.hist.length ? `<span class="muted small">끝낸 행동 ${n.hist.length}건 · 마지막 ${md(n.hist[n.hist.length - 1].d)}</span>` : ''}
       </div>
-      <p class="muted small">이 메모는 이 컴퓨터(.private/list_notes.json)에만 저장되고 공개 사이트·공개 파일에는 올라가지 않습니다. 사람이 고정한 티어가 자동 티어를 이깁니다.</p>
+      <p class="muted small">이 메모는 이 컴퓨터에만 저장되고(볼트가 있으면 ~/Beom's Vault 종목 노트 속성이 원본, 옵시디언에서 고쳐도 같음) 공개 사이트·공개 파일에는 올라가지 않습니다. 사람이 고정한 티어가 자동 티어를 이깁니다.</p>
     </div></td></tr>`;
   }
 
