@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/flow.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -44,13 +45,13 @@
   <div class="page-head"><h1>수급</h1><p>외국인·기관 순매수 금액 순위 (순매수 수량 × 종가로 어림)</p></div>
   <div class="sec-title" id="flowi-title"></div>
   <section class="card fi-box" id="flowi" hidden></section>
-  <section class="filters" id="filters"></section>
+  <section class="filters" id="filters" data-sk="chips:4"></section>
   <details class="card summary" id="summary-box" open>
     <summary id="summary-head"></summary>
     <div id="summary"></div>
   </details>
   <div class="sec-title" id="sig-title"></div>
-  <section class="sig-deck" id="signals"></section>
+  <section class="sig-deck" id="signals" data-sk="cards:4,140"></section>
   <div class="sec-title" id="map-title"></div>
   <section class="card fm" id="flowmap"></section>
   <div class="sec-title" id="rebal-title"></div>
@@ -59,8 +60,8 @@
   <section class="card ef" id="etfflow"></section>
   <div class="sec-title" id="list-title"></div>
   <section class="cols">
-    <div class="col card" id="col-KOSPI"></div>
-    <div class="col card" id="col-KOSDAQ"></div>
+    <div class="col card" id="col-KOSPI" data-sk="table:10,4"></div>
+    <div class="col card" id="col-KOSDAQ" data-sk="table:10,4"></div>
   </section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
@@ -68,9 +69,11 @@
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/rebal.js"></script>
 <script src="js/flow.js"></script>

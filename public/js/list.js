@@ -121,10 +121,16 @@
   const SUMMARY_COUNTS = () => { const c = {}; for (const r of rows) c[r.tier] = (c[r.tier] || 0) + 1; return c; };
 
   async function api(body) {
-    const r = await fetch('api/list_note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.ok) throw new Error(j.err || `HTTP ${r.status}`);
-    return j;
+    try {
+      const r = await fetch('api/list_note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.err || `HTTP ${r.status}`);
+      UI.toast(body.op === 'del' ? '메모를 지웠습니다' : '메모를 저장했습니다', { key: 'note' });
+      return j;
+    } catch (e) {
+      UI.toast(`메모 저장에 실패했습니다 (${e.message})`, { kind: 'error', key: 'note' });
+      throw e;
+    }
   }
 
   async function reloadNotes() {

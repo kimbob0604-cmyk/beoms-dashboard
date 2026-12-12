@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/study.css?v=20261126a">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -31,7 +32,7 @@
     <input type="search" id="q" class="sd-q" placeholder="개념·약물·기업·본문 검색" aria-label="검색" autocomplete="off">
     <nav id="tree"></nav>
   </aside>
-  <section class="sd-body" id="body">
+  <section class="sd-body" id="body" data-sk="card:10">
     <p class="msg" id="msg">불러오는 중…</p>
   </section>
 </main>
@@ -44,9 +45,11 @@
 </footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/study_chart.js?v=20261119g"></script>
 <script src="js/study.js?v=20261126a"></script>

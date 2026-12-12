@@ -225,6 +225,11 @@ def steps(log, problems: list):
         problems.append('펀더(DART 주석) 수집 일부 실패 — 다음 실행에서 이어 받음')
     if run('펀더 빌드', ['build_fund.py'], log) != 0:
         problems.append('펀더 JSON 빌드 실패')
+    # 재무비율(ROE·영업이익률·부채·유동비율·EPS·CCC): 이익·컨센 종목의 DART 재무상태표·손익 — 새 보고서·정정만 받는다
+    if run('재무비율 수집', ['collect_dart_fs.py'], log) not in (0, 4):
+        problems.append('재무비율 수집 일부 실패 — 다음 실행에서 이어 받음')
+    if run('재무비율 빌드', ['build_ratios.py'], log) not in (0, 4):
+        problems.append('재무비율 JSON 빌드 실패')
     # 반도체 밸류체인: 해외 기업 분기 실적·capex(SEC EDGAR·야후) → 펀더 손익과 묶어 semi.json
     if run('반도체 수주·투자 공시', ['collect_semi_orders.py'], log) not in (0, 4):     # 밸류체인 국내 종목의 단일판매·공급계약·신규시설투자 (최근분만)
         problems.append('반도체 수주·투자 공시 일부 실패 — 다음 실행에서 이어 받음')
