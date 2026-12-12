@@ -28,8 +28,8 @@ PUBLIC = P.PUBLIC
 REPO = ROOT / '.publish_study'       # 배포용 작업 저장소 (gitignore)
 SITE_REPO = 'beoms-study'
 BRANCH = 'gh-pages'
-ASSETS = ('css/app.css', 'css/study.css', 'js/util.js', 'js/study_chart.js', 'js/study.js')
-DASH_ONLY = ('plot.js', 'dartfmt.js', 'fund.js', 'stock.js')   # 종목 패널용 — Study 사이트에선 뺀다
+ASSETS = ('css/app.css', 'css/study.css', 'css/state.css', 'js/util.js', 'js/state.js', 'js/study_chart.js', 'js/study.js')
+DASH_ONLY = ('plot.js', 'dartfmt.js', 'fund.js', 'ratios.js', 'stock.js')   # 종목 패널용 — Study 사이트에선 뺀다
 # 연결이 끊긴 채 끝없이 기다리지 않게 (2026-12-09 범스 컨슈머 push 가 22시간 멈춰 daily.py 가 막혔다).
 # 1KB/s 아래 60초면 git 이 스스로 끊고, 전체 PUSH_TIMEOUT 초면 여기서 끊는다. 다음 실행이 다시 시도한다
 PUSH_TIMEOUT = 600
