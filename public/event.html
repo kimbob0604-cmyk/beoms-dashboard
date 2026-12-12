@@ -6,6 +6,7 @@
 <title>이벤트 스터디 · Beom's Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -40,18 +41,20 @@
 
 <main>
   <div class="page-head"><h1>이벤트 스터디</h1><p>공시 종류별로, 공시 뒤 주가가 시장보다 얼마나 더(덜) 올랐는지 과거 평균을 봅니다. 줄을 누르면 아래 차트와 사례가 바뀝니다.</p></div>
-  <section class="card col" id="groups"></section>
-  <section class="card ev-chart" id="chart"></section>
-  <section class="card col" id="recent"></section>
+  <section class="card col" id="groups" data-sk="table:8,5"></section>
+  <section class="card ev-chart" id="chart" data-sk="chart:240"></section>
+  <section class="card col" id="recent" data-sk="table:5,4"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
 
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/events.js"></script>
 </body>

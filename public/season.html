@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/season.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -41,12 +42,12 @@
 
 <main class="deck">
   <div class="page-head"><h1>계절성 판</h1><p>달마다 시장·업종이 어땠는지, 회사 메모의 계절성 가설이 숫자로 맞는지 봅니다 — 과거 통계는 참고용입니다</p></div>
-  <section class="card sn-now" id="now"></section>
+  <section class="card sn-now" id="now" data-sk="card:4"></section>
 
   <div class="sec-title" id="sec-market"><h2>1. 시장 달력</h2><span class="muted small" id="market-sub"></span></div>
   <section class="filters" id="filters"></section>
   <section class="card sn-pad">
-    <div class="sn-chart" id="market-chart"></div>
+    <div class="sn-chart" id="market-chart" data-sk="chart:240"></div>
     <div class="tbl-wrap"><table class="tbl sn-mtbl" id="market-tbl" data-nosort></table></div>
     <details class="sn-grid-box"><summary>해마다 달별 수익률 표</summary><div class="tbl-wrap" id="market-grid"></div></details>
   </section>
@@ -67,6 +68,7 @@
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/season.js"></script>
 </body>

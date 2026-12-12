@@ -6,6 +6,7 @@
 <title>탐방 노트 · Beom's Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ui.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -40,18 +41,20 @@
 
 <main>
   <div class="page-head"><h1>탐방 노트</h1><p>텔레그램 방에서 '탐방'·NDR 이 들어간 글과 받은 증권사 콥데이 자료를 종목별로 정리합니다. 주가가 아니라 시총 기준으로, POR = 시총 ÷ 영업이익과 탐방 뒤 시총 변화를 함께 봅니다.</p></div>
-  <section class="filters" id="filters"></section>
+  <section class="filters" id="filters" data-sk="chips:4"></section>
   <div class="vs-meta" id="meta"></div>
-  <section class="vs-list" id="list"></section>
+  <section class="vs-list" id="list" data-sk="cards:4,180"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
 
 <footer id="foot"></footer>
 
 <script src="js/util.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
+<script src="js/ratios.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/visit.js"></script>
 </body>
