@@ -92,6 +92,20 @@
         "8820"
       ],
       "port": 8820
+    },
+    {
+      "name": "consumer-design",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8791",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/beomjun/Beom's Consumer/design"
+      ],
+      "port": 8791
     }
   ]
 }

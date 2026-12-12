@@ -84,6 +84,34 @@ class NaverListTest(unittest.TestCase):
         self.assertAlmostEqual(rows[0]['mcap'], 16765.611, places=2)
         self.assertEqual(rows[1]['close'], 500.0)                # 수급에 없는 종목은 그대로
 
+    def test_refix_after_flow_fixes_price_and_ohlc(self):
+        # 2026-12-08: 가격 단계(21:55) 때 수급이 없던 종목이 수급 단계(22:03) 뒤에도 통합 시세로 남았다
+        conn = self._conn()
+        ins = 'INSERT INTO price_daily (date, code, close, change_pct, mcap, shares) VALUES (?, ?, ?, ?, ?, ?)'
+        conn.executemany(ins, [
+            ('2026-12-07', '304100', 12960, 0.0, 1632, 12593855),
+            ('2026-12-08', '304100', 16840, 29.94, 2121, 12593855),   # 솔트룩스 통합 → 정규장 16,520 +27.47%
+            ('2026-12-07', '000002', 1000, 0.0, 10, 1000000),
+            ('2026-12-08', '000002', 990, -0.5, 9.9, 1000000),         # 권리락: 기준가 995 (전일 종가 1,000 과 다름)
+            ('2026-12-08', '000003', 700, 1.0, 7, 1000000)])           # 수급 없음 → 그대로
+        conn.executemany('INSERT INTO ohlc_daily (date, code, open, close, chg) VALUES (?, ?, ?, ?, ?)', [
+            ('2026-12-07', '304100', 12000, 12960, 0.0), ('2026-12-08', '304100', None, 16840, 29.94),
+            ('2026-12-08', '000002', None, 990, -0.5)])
+        conn.executemany('INSERT INTO flow_daily (date, code, close) VALUES (?, ?, ?)', [
+            ('2026-12-08', '304100', 16520), ('2026-12-08', '000002', 1000)])
+        self.assertEqual(P.refix_regular(conn), 2)
+        got = {r[0]: r[1:] for r in conn.execute(
+            "SELECT code, close, change_pct, round(mcap, 1) FROM price_daily WHERE date = '2026-12-08'")}
+        self.assertEqual(got['304100'], (16520, 27.47, 2080.5))
+        self.assertEqual(got['000002'], (1000, 0.5, 10.0))
+        self.assertEqual(got['000003'], (700, 1.0, 7))
+        self.assertEqual(tuple(conn.execute(
+            "SELECT close, chg FROM ohlc_daily WHERE date = '2026-12-08' AND code = '304100'").fetchone()), (16520, 27.47))
+        self.assertEqual(P.refix_regular(conn), 0)               # 다시 돌려도 그대로
+        # KRX 확정값이 들어간 날은 건드리지 않는다
+        conn.execute("UPDATE ohlc_daily SET open = 1 WHERE date = '2026-12-08'")
+        self.assertIsNone(P.refix_regular(conn, date(2026, 12, 8)))
+
 
 class KrxHealTest(unittest.TestCase):
     """가장 최근 날만 받으면, 그날이 '가장 최근'인 동안 실행이 다 실패했을 때 임시 종가가 남는다 (2026-11-20·11-26)"""

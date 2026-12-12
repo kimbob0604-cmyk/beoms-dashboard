@@ -177,6 +177,11 @@ def steps(log, problems: list):
         problems.append('네이버 서버 응답 없음 — 다음 실행에서 이어 받음')
     elif nv != 0:
         problems.append('네이버 수집 오류가 많음')
+    # 정규장 종가 다시 맞춤: 위 가격 단계는 수급보다 먼저 돌아서 그때 수급이 없던 종목은 네이버 통합 시세(NXT 포함)로 남는다
+    # (12/8 550종목). 방금 받은 종목별 수급의 정규장 종가로 그날 price_daily·ohlc_daily 를 고친다 → 아래 신고가·홈 빌드가 이 값을 쓴다.
+    # DB 만 고치고, KRX 확정값이 들어간 날(아침 실행)은 건드리지 않는다
+    if run('정규장 종가', ['collect_prices.py', '--regular'], log) != 0:
+        problems.append('정규장 종가 다시 맞춤 실패 — 일부 종목이 통합 시세로 남음')
     # 기관 세부(금융투자·연기금·투신·사모…): 한국투자증권 API. 네이버 수급의 마지막 거래일 기준, 이미 받았으면 10으로 바로 끝
     if run('기관 세부', ['collect_kis_flow.py'], log) not in (0, 4, 10):
         problems.append('KIS 기관 세부 수급 일부 실패 — 다음 실행에서 이어 받음')
