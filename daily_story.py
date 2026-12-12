@@ -400,7 +400,8 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     S = build(args[0], fresh='--fresh' in sys.argv, offline='--offline' in sys.argv)
     for t in S['themes']:
-        print(f"[{t['kind']}] {t['name']} {t['ret']:+.2f}% 장중 {t['hi']:+.2f}% 대금 {t['tvx']}배 ({t['n']}종목) 경보 {t.get('alerts')}")
+        f2 = lambda v: '-' if v is None else f'{v:+.2f}%'   # noqa: E731  장중 고가가 빈 테마(12/10 지주사)도 있다
+        print(f"[{t['kind']}] {t['name']} {f2(t['ret'])} 장중 {f2(t.get('hi'))} 대금 {t['tvx']}배 ({t['n']}종목) 경보 {t.get('alerts')}")
         print('    재료', json.dumps(t.get('trigger'), ensure_ascii=False)[:300])
         print('    경로', json.dumps(t.get('path'), ensure_ascii=False)[:300])
         for z in t['lead']:

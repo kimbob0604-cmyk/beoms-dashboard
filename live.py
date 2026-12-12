@@ -256,7 +256,7 @@ def main() -> int:
             ok |= new_flow or new_det
             if new_flow or new_det:   # 그날 확정 수급 → 마지막 장중 잠정과 나란히 확정판 한 번 (flow_intraday.py final, 이미 보냈으면 바로 끝)
                 spawn('flow_intraday.py', 'final')
-            if new_flow and t.hour >= 15:   # 장 마감 데일리 텔레그램: 네이버 수급 받자마자 (daily_send.py 가 날짜·시각·보낸 표시 확인)
+            if new_flow:   # 장 마감 데일리: 네이버 수급 받자마자. 자정 넘어 들어와도 부른다 (daily_send.py 가 거래일·시각·보낸 표시 확인)
                 spawn('daily_send.py')
             if new_flow or new_det:   # 기관 세부(KIS)는 클라우드가 못 받는다 → 받은 직후 DB 사본을 다시 올려, 맥이 자도 클라우드 빌드가 옛것으로 돌아가지 않게
                 (LOG_DIR / 'cloud_snapshot.try').touch()
