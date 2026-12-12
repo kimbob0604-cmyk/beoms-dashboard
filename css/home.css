@@ -1,0 +1,12 @@
+/* 홈 탭 전용 (app.css 의 .hm-* 위에 덧씀) */
+
+/* 시장 폭: 선 끝 이름표 (색만으로 구분하지 않게) */
+.hm-mab-lab { font-size: 11.5px; font-weight: 700; pointer-events: none;
+  paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+
+/* 관심종목: 시총 먼저, 주가는 아래 작은 글씨 */
+.hm-w-mc { font-weight: 700; margin-right: 4px; white-space: nowrap; }
+
+/* 한 줄 설명 + 툴팁 */
+.hm-fut-note, #foot p[title] { cursor: help; }
+.hm-fut-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,0 +1,85 @@
+/* 화면 상태 공통(ui.js): 자리표시 · 상태 표시 · 경고 띠 · 알림 · 붙어 다니는 필터. 색은 app.css 의 변수를 그대로 잇는다 */
+:root {
+  --ui-ok: #1d9e63; --ui-busy: var(--accent); --ui-warn: #c77c0e; --ui-err: var(--up);
+}
+
+/* 자리표시 */
+.sk { display: flex; flex-direction: column; gap: 10px; }
+.sk-b { display: block; max-width: 100%; border-radius: 6px; flex: none;
+  background: linear-gradient(90deg, var(--chip) 25%, color-mix(in srgb, var(--chip) 35%, var(--card)) 50%, var(--chip) 75%);
+  background-size: 200% 100%; animation: ui-shimmer 1.4s linear infinite; }
+.sk-card { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); min-width: 0; }
+.card > .sk.sk-card, .hm-map > .sk.sk-card { border: 0; margin: 0; background: transparent; }   /* 이미 카드인 칸 안에서는 테두리를 겹치지 않는다 */
+.sk-chips { flex-direction: row; flex-wrap: wrap; }
+.filters > .sk { margin: 0; padding: 2px 0 3px; }
+.sk-tbl { display: grid; grid-template-columns: 1.6fr repeat(calc(var(--cols) - 1), minmax(0, 1fr)); gap: 15px 16px; padding-top: 6px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 14px; margin: 0 0 14px; }
+.sk-grid > .sk-card { margin: 0; }
+[data-sk] > .sk-grid { grid-column: 1 / -1; }
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* 상태 표시: 색 점 + 글자 */
+.ui-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; line-height: 1; color: var(--text); white-space: nowrap; }
+.ui-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-ok); }
+.ui-status[data-state="busy"] i { background: var(--ui-busy); }
+.ui-status[data-state="error"] i { background: var(--ui-err); }
+.ui-status[data-state="stale"] i { background: var(--ui-warn); }
+
+/* 경고 띠: 오류·오래됨일 때만 */
+.ui-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 14px; padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--ui-warn) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ui-warn) 12%, var(--card)); color: var(--text); font-size: 13px; }
+.ui-banner[hidden] { display: none; }
+.ui-banner[data-state="error"] { border-color: color-mix(in srgb, var(--ui-err) 55%, transparent); background: color-mix(in srgb, var(--ui-err) 10%, var(--card)); }
+.ui-banner button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* 알림 */
+.ui-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); pointer-events: none; }
+.ui-toast { display: flex; align-items: center; gap: 10px; max-width: 380px; padding: 9px 8px 9px 14px; border: 1px solid var(--line); border-left: 4px solid var(--ui-ok); border-radius: 10px;
+  background: var(--card); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .16); font-size: 13px; line-height: 1.45; pointer-events: auto; animation: ui-in .18s ease-out; }
+.ui-toast[data-kind="error"] { border-left-color: var(--ui-err); }
+.ui-toast[data-kind="info"] { border-left-color: var(--ui-busy); }
+.ui-toast button { flex: none; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.ui-toast button.x { width: 26px; height: 26px; font-size: 17px; line-height: 1; }
+.ui-toast button.act { padding: 4px 10px; font-weight: 700; color: var(--accent); }
+.ui-toast button:hover { background: var(--chip); }
+@keyframes ui-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 붙어 다니는 필터: 머리 높이(--top-h, ui.js 가 잰다) 바로 아래. 넓은 화면은 app.css 의 규칙에 높이만 맞춘다 */
+@media (min-width: 901px) {
+  .filters { top: calc(var(--top-h, 58px) + 8px); }
+}
+@media (max-width: 900px) {
+  .filters.ui-stick { position: sticky; top: calc(var(--top-h, 0px) + 6px); z-index: 4; }
+  .filters .seg { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-b { animation: none; background: var(--chip); }
+  .ui-toast { animation: none; }
+}
+
+/* 재무비율 (ratios.js) */
+.rt-flag { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  color: var(--text); background: color-mix(in srgb, var(--ui-warn) 18%, var(--card)); border: 1px solid color-mix(in srgb, var(--ui-warn) 45%, transparent); }
+.rt-flag.bad { background: color-mix(in srgb, var(--ui-err) 14%, var(--card)); border-color: color-mix(in srgb, var(--ui-err) 45%, transparent); }
+.rt-flags { margin: 0 0 10px; }
+.rt-cards { padding: 12px 16px; margin-bottom: 14px; }
+.rt-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.rt-grid > div, .st-ratios .st-kpis > div { display: flex; flex-direction: column; min-width: 0; }
+.rt-grid span { font-size: 12px; color: var(--muted); }
+.rt-grid b { font-size: 18px; font-weight: 800; }
+.st-ratios .st-kpis small { font-size: 11px; }
+.rt-cell { white-space: normal; min-width: 120px; }
+@media (max-width: 900px) { .rt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .rt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 넓은 표가 좁은 화면을 옆으로 밀지 않게 — 표가 든 칸 안에서만 옆으로 스크롤 (신고가 상대강도 표·데일리 두 칸 표, 전부터 있던 넘침) */
+@media (max-width: 560px) {
+  .hx > *, #daily > *, .dl-body > *, .dl-two > * { min-width: 0; max-width: 100%; }
+  #hx-rs, .dl-two > * { overflow-x: auto; }
+  .bt-rhead, .bt-rtools, .bt-rtools .seg { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+}
+
+/* 머리줄: 상태 표시는 이름 옆에. 넓은 화면에서 기준 시각 글이 네 줄로 접히지 않게 */
+.brand .ui-status { margin-left: 2px; }
+@media (min-width: 901px) { .top-right #asof { min-width: 12em; } }

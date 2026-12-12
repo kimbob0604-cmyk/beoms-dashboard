@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이익·컨센 · Beom's Dashboard</title>
+<script>
+  // 컨센 리비전 탭은 2026-12-10 이익·컨센(growth.html)으로 합쳐졌다. 옛 주소의 조건을 새 주소로 옮겨 넘긴다.
+  (() => {
+    const p = new URLSearchParams(location.search), q = new URLSearchParams();
+    for (const k of ['date', 'market', 'cap', 'q']) if (p.get(k)) q.set(k, p.get(k));
+    if (p.get('view') === 'tgt') {
+      q.set('view', 'tgt');
+      if (p.get('dir') === 'dn') q.set('tdir', 'dn');
+      if (p.get('tdays')) q.set('tdays', p.get('tdays'));
+    } else {
+      q.set('sort', 'rev');
+      q.set('rv', p.get('dir') === 'dn' ? 'dn' : 'up');
+      if (p.get('per') && p.get('per') !== 'm1') q.set('rp', p.get('per'));
+      if (p.get('metric')) q.set('metric', p.get('metric'));
+      if (p.get('fy') === 'f2') q.set('period', 'y1');
+    }
+    location.replace(`growth.html?${q}`);
+  })();
+</script>
+</head>
+<body><p><a href="growth.html">이익·컨센 탭으로 옮겼습니다</a></p></body>
+</html>

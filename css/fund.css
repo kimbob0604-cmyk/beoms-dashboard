@@ -1,0 +1,7 @@
+/* 펀더 탭 전용 (목록·필터·하단). 종목 패널(fund.js) 스타일은 모든 탭이 쓰므로 app.css 에 있다 */
+.fd-list td.fd-old .fd-chip { opacity: .7; }
+.fd-skip { padding: 8px 12px; }
+.fd-skip summary, #foot summary { font-size: 12px; color: var(--muted); }
+.fd-skip summary:hover, #foot summary:hover { color: var(--text); }
+.fd-skip p { margin: 6px 0 0; line-height: 1.6; }
+#foot details p { margin: 6px 0 0; }

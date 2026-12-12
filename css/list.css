@@ -1,0 +1,36 @@
+/* 공부 리스트 전용 (app.css 는 건드리지 않는다): 내 메모·티어 고정·사후 점검. 기본 칩·표 스타일은 app.css 의 .lst-* */
+.lst-tbl.lst-local th:nth-child(6) { width: 250px; }
+.lst-btn { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--hover); color: var(--sub); cursor: pointer; }
+.lst-btn:hover { color: var(--text); background: var(--chip); }
+.lst-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.lst-btn:disabled { opacity: .5; cursor: default; }
+.lst-flash { font-size: 12px; color: var(--accent); }
+.lst-memo { line-height: 1.6; font-size: 12px; }
+.lst-note { margin-bottom: 6px; display: grid; gap: 1px; color: var(--text); word-break: keep-all; }
+.lst-note .muted { margin-right: 4px; }
+.lst-due { color: #d6453d; }
+.lst-st { display: inline-block; justify-self: start; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--chip); color: var(--sub); }
+.lst-st.st-1 { color: var(--accent); } .lst-st.st-2 { color: #1f9d63; } .lst-st.st-3 { color: var(--muted); }
+.badge.lst-pin { background: color-mix(in srgb, #8e5bd6 16%, transparent); color: #8e5bd6; font-weight: 700; }
+.lst-quiet { display: block; margin-top: 2px; color: #e08a00; font-size: 11px; }
+.lst-edit td { background: var(--hover); padding: 12px 16px; white-space: normal; }
+.lst-form { display: grid; gap: 10px; }
+.lst-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.lst-f { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
+.lst-f textarea, .lst-f input, .lst-bar select { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); width: 100%; box-sizing: border-box; }
+.lst-f textarea { resize: vertical; min-height: 48px; }
+.lst-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--sub); }
+.lst-bar select { width: auto; }
+.lst-rv .num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .lst-grid { grid-template-columns: 1fr; } }
+.lst-tbl.lst-local { min-width: 1180px; }
+.lst-tbl.lst-local th:nth-child(1) { width: 170px; } .lst-tbl.lst-local th:nth-child(3) { width: 180px; }
+.lst-tbl.lst-local th:nth-child(4) { width: 110px; } .lst-tbl.lst-local th:nth-child(5) { width: 160px; }
+/* 반영 정도: 판단 배지 아래 계산식·보조 숫자를 줄마다 (12px) */
+.lst-pr .lst-l { display: block; font-size: 12px; line-height: 1.6; margin-top: 2px; color: var(--sub); }
+.lst-pr .lst-l b { font-weight: 600; }
+.lst-pr .lst-l b:not(.up):not(.down) { color: var(--text); }
+.lst-legend { margin: 4px 0 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lst-legend .muted { margin-right: 4px; }
+.lst-rv-line { margin: 18px 0 8px; font-size: 13px; color: var(--sub); }
+.lst-rv-line b { color: var(--text); margin-right: 6px; }
