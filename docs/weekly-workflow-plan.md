@@ -1,5 +1,7 @@
 # 위클리·데이터 갱신 방식 개편 — 운용사 기준
 
+> 수집 기준(2026-12-13): 발간 리포트는 무료로 공개된 범위만 받는다. 유료 장벽을 돌아가지 않고 유료 본문은 짐작하지 않는다. 자세한 것은 `docs/report-collection-rules.md`.
+
 2026-11-28 조사. 읽은 것: 노션 `큐빅 시니어 / 위클리` 아래 내 위클리 12편(9월 1주~11월 3주), `남들 위클리` 16편, 스킬 `weekly-report`·`weekly-market-data`, 야데니 [YRI Selected Daily Markets](https://yardeni.com/charts/global-financial-markets/overview-outlook/yri-selected-daily-markets) 57개 차트.
 
 목표는 두 가지다.
