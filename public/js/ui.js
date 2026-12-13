@@ -71,7 +71,7 @@
   // ---------- 자료 상태 ----------
   let badge = null, banner = null, built = null, pending = 0, painted = '', settled = false, told = false;
   const RETRY = 'ui.retry';
-  function report() {                            // '다시 받기'로 새로 고친 뒤 성공·실패를 한 번 알린다
+  function report() {                            // '다시 받기'로 새로 고친 뒤 성공/실패를 한 번 알린다
     if (told) return;
     let k = null;
     try { k = sessionStorage.getItem(RETRY); if (k === location.pathname) sessionStorage.removeItem(RETRY); } catch (e) {}

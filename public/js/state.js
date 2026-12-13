@@ -1,6 +1,6 @@
-// 화면 상태 공통: 자리표시 · 자료 상태(정상/갱신 중/오류/오래됨) · 경고 띠와 '다시 받기' · 알림 · 붙는 머리. 2026-12-13
+// 화면 상태 공통: 자리표시, 자료 상태(정상/갱신 중/오류/오래됨), 경고 띠와 '다시 받기', 알림, 붙는 머리. 2026-12-13
 // 화면 코드는 고치지 않는다 — fetch 를 감싸 data/ 받기를 세고 기준 시각을 읽는다. 잠금 스크립트(lock.js)가 있으면 그 뒤에 부른다.
-// script 태그로 부른다(src="js/state.js"). data-stale: 몇 시간 넘으면 '오래됨' · data-built: 자료를 안 받는 화면의 기준 시각
+// script 태그로 부른다(src="js/state.js"). data-stale: 몇 시간 넘으면 '오래됨'. data-built: 자료를 안 받는 화면의 기준 시각
 (() => {
   const me = document.currentScript;
   const STALE = Number(me?.dataset.stale) || 48;
@@ -66,7 +66,7 @@
     const old = built && (Date.now() - built.getTime()) / 36e5 > STALE;
     const s = failed.size ? 'error' : pending && !settled ? 'busy' : old ? 'stale' : 'ok';
     if (badge.dataset.state !== s) { badge.dataset.state = s; badge.innerHTML = `<i aria-hidden="true"></i>${LABEL[s]}`; }
-    badge.title = built ? `자료 ${when(built)} 기준 · ${STALE}시간 넘으면 '오래됨'` : '';
+    badge.title = built ? `자료 ${when(built)} 기준, ${STALE}시간 넘으면 '오래됨'` : '';
     badge.hidden = !built && !seen;                       // 아는 것이 없으면 '정상'이라고 하지 않는다
     if (s === 'busy') return;
     if (s === 'ok') { banner.hidden = true; banner.textContent = ''; painted = ''; return; }
