@@ -1,0 +1,25 @@
+/* 화면 상태 공통(state.js). 색은 화면의 변수(--card, --line…)를 쓰고, 없으면 뒤의 값 */
+header.uik-head { position: sticky; top: 0; z-index: 30; }
+.uik-status { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; vertical-align: middle; letter-spacing: 0; }
+.uik-status[hidden] { display: none; }
+.uik-status i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.uik-status[data-state="busy"] i { background: #3182f6; }
+.uik-status[data-state="error"] i { background: #e5484d; }
+.uik-status[data-state="stale"] i { background: #d97706; }
+.uik-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 14px; padding: 11px 14px;
+  border: 1px solid rgba(217, 119, 6, .55); border-radius: 12px; background: rgba(217, 119, 6, .12); font-size: 13px; }
+.uik-banner[hidden] { display: none; }
+.uik-banner span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.uik-banner[data-state="error"] { border-color: rgba(229, 72, 77, .55); background: rgba(229, 72, 77, .1); }
+.uik-banner button { padding: 6px 14px; border: 1px solid var(--line, #d9dde3); border-radius: 999px; background: var(--card, #fff); color: var(--text, #191f28); font: inherit; font-weight: 700; cursor: pointer; }
+.uik-sk { display: flex; flex-direction: column; gap: 14px; margin: 0 0 14px; }
+.uik-sk > div { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--card, #fff); }
+.uik-sk > div.tbl { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 15px 16px; }
+.uik-sk i { display: block; max-width: 100%; border-radius: 6px; background: linear-gradient(90deg, rgba(128,136,149,.18) 25%, rgba(128,136,149,.07) 50%, rgba(128,136,149,.18) 75%); background-size: 200% 100%; animation: uik-shimmer 1.4s linear infinite; }
+@keyframes uik-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.uik-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); }
+.uik-toast { display: flex; align-items: center; gap: 10px; max-width: 360px; padding: 9px 8px 9px 14px; border: 1px solid var(--line, #d9dde3); border-left: 4px solid #16a34a; border-radius: 10px;
+  background: var(--card, #fff); color: var(--text, #191f28); box-shadow: 0 8px 24px rgba(0,0,0,.16); font-size: 13px; line-height: 1.45; }
+.uik-toast[data-kind="error"] { border-left-color: #e5484d; }
+.uik-toast button { flex: none; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 17px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .uik-sk i { animation: none; } }

@@ -69,7 +69,17 @@
   }
 
   // ---------- 자료 상태 ----------
-  let badge = null, banner = null, built = null, pending = 0, painted = '', settled = false;
+  let badge = null, banner = null, built = null, pending = 0, painted = '', settled = false, told = false;
+  const RETRY = 'ui.retry';
+  function report() {                            // '다시 받기'로 새로 고친 뒤 성공/실패를 한 번 알린다
+    if (told) return;
+    let k = null;
+    try { k = sessionStorage.getItem(RETRY); if (k === location.pathname) sessionStorage.removeItem(RETRY); } catch (e) {}
+    told = true;
+    if (k !== location.pathname) return;
+    if (failed.size) toast('다시 받지 못했습니다. 연결을 확인하고 한 번 더 눌러 주세요.', { kind: 'error', key: 'retry' });
+    else toast(`다시 받았습니다${built ? ` — 자료 ${when(built)} 기준` : ''}`, { key: 'retry' });
+  }
   const failed = new Set();
   function paint() {
     if (!badge) return;
@@ -84,7 +94,7 @@
       painted = s + text;
       banner.dataset.state = s;
       banner.innerHTML = `<span><b>${LABEL[s]}</b> ${text}</span><button type="button">다시 받기</button>`;
-      banner.querySelector('button').onclick = () => location.reload();
+      banner.querySelector('button').onclick = () => { try { sessionStorage.setItem(RETRY, location.pathname); } catch (e) {} location.reload(); };
     }
     banner.hidden = false;
   }
@@ -106,7 +116,7 @@
       if (ev === 'ok') failed.delete(url);
       else if (status !== 404) failed.add(url);
     }
-    if (!pending) idle = setTimeout(() => { settled = true; settle(); paint(); }, 600);
+    if (!pending) idle = setTimeout(() => { settled = true; settle(); paint(); report(); }, 600);
     paint();
   };
 
@@ -133,6 +143,54 @@
     fit();
   }
 
+  function chips() {
+    const bars = [...document.querySelectorAll('main .filters')];
+    if (!bars.length) return;
+    const row = document.createElement('div');
+    row.className = 'ui-chips';
+    row.setAttribute('aria-label', '고른 필터');
+    row.hidden = true;
+    bars[bars.length - 1].after(row);
+    const all = t => /전체/.test(t || '');
+    const picked = () => bars.flatMap(bar => [
+      ...[...bar.querySelectorAll('.seg')].flatMap(seg => {
+        const [first, ...rest] = seg.querySelectorAll('button');
+        const on = rest.find(b => b.classList.contains('on'));
+        return on && first && all(first.textContent) ? [{ text: on.textContent.trim(), clear: () => first.click() }] : [];
+      }),
+      ...[...bar.querySelectorAll('select')].filter(s => s.selectedIndex > 0 && all(s.options[0]?.textContent)).map(s => ({
+        text: s.options[s.selectedIndex].textContent.trim(), clear: () => { s.selectedIndex = 0; s.dispatchEvent(new Event('change', { bubbles: true })); } })),
+      ...[...bar.querySelectorAll('input[type="search"]')].filter(i => i.value.trim()).map(i => ({
+        text: `검색 ${i.value.trim()}`, clear: () => { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } })),
+    ]);
+    let drawn = '';
+    const draw = () => {
+      const xs = picked(), key = xs.map(x => x.text).join('|');
+      if (key === drawn) return;
+      drawn = key;
+      row.hidden = !xs.length;
+      row.textContent = '';
+      for (const x of xs) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = `${x.text} ×`; b.setAttribute('aria-label', `${x.text} 필터 빼기`);
+        b.onclick = () => { x.clear(); setTimeout(draw, 0); };
+        row.append(b);
+      }
+      if (xs.length) {
+        const r = document.createElement('button');
+        r.type = 'button'; r.className = 'reset'; r.textContent = '초기화';
+        r.onclick = () => { for (let i = 0; i < 12; i++) { const x = picked()[0]; if (!x) break; x.clear(); } setTimeout(draw, 0); };
+        row.append(r);
+      }
+    };
+    const later = () => setTimeout(draw, 30);
+    for (const bar of bars) {
+      ['click', 'change', 'input'].forEach(ev => bar.addEventListener(ev, later));
+      new MutationObserver(later).observe(bar, { childList: true, subtree: true });
+    }
+    later();
+  }
+
   function mount() {
     mountBox();                      // 알림 영역은 미리 있어야 화면 낭독기가 첫 알림을 읽는다
     document.querySelectorAll('[data-sk]').forEach(el => {
@@ -157,7 +215,8 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) stamp(); });
     }
     sticky();
-    setTimeout(() => { settled = true; if (!pending) settle(); paint(); }, 4000);     // 아무것도 안 읽는 화면의 안전망
+    chips();
+    setTimeout(() => { settled = true; if (!pending) { settle(); report(); } paint(); }, 4000);     // 아무것도 안 읽는 화면의 안전망
   }
 
   if (typeof U !== 'undefined') {           // util.js 의 U 는 const 라 window.U 로는 안 보인다

@@ -28,8 +28,10 @@ PUBLIC = P.PUBLIC
 REPO = ROOT / '.publish_study'       # 배포용 작업 저장소 (gitignore)
 SITE_REPO = 'beoms-study'
 BRANCH = 'gh-pages'
-ASSETS = ('css/app.css', 'css/study.css', 'js/util.js', 'js/study_chart.js', 'js/study.js')
-DASH_ONLY = ('plot.js', 'dartfmt.js', 'fund.js', 'stock.js')   # 종목 패널용 — Study 사이트에선 뺀다
+ASSETS = ('css/app.css', 'css/study.css', 'css/state.css', 'js/util.js', 'js/state.js', 'js/study_chart.js', 'js/study.js')
+# 2026-12-12 판 index.html 이 부르던 파일. 지금 화면은 쓰지 않지만 캐시에 남은 옛 화면과 직접 링크를 위해 함께 올린다
+LEGACY = ('css/ui.css', 'js/ui.js', 'js/ratios.js')
+DASH_ONLY = ('plot.js', 'dartfmt.js', 'fund.js', 'ratios.js', 'stock.js')   # 종목 패널용 — Study 사이트에선 뺀다
 # 연결이 끊긴 채 끝없이 기다리지 않게 (2026-12-09 범스 컨슈머 push 가 22시간 멈춰 daily.py 가 막혔다).
 # 1KB/s 아래 60초면 git 이 스스로 끊고, 전체 PUSH_TIMEOUT 초면 여기서 끊는다. 다음 실행이 다시 시도한다
 PUSH_TIMEOUT = 600
@@ -65,7 +67,7 @@ def stage(out: Path, pw: str) -> int:
     page = re.sub(r'\n<script src="js/(?:' + '|'.join(map(re.escape, DASH_ONLY)) + r')"></script>', '', page)
     page = re.sub(r'((?:js|css)/[\w.-]+\.(?:js|css))\?v=[\w]+', r'\1', page)   # 손으로 붙인 ?v= 를 지우고 stamp_assets 가 내용 해시로
     (out / 'index.html').write_text(page, encoding='utf-8')
-    for rel in ASSETS:
+    for rel in ASSETS + LEGACY:
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(PUBLIC / rel, out / rel)
     n, size = study_crypt.encrypt_into(out / 'data' / 'study', pw)

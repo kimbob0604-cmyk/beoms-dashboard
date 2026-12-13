@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/study.css?v=20261126a">
-<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/state.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -29,10 +29,10 @@
 <main class="sd-main">
   <aside class="sd-side" id="side" aria-label="분류">
     <a class="sd-home" href="?">Beom's Study</a>
-    <input type="search" id="q" class="sd-q" placeholder="개념·약물·기업·본문 검색" aria-label="검색" autocomplete="off">
+    <input type="search" id="q" class="sd-q" placeholder="개념, 약물, 기업, 본문 검색" aria-label="검색" autocomplete="off">
     <nav id="tree"></nav>
   </aside>
-  <section class="sd-body" id="body" data-sk="card:10">
+  <section class="sd-body" id="body">
     <p class="msg" id="msg">불러오는 중…</p>
   </section>
 </main>
@@ -40,12 +40,12 @@
 <div class="sd-lightbox" id="lb" hidden><img alt=""><p></p></div>
 
 <footer id="foot">
-  출처: 각 문서에 적힌 증권사 리포트·책. 그림·표는 원문에서 잘라 온 것이며 저작권은 원저작자에게 있습니다.
-  개인 공부용 화면입니다(공개 사이트는 암호로 잠금). 초록 줄은 원문(리포트·책)에 없는 내용(덧붙인 연결·검수 메모)입니다. '재구성' 차트는 원문 그림·표의 숫자를 읽어 다시 그린 것이고, '설명 그림'은 직접 그린 것입니다.
+  출처: 각 문서에 적힌 증권사 리포트와 책. 그림과 표는 원문에서 잘라 온 것이며 저작권은 원저작자에게 있습니다.
+  개인 공부용 화면입니다(공개 사이트는 암호로 잠금). 초록 줄은 원문(리포트나 책)에 없는 내용(덧붙인 연결이나 검수 메모)입니다. '재구성' 차트는 원문 그림과 표의 숫자를 읽어 다시 그린 것이고, '설명 그림'은 직접 그린 것입니다.
 </footer>
 
 <script src="js/util.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/state.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>

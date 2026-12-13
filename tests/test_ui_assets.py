@@ -26,8 +26,9 @@ class UiAssetTest(unittest.TestCase):
         self.assertGreaterEqual(len(PAGES), 18)
         for page in PAGES:
             s = scripts(page)
-            self.assertEqual(s[s.index('util.js') + 1], 'ui.js', page.name)
-            self.assertIn('css/ui.css', page.read_text(encoding='utf-8'), page.name)
+            want = 'state.js' if page.name == 'study.html' else 'ui.js'      # Study 배포본은 혼자 도는 state.js (publish_study.py)
+            self.assertEqual(s[s.index('util.js') + 1], want, page.name)
+            self.assertIn('css/' + want[:-3] + '.css', page.read_text(encoding='utf-8'), page.name)
 
     def test_ratios_loads_before_stock_panel(self):
         for page in PAGES:
