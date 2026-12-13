@@ -23,3 +23,5 @@ header.uik-head { position: sticky; top: 0; z-index: 30; }
 .uik-toast[data-kind="error"] { border-left-color: #e5484d; }
 .uik-toast button { flex: none; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 17px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .uik-sk i { animation: none; } }
+/* 본문이 격자(Study)면 경고 띠와 자리표시는 한 줄을 다 쓴다 */
+main > .uik-banner, main > .uik-sk { grid-column: 1 / -1; }
