@@ -16,3 +16,8 @@ data/study
 pnl.html
 js/pnl.js
 css/pnl.css
+# ETF 탭(2026-12-13, feat/etf-tracker): 사용자 확인 전까지 공개 보류. 공개해도 되면 아래 네 줄을 지운다
+etf.html
+js/etf.js
+css/etf.css
+data/etf_track.json

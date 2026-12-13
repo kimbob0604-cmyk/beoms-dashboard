@@ -279,6 +279,9 @@ def steps(log, problems: list):
     # 종목별 ETF 편입(종목 패널): 담은 ETF·비중·등락률, 설정·환매 몫과 리밸런싱 몫, 정기변경 예정(위 rebal.json). KBJ 컨테이너가 꺼져 있으면 4로 건너뛴다
     if run('종목별 ETF 편입', ['build_etf_by_stock.py'], log) not in (0, 4):
         problems.append('종목별 ETF 편입 JSON 빌드 실패')
+    # ETF 탭: 설정(etf_track_config.json)의 테마별 ETF 카드와 액티브 ETF 보유 변화(운용사 PDF). KBJ 컨테이너가 꺼져 있으면 4로 건너뛴다
+    if run('ETF 트래커', ['build_etf_track.py'], log) not in (0, 4):
+        problems.append('ETF 트래커 JSON 빌드 실패')
     # 바이오(옛 바이오 탭)는 2026-11-30 Beom's Bio(~/Beom's Bio 감시 종목 watch/)로 옮김 — 그 폴더 launchd(com.kimbob.beomsbio.daily,
     # 평일 21:10·월~토 07:40)가 이 수집 뒤에 이 폴더 DB(KRX 종가·DART 공시·리포트)를 읽어 빌드한다
     # 정점·빈 수급: 정점 주의(공시 + 52주 고점 근처)·셀온 후보(거래대금 클라이맥스)·소외주 — 공부 리스트가 읽으므로 그 앞에

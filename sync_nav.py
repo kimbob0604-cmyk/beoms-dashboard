@@ -20,6 +20,7 @@ TABS = [
     ('high.html', '신고가'),
     ('turn.html', '정점·빈 수급'),
     ('flow.html', '수급'),
+    ('etf.html', 'ETF'),
     ('dart.html', '공시'),
     ('report.html', '리포트'),
     ('fund.html', '펀더'),
