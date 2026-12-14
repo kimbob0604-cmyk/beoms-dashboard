@@ -490,7 +490,7 @@
   const stanceChip = s => s ? `<span class="fl-st fl-${STANCE[s] || 'mid'}">${esc(s)}</span>` : '';
   const callLine = r => {
     if (r.call) return Object.entries({ sam: '삼성', sk: 'SK' }).filter(([k]) => r.call[k]).map(([k, n]) =>
-      `${n} <b>${r.call[k].tp}만</b>${r.call[k].chg && r.call[k].chg !== '—' ? ` <small class="muted">${esc(r.call[k].chg)}</small>` : ''}`).join(' · ');
+      `${n} <b>${esc(r.call[k].tp)}만</b>${r.call[k].chg && r.call[k].chg !== '—' ? ` <small class="muted">${esc(r.call[k].chg)}</small>` : ''}`).join(' · ');
     if (r.picks) return r.picks.map(p => `${esc(p.name)} <small class="muted">${esc(p.tp)}</small>`).join(' · ');
     return '';
   };
