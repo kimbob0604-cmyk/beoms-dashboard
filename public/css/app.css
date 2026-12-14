@@ -1350,3 +1350,12 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
   .top-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; gap: 6px; }
   .top-right select { max-width: 150px; }
 }
+
+/* 아주 좁은 화면(320px): 가로 넘침 없애기 */
+@media (max-width: 360px) {
+  .sm-dgrid, .sg-about { grid-template-columns: minmax(0, 1fr); }
+  .fm-ctl .seg { flex-wrap: wrap; }
+  .rb-chk, .por { overflow-x: auto; }
+  .hx-sec { white-space: nowrap; }
+  .hx-row { grid-template-columns: 80px 72px 56px minmax(0, 1fr); }
+}
