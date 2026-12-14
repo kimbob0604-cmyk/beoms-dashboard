@@ -85,10 +85,16 @@
   const IMG_IO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { IMG_IO.unobserve(e.target); showImg(e.target); }
   }), { rootMargin: '800px 0px' }) : null;
+  // 이름이 .png 여도 배포본 내용은 무손실 WebP 일 수 있어(study_crypt.py) 파일 앞머리로 형식을 정한다
+  function imgType(buf) {
+    const h = new Uint8Array(buf, 0, Math.min(12, buf.byteLength));
+    if (h[0] === 0x52 && h[1] === 0x49 && h[8] === 0x57 && h[9] === 0x45) return 'image/webp';
+    return h[0] === 0x89 ? 'image/png' : 'image/jpeg';
+  }
   async function showImg(img) {
     const p = img.dataset.enc;
     try {
-      ENC.urls[p] = ENC.urls[p] || unseal(p).then(buf => URL.createObjectURL(new Blob([buf], { type: p.endsWith('.png') ? 'image/png' : 'image/jpeg' })));
+      ENC.urls[p] = ENC.urls[p] || unseal(p).then(buf => URL.createObjectURL(new Blob([buf], { type: imgType(buf) })));
       img.src = await ENC.urls[p];
     } catch (e) { img.alt = `그림을 풀지 못했습니다 (${img.alt})`; }
   }
