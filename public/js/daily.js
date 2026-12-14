@@ -128,7 +128,7 @@
         ${jt[t.name] ? `<p class="dl-judge">${U.num(jt[t.name])}</p>` : ''}
         <ul class="dl-th-l">
           ${t.path ? `<li><span class="muted">장중</span> ${pathTxt(t.path)}</li>` : ''}
-          ${tr ? `<li><span class="muted">재료</span> ${tr.t} ${U.esc(tr.src || '')} <a href="${U.esc(tr.url)}" target="_blank" rel="noopener">${U.esc(tr.title)}</a><br>
+          ${tr ? `<li><span class="muted">재료</span> ${U.esc(tr.t)} ${U.esc(tr.src || '')} <a href="${U.url(tr.url)}" target="_blank" rel="noopener">${U.esc(tr.title)}</a><br>
             <span class="muted">반응</span> ${tr.who.map(w => `${link(w)} <span class="${c(w.ch)}">${p1(w.ch)}</span>`).join(' · ')}</li>` : ''}
           ${lead.length ? `<li><span class="muted">크게 움직인 곳</span> ${lead.map(z => `${link(z)} <span class="${c(z.ch)}">${p1(z.ch)}</span>${t.kind === 'fade' && z.hi != null ? `<span class="muted small">(장중 ${p1(z.hi)})</span>` : ''}`).join(' · ')}</li>` : ''}
           ${t.alerts ? `<li><span class="muted">경보</span> 최근 7일 경고·예고 ${t.alerts}/${t.n}종목${al.length ? ` (${al.join(' · ')})` : ''}</li>` : ''}
@@ -255,7 +255,7 @@
     const m = (r.mat || [])[0];
     const a = r.alert ? `<span class="tag warn">${U.esc(r.alert)}</span> ` : '';
     if (!m) return `${a}<span class="muted small">재료 못 찾음</span>`;
-    return `${a}<a href="${U.esc(m.url || '#')}" target="_blank" rel="noopener" class="small">${U.esc(m.title)}</a> <span class="muted small">${U.esc(m.src || m.kind || '')} ${U.esc(m.t || '')}</span>`;
+    return `${a}<a href="${U.url(m.url)}" target="_blank" rel="noopener" class="small">${U.esc(m.title)}</a> <span class="muted small">${U.esc(m.src || m.kind || '')} ${U.esc(m.t || '')}</span>`;
   }
 
   function newhigh() {
@@ -275,7 +275,7 @@
 
   function news() {
     const mv = P.movers.map(r => `<tr><td>${link(r)}<div class="muted small">${U.esc(r.w || '')}</div></td><td class="num ${c(r.ch)}">${p2(r.ch)}</td><td class="num">${U.eok(r.mc)}</td><td class="dl-mat">${mat(r)}</td></tr>`).join('');
-    const hl = P.headlines.map(h => `<li><span class="muted small">${U.esc(h.t)} ${U.esc(h.src)}</span> <a href="${U.esc(h.url)}" target="_blank" rel="noopener">${U.esc(h.title)}</a></li>`).join('');
+    const hl = P.headlines.map(h => `<li><span class="muted small">${U.esc(h.t)} ${U.esc(h.src)}</span> <a href="${U.url(h.url)}" target="_blank" rel="noopener">${U.esc(h.title)}</a></li>`).join('');
     const ipo = P.ipo || {};
     const ip = (ipo.recent || []).map(r => `<tr><td>${link(r)}</td><td class="num">${r.td}거래일</td><td class="num ${c(r.ch)}">${p2(r.ch)}</td><td class="num ${c(r.ret)}">${U.pct(r.ret)}</td><td class="num">${U.eok(r.mc)}</td></tr>`).join('');
     const un = (ipo.unlock_today || []).concat(ipo.unlock_next || []).map(u => `<tr><td>${md(u.d)}</td><td>${link(u)}</td><td class="small">${U.esc(u.k.join(' · '))}</td>

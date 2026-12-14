@@ -76,7 +76,7 @@ const Fund = (() => {
     const miss = tops.filter(g => !said[g]);
     const chip = (g, seg) => `<span class="fd-chip${!seg && tops.includes(g) ? ' on' : ''}"${seg ? ' title="부문·제품·지역"' : ''}>${esc(g)}</span>`;
     const art = ({ r, s }) => `<article class="fd-rep"><header><span class="muted small">${r.d.slice(5)} · ${esc(r.b)}</span>
-        ${r.pdf ? `<a href="${esc(r.pdf)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>` : `<b>${esc(r.t)}</b>`}</header>
+        ${r.pdf ? `<a href="${U.url(r.pdf)}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>` : `<b>${esc(r.t)}</b>`}</header>
       ${[...s].map(([t, x]) => `<p>${[...x.g].map(g => chip(g)).join('')}${[...x.m].map(g => chip(g, 1)).join('')}${esc(t)}</p>`).join('')}</article>`;
     const list = [...by.values()].sort((a, b) => (a.r.d < b.r.d ? 1 : a.r.d > b.r.d ? -1 : 0));
     return `<div class="fd-ev">${head(list.length)}

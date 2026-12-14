@@ -242,7 +242,7 @@
   // 실제 기전 그림 해설: 정리본 이미지 위 번호 + 번호별 설명 + 작동 순서 + 심화(리포트 외 보충)
   // 공개 이미지 출처 줄: 저작자 · 라이선스 · 원문 링크 (HTML 이 섞인 메타데이터는 글자만)
   const plain = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const credit = m => `출처: <a href="${esc(m.page)}" target="_blank" rel="noopener">${esc(m.source)}</a>${m.author ? ' · ' + esc(plain(m.author)) : ''} · ${m.license_url ? `<a href="${esc(m.license_url)}" target="_blank" rel="noopener">${esc(m.license)}</a>` : esc(m.license)}${m.mods ? ' · ' + esc(m.mods) : ''}`;
+  const credit = m => `출처: <a href="${/^https?:/i.test(m.page) ? esc(m.page) : '#'}" target="_blank" rel="noopener">${esc(m.source)}</a>${m.author ? ' · ' + esc(plain(m.author)) : ''} · ${m.license_url ? `<a href="${/^https?:/i.test(m.license_url) ? esc(m.license_url) : '#'}" target="_blank" rel="noopener">${esc(m.license)}</a>` : esc(m.license)}${m.mods ? ' · ' + esc(m.mods) : ''}`;
 
   function techHtml(doc, id, c, add, page) {
     const ext = c.t === 'ext';
