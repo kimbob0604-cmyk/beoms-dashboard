@@ -6,9 +6,12 @@
 - 종목별 외인기관 추정가집계(HHPTJ04160200): 종목 하나에 그날 입력 시점별 누적 순매수 수량(외국인·기관).
   증권사가 정해진 시각에만 입력한다 → 1: 09:30(외국인만) 2: 10:00 3: 11:20 4: 13:20 5: 14:30. 매 정시는 없다.
   한 번 부르면 지난 시점 값도 다 오므로, 맥이 자서 시점을 놓쳐도 다음 실행에서 흐름이 채워진다.
-- 국내기관_외국인 매매종목가집계(FHPTJ04400000): 금액 상위 30 순위. 기관 안의 투신·연기금·보험·은행 등 금액이 있어
-  상위 종목의 세부 주체 꼬리표에만 쓴다.
-금액은 수량 × 현재가(억원)다 — 가집계 순위 API 도 같은 식으로 금액을 낸다(SK하이닉스 738,000주 × 1,209,000원 = 8,922억 확인).
+- 국내기관_외국인 매매종목가집계(FHPTJ04400000): 순위 한 번에 30종목. 기관 안의 투신, 연기금, 보험, 은행 등 금액이 있다.
+  업종 코드마다 나눠 부르면 기관 매매가 있는 종목이 거의 다 나온다 → 투신, 연기금 순위의 원천 (2026-12-14 사용자 요청)
+  (2026-12-14: 기관계 = 투신 + 연기금 + 보험 + 은행 + 종금 + 기타단체. 기타법인은 별도 필드(etc_corp)로 오고 기관계에
+   안 들어가므로 꼬리표에서 '|' 뒤에 따로 적는다. 가집계에는 금융투자, 사모펀드 필드가 없다)
+알림: 장중 한 시점에 3통(투신, 외국인, 연기금 각각 순매수와 순매도). 장 마감 확정 뒤 3통 + 거래대금 급증 1통.
+외국인 금액은 수량 × 현재가(억원)다 — 가집계 순위 API 도 같은 식으로 금액을 낸다(SK하이닉스 738,000주 × 1,209,000원 = 8,922억 확인).
 대상: 실행할 때의 현재가로 잰 시총 1,000억 이상 보통주 + 컨센서스·리포트 종목(collect_naver.flow_targets 의 덧붙이는 몫).
 (2026-12-01: 직전 종가 시총으로 자르면 그날 급등해 1,000억을 넘은 종목 — 하나에어로 970억→1,230억 — 이 빠졌다)
 (2026-12-11: 대상은 전날까지의 price_daily 로 만들어 상장 첫날 종목 — 엔키화이트햇 — 이 빠졌다. 범스 IPO 의 KIND 신규상장
@@ -54,25 +57,34 @@ SLOTS = {1: '09:30', 2: '10:00', 3: '11:20', 4: '13:20', 5: '14:30'}
 SEND = (2, 3, 4, 5)                  # 보내는 시점 (09:30 은 외국인만 있어 보내지 않는다)
 DELAY = {'mac': 3, 'cloud': 9}       # 입력 시각 뒤 몇 분부터 받나 (맥 우선)
 SEND_UNTIL = '15:40'                 # 이 뒤에는 장중 잠정을 보내지 않는다 (확정판이 따로 간다)
-TOP = 7                              # 메시지 칸마다 종목 수
+TOP = 5                              # 메시지 칸(주체 × 순매수, 순매도)마다 종목 수
+SPIKE_TOP = 10                       # 거래대금 급증 종목 수
+SPIKE_DAYS = 20                      # 평균을 내는 직전 거래일 수 (이만큼 거래가 없던 종목은 뺀다)
+SPIKE_MIN_VAL = 100                  # 억원 — 당일 거래대금이 이보다 작으면 급증 순위에서 뺀다
 MIN_EOK = 3.0                        # 이보다 작은 금액(억)은 순위에서 뺀다 (1,000주 반올림 잡음)
 GAP = 0.11                           # KIS 초당 한도 20회 — 같은 키를 쓰는 다른 프로그램 몫을 남긴다
 PROBE = '005930'
 NO_WORK, NO_KEY = 10, 4
 MIN_MCAP = 1000                      # 억원 — 현재가 시총이 이 이상인 보통주 (collect_naver.FLOW_MIN_MCAP 과 같게)
-TARGETS_V = 2                        # targets.json 형식 (2: 상장 보통주 전부 + extra, 'new' 는 덧붙임이라 그대로 2)
+TARGETS_V = 3                        # targets.json 형식 (2: 상장 보통주 전부 + extra, 3: 투신, 연기금 연속 일수 덧붙임)
 IPO_DB = Path(os.environ.get('IPO_DB', Path.home() / "Beom's IPO" / 'db' / 'ipo.db'))   # 범스 IPO (KIND 신규상장)
 NEW_DAYS = 5                         # 상장 몇 거래일째까지 '상장 N일째' 를 붙이나
 NEW_LOOKBACK = 14                    # 신규상장 목록을 며칠 전까지 보나 (달력일)
 
 EST_TR, EST_PATH = 'HHPTJ04160200', '/uapi/domestic-stock/v1/quotations/investor-trend-estimate'
 RANK_TR, RANK_PATH = 'FHPTJ04400000', '/uapi/domestic-stock/v1/quotations/foreign-institution-total'
-# 기관 세부 (가집계 순위 응답 필드 → 표시 이름). 금액은 백만원
+# 세부 주체 (가집계 순위 응답 필드 → 표시 이름). 금액은 백만원. CORP 만 기관계 밖의 별도 주체다
+CORP = '기타법인'
+SUB_MIN = 100   # 1억 미만은 꼬리표에서 뺀다 (반올림하면 '-0' 으로 찍힌다)
 SUB = (('fund_ntby_tr_pbmn', '연기금'), ('ivtr_ntby_tr_pbmn', '투신'), ('insu_ntby_tr_pbmn', '보험'),
-       ('bank_ntby_tr_pbmn', '은행'), ('mrbn_ntby_tr_pbmn', '종금'), ('etc_orgt_ntby_tr_pbmn', '기타'))
-# 확정판 기관 세부 (flow_detail 열 → 이름). 금액은 백만원
-SUB_DB = (('pension', '연기금'), ('trust', '투신'), ('pef', '사모'), ('sec', '금투'), ('ins', '보험'), ('bank', '은행'))
-WHO = {'f': '외국인', 'o': '기관'}
+       ('bank_ntby_tr_pbmn', '은행'), ('mrbn_ntby_tr_pbmn', '종금'), ('etc_orgt_ntby_tr_pbmn', '기타단체'),
+       ('etc_corp_ntby_tr_pbmn', CORP))
+# 확정판 세부 주체 (flow_detail 열 → 이름). 금액은 백만원
+SUB_DB = (('pension', '연기금'), ('trust', '투신'), ('pef', '사모'), ('sec', '금투'), ('ins', '보험'), ('bank', '은행'), ('corp', CORP))
+WHOS = (('투신', '🏛'), ('외국인', '🌏'), ('연기금', '🏦'))   # 메시지 순서
+SUB_STREAK = {'투신': 5, '연기금': 6}   # targets codes 안의 연속 일수 자리
+# 순위 API 를 부르는 코드: 전체, 코스피, 코스닥, 업종. 첫 호출이 빈 코드는 건너뛴다
+SECTORS = ('0000', '0001', '1001') + tuple(f'{i:04d}' for i in range(2, 31)) + tuple(f'{i:04d}' for i in range(1002, 1051))
 
 log = logging.getLogger('flow_intraday')
 
@@ -162,7 +174,7 @@ def parse_sub(rows: List[dict]) -> Dict[str, Dict[str, float]]:
         code = r.get('mksc_shrn_iscd')
         if not code:
             continue
-        sub = {name: round(num(r.get(f)) / 100, 1) for f, name in SUB if abs(num(r.get(f)) or 0) >= 50}   # 0.5억 미만은 꼬리표에서 뺀다
+        sub = {name: round(num(r.get(f)) / 100, 1) for f, name in SUB if abs(num(r.get(f)) or 0) >= SUB_MIN}
         if sub:
             out[code] = sub
     return out
@@ -181,14 +193,20 @@ def scan(api: Kis, codes: List[str], gap: float = GAP) -> Dict[str, dict]:
     return series
 
 
-def scan_sub(api: Kis) -> Dict[str, Dict[str, float]]:
-    """기관 세부 꼬리표: 전체·코스닥 × 순매수·순매도 × 금액·수량 순위 (8번)"""
+def scan_sub(api: Kis, gap: float = GAP, prices_out: Optional[dict] = None) -> Dict[str, Dict[str, float]]:
+    """세부 주체: SECTORS × 순매수, 순매도 × 금액, 수량 순위. 한 번에 30종목까지만 와서 업종별로 나눠 부른다
+    (2026-12-14 실측: 240번 77초에 490종목, 기관 3억 이상 208종목 전부).
+    prices_out 에는 금액을 낸 가격(stck_prpr)을 담는다 — 직전 대비를 수량 기준으로 재려면 금액과 같은 때의 가격이 있어야 한다"""
     sub = {}
-    for iscd in ('0000', '1001'):
-        for sort in ('0', '1'):
-            for div in ('1', '0'):
-                sub.update(parse_sub(api.ranking(iscd, '2', sort, div)))
-                time.sleep(GAP)
+    for iscd in SECTORS:
+        for i, (sort, div) in enumerate((('0', '1'), ('0', '0'), ('1', '1'), ('1', '0'))):
+            rows = api.ranking(iscd, '2', sort, div)
+            time.sleep(gap)
+            if not rows and not i:
+                break
+            sub.update(parse_sub(rows))
+            if prices_out is not None:
+                prices_out.update({r['mksc_shrn_iscd']: num(r['stck_prpr']) for r in rows if num(r.get('stck_prpr'))})
     return sub
 
 
@@ -196,9 +214,10 @@ def scan_sub(api: Kis) -> Dict[str, Dict[str, float]]:
 # 대상·시세 (맥 DB)
 # ------------------------------------------------------------
 
-def streaks(conn, codes, upto: str) -> Dict[str, list]:
-    """upto 전날까지 외국인·기관 연속 순매수(+)·순매도(-) 일수 → {종목: [외국인, 기관]}"""
-    rows = conn.execute('SELECT code, date, frgn, org FROM flow_daily WHERE date < ? AND date >= ? ORDER BY date DESC',
+def streaks(conn, codes, upto: str, table: str = 'flow_daily', cols: tuple = ('frgn', 'org')) -> Dict[str, list]:
+    """upto 전날까지 연속 순매수(+), 순매도(-) 일수 → {종목: [cols 순서]}.
+    기본은 flow_daily 의 외국인, 기관. 투신과 연기금은 flow_detail 의 trust, pension"""
+    rows = conn.execute(f'SELECT code, date, {cols[0]}, {cols[1]} FROM {table} WHERE date < ? AND date >= ? ORDER BY date DESC',
                         (upto, (datetime.strptime(upto, '%Y-%m-%d') - timedelta(days=60)).strftime('%Y-%m-%d'))).fetchall()
     by = {}
     for code, _, f, o in rows:
@@ -283,12 +302,13 @@ def mac_targets(day: str) -> dict:
                 if r['shares'] and is_common(r['code'])}
         extra = sorted(c for c in flow_targets(conn) if c in meta and (meta[c]['mcap'] or 0) < FLOW_MIN_MCAP)
         st = streaks(conn, list(meta), day)
+        dst = streaks(conn, list(meta), day, 'flow_detail', ('trust', 'pension'))
         new = new_listings(conn, day, meta, ipo_listings(day))
     finally:
         conn.close()
-    codes = {c: [m['name'], m['market'], m['shares'], *st.get(c, [0, 0])] for c, m in meta.items()}
+    codes = {c: [m['name'], m['market'], m['shares'], *st.get(c, [0, 0]), *dst.get(c, [0, 0])] for c, m in meta.items()}
     for c, (name, mkt, sh, *_) in new.items():
-        codes.setdefault(c, [name, mkt, sh, 0, 0])
+        codes.setdefault(c, [name, mkt, sh, 0, 0, 0, 0])
     if new:
         log.info('최근 상장: %s', ', '.join(f'{v[0]}({v[4]}일째)' for v in new.values()))
     return {'date': day, 'v': TARGETS_V, 'extra': extra, 'codes': codes,
@@ -409,7 +429,7 @@ def merge_day(mine: dict, theirs: dict) -> dict:
         for w in ('f', 'o'):
             cur[w] = [a if a is not None else b for a, b in zip(cur[w], s.get(w) or [None] * 5)]
     out['series'] = ser
-    for k in ('sub', 'px'):
+    for k in ('sub', 'px', 'spx'):
         merged = dict(theirs.get(k) or {})
         for gb, v in (mine.get(k) or {}).items():
             merged.setdefault(gb, v)
@@ -487,41 +507,90 @@ def listed_txt(nth) -> str:
     return '상장 첫날' if nth == 1 else f'상장 {nth}일째'
 
 
-def line(i: int, r: dict, w: str, buy: bool, sub: Dict[str, float], prev_t: Optional[str]) -> str:
-    pct = r[w] / r['mcap'] * 100 if r['mcap'] else 0
-    head = f"{i} <b>{esc(r['name'])}</b>  <b>{eok(r[w])}</b> · 시총 {pct:.2f}% · {r['chg']:+.1f}%"
+def split_sub(sub: Dict[str, float]) -> tuple:
+    """세부 꼬리표 → ({기관 안 주체: 억}, 기타법인 억 또는 None)"""
+    return {k: v for k, v in sub.items() if k != CORP}, sub.get(CORP)
+
+
+def who_txt(sub: Dict[str, float], skip: Optional[str] = None, frgn: Optional[float] = None,
+            org: Optional[float] = None) -> str:
+    """같은 종목의 다른 주체: '외국인 -7, 연기금 +28 | 기타법인 +8'. skip 은 이 줄의 주체.
+    기관 안은 금액 큰 순 3개, 기타법인은 순위와 상관없이 뒤에. 세부가 없는 종목은 org(기관 합계)라도 적는다"""
+    inst, corp = split_sub(sub)
+    inst.pop(skip, None)
+    parts = [f'외국인 {frgn:+,.0f}'] if frgn is not None and abs(frgn) >= 1 else []
+    parts += [f'{k} {v:+,.0f}' for k, v in sorted(inst.items(), key=lambda kv: -abs(kv[1]))[:3]]
+    if not sub and org is not None and abs(org) >= 1:
+        parts.append(f'기관 {org:+,.0f}')
+    b = '' if corp is None else f'{CORP} {corp:+,.0f}'
+    return ' | '.join(x for x in (', '.join(parts), b) if x)
+
+
+def who_rows(day: dict, targets: dict, gb: int, prices: Dict[str, list], who: str) -> List[dict]:
+    """gb 시점 한 주체의 종목별 {v 금액(억), d 직전 대비, st 연속, tag 다른 주체, mcap, chg}"""
+    subs = day.get('sub') or {}
+    cur = subs.get(str(gb)) or {}
+    base = {r['code']: r for r in rows_at(day, targets, gb, prices)}
+    codes = targets.get('codes') or {}
+    new = targets.get('new') or {}
+    out = []
+    if who == '외국인':
+        for code, r in base.items():
+            if r.get('f') is None:
+                continue
+            tag = who_txt(cur.get(code) or {}, org=r.get('o'))
+            out.append({**r, 'v': r['f'], 'd': r.get('fd'), 'st': r.get('fs') or 0, 'tag': tag})
+        return out
+    prev = subs.get(str(gb - 1)) or {}
+    spx = day.get('spx') or {}
+    now_p, was_p = spx.get(str(gb)) or {}, spx.get(str(gb - 1)) or {}
+    for code, s in cur.items():
+        meta, px = codes.get(code), prices.get(code)
+        if who not in s or not meta or not px or not meta[2]:
+            continue
+        price, chg = px[0], px[1]
+        d = None
+        was = (prev.get(code) or {}).get(who)
+        if was is not None and now_p.get(code) and was_p.get(code):
+            d = s[who] - was * now_p[code] / was_p[code]   # 늘어난 수량 × 이번 가격 (가격이 올라 커진 몫은 뺀다)
+        k = SUB_STREAK[who]
+        out.append({'code': code, 'name': meta[0], 'mcap': price * meta[2] / 1e8, 'chg': chg, 'v': s[who], 'd': d,
+                    'st': meta[k] if len(meta) > k else 0, 'nth': new[code][1] if code in new else None,
+                    'tag': who_txt(s, skip=who, frgn=(base.get(code) or {}).get('f'))})
+    return out
+
+
+def line(i: int, r: dict, buy: bool, prev_t: Optional[str]) -> str:
+    pct = r['v'] / r['mcap'] * 100 if r['mcap'] else 0
+    head = f"{i} <b>{esc(r['name'])}</b>  <b>{eok(r['v'])}</b>, 시총 {pct:.2f}%, {r['chg']:+.1f}%"
     tail = []
-    if w == 'o' and sub:
-        tail.append(' · '.join(f'{k} {v:+,.0f}' for k, v in sorted(sub.items(), key=lambda kv: -abs(kv[1]))[:3]))
-    d = r.get(w + 'd')
+    d = r.get('d')
     if prev_t and d is not None and abs(d) >= 1:
         tail.append(f'{prev_t}比 {eok(d)}')
-    st = streak_txt(r.get(w + 's') or 0, buy) or listed_txt(r.get('nth'))
+    st = streak_txt(r.get('st') or 0, buy) or listed_txt(r.get('nth'))
     if st:
         tail.append(st)
-    return head + (f"\n    └ {' · '.join(tail)}" if tail else '')
+    return head + ''.join(f'\n    └ {x}' for x in (r.get('tag'), ', '.join(tail)) if x)
 
 
 def compose(day: dict, targets: dict, gb: int, prices: Dict[str, list]) -> List[str]:
-    """시점 하나의 메시지 (4,000자 넘으면 외국인·기관 두 통)"""
-    rows = rows_at(day, targets, gb, prices)
-    sub = (day.get('sub') or {}).get(str(gb)) or {}
+    """시점 하나에 3통: 투신, 외국인, 연기금 (각각 순매수와 순매도)"""
     prev_t = SLOTS.get(gb - 1) if gb > 2 else None
     d = datetime.strptime(day['date'], '%Y-%m-%d')
-    head = (f"📊 <b>장중 수급 잠정</b> · {d:%m/%d} <b>{SLOTS[gb]}</b> 입력분\n"
-            f"<i>시총 대비 순 · 금액 = 누적 순매수 수량 × 현재가</i>")
-    parts = []
-    for w, icon in (('o', '🏛'), ('f', '🌏')):
-        blk = []
+    out = []
+    for who, icon in WHOS:
+        note = '금액 = 누적 순매수 수량 × 현재가' if who == '외국인' else '금액 = 누적 순매수 대금'
+        if who == '투신':
+            note += ', 사모 포함 추정'
+        blk = [f"{icon} <b>{who} 수급 잠정</b> {d:%m/%d} <b>{SLOTS[gb]}</b> 입력분\n"
+               f"<i>시총 대비 순, {note}\n| 뒤 {CORP}은 기관 합계 밖</i>"]
+        rows = who_rows(day, targets, gb, prices, who)
         for buy, mark in ((True, '🔴 순매수'), (False, '🔵 순매도')):
-            picks = top(rows, w, buy)
-            blk.append(f"\n{icon} <b>{WHO[w]} {mark[2:]}</b> {mark[:1]}")
-            blk += [line(i, r, w, buy, sub.get(r['code']) or {}, prev_t) for i, r in enumerate(picks, 1)] or ['  (해당 없음)']
-        parts.append('\n'.join(blk))
-    one = head + '\n' + '\n'.join(parts)
-    if len(one) <= 4000:
-        return [one]
-    return [head + '\n' + parts[0], head + '\n' + parts[1]]
+            picks = top(rows, 'v', buy)
+            blk.append(f"\n{mark[:1]} <b>{who} {mark[2:]}</b>")
+            blk += [line(i, r, buy, prev_t) for i, r in enumerate(picks, 1)] or ['  (해당 없음)']
+        out.append('\n'.join(blk))
+    return out
 
 
 # ------------------------------------------------------------
@@ -575,7 +644,11 @@ def site_json(day: dict, targets: dict, prices: Dict[str, list]) -> dict:
         sub = next((((day.get('sub') or {}).get(str(g)) or {}).get(code) for g in sorted(gbs, reverse=True)
                     if ((day.get('sub') or {}).get(str(g)) or {}).get(code)), None)
         if sub:
-            r['sub'] = sub
+            inst, corp = split_sub(sub)
+            if inst:
+                r['sub'] = inst          # 기관 안의 주체만
+            if corp is not None:
+                r['corp'] = corp         # 기관 밖 기타법인
         fin = (day.get('final') or {}).get('rows', {}).get(code)
         if fin:
             r['fin'] = fin
@@ -667,9 +740,11 @@ def run(cloud: bool, store_dir: Optional[str], quotes: Optional[str], out: Optio
         return NO_WORK
     t0 = time.time()
     series = scan(api, scan_codes(targets, prices))
-    sub = scan_sub(api)
+    spx = {}
+    sub = scan_sub(api, prices_out=spx)
     log.info('%s 입력분: %d종목 %.0f초', SLOTS[gb], len(series), time.time() - t0)
     mine = {'date': day, 'at': now.strftime('%H:%M'), 'series': series, 'sub': {str(gb): sub},
+            'spx': {str(gb): {c: spx[c] for c in sub if c in spx}},   # 세부 금액을 낸 가격
             'px': {str(gb): {c: prices[c] for c in series if c in prices}}}
     for attempt in range(3):
         if attempt:
@@ -703,37 +778,88 @@ def run(cloud: bool, store_dir: Optional[str], quotes: Optional[str], out: Optio
     return 1
 
 
-def compose_final(day: dict, targets: dict, fin: Dict[str, dict]) -> List[str]:
-    """확정치 순위 + 마지막 잠정과 비교"""
-    codes = targets.get('codes') or {}
+def compose_final(day: dict, targets: dict, fin: Dict[str, dict], spikes: Optional[List[dict]] = None) -> List[str]:
+    """확정치 3통(투신, 외국인, 연기금, 괄호는 마지막 잠정) + 거래대금 급증 1통"""
     last = max((g for g in SLOTS if str(g) in (day.get('sent') or {})), default=None)
     px = ((day.get('px') or {}).get(str(last)) or {}) if last else {}
+    early = ((day.get('sub') or {}).get(str(last)) or {}) if last else {}
     d = datetime.strptime(day['date'], '%Y-%m-%d')
-    head = (f"✅ <b>수급 확정</b> · {d:%m/%d} 종가 기준\n"
-            f"<i>시총 대비 순 · 괄호는 {SLOTS[last]} 잠정</i>" if last else f"✅ <b>수급 확정</b> · {d:%m/%d} 종가 기준")
-    blocks = [head]
-    for w, icon in (('o', '🏛'), ('f', '🌏')):
+
+    def val(r, who):
+        return r.get('f') if who == '외국인' else (r.get('sub') or {}).get(who)
+
+    # 수집이 중간에 끊긴 날(수집기는 다시 안 받는다): 투신, 연기금 순위가 반쪽이라는 것을 알린다
+    missing = sum(r.get('detail') is False for r in fin.values())
+    short = (f'\n⚠️ 주체별 확정치를 {len(fin):,}종목 중 {len(fin) - missing:,}종목만 받음'
+             if missing > len(fin) * 0.1 else '')
+
+    out = []
+    for who, icon in WHOS:
+        note = f'시총 대비 순, 괄호는 {SLOTS[last]} 잠정' if last else '시총 대비 순'
+        if who == '투신':
+            note += '\n확정 투신은 사모를 뺀 값'
+        if who != '외국인':
+            note += short
+        blocks = [f"{icon} <b>{who} 수급 확정</b> {d:%m/%d} 종가 기준\n<i>{note}\n| 뒤 {CORP}은 기관 합계 밖</i>"]
         for buy in (True, False):
-            pick = [(c, r) for c, r in fin.items() if r.get(w) is not None and abs(r[w]) >= MIN_EOK and (r[w] > 0) == buy
-                    and r.get('mc')]
-            pick.sort(key=lambda cr: cr[1][w] / cr[1]['mc'], reverse=buy)
-            blocks.append(f"\n{icon} <b>{WHO[w]} {'순매수' if buy else '순매도'}</b> {'🔴' if buy else '🔵'}")
+            pick = [(c, r) for c, r in fin.items() if val(r, who) is not None and abs(val(r, who)) >= MIN_EOK
+                    and (val(r, who) > 0) == buy and r.get('mc')]
+            pick.sort(key=lambda cr: val(cr[1], who) / cr[1]['mc'], reverse=buy)
+            blocks.append(f"\n{'🔴' if buy else '🔵'} <b>{who} {'순매수' if buy else '순매도'}</b>")
             for i, (c, r) in enumerate(pick[:TOP], 1):
-                s = (day.get('series') or {}).get(c, {}).get(w) or []
-                q = s[last - 1] if last and len(s) >= last else None
-                was = f' (잠정 {eok(q * px[c][0] / 1e8)})' if q is not None and c in px else ''
-                txt = f"{i} <b>{esc(r['n'])}</b>  <b>{eok(r[w])}</b>{was} · 시총 {r[w] / r['mc'] * 100:.2f}% · {r['c']:+.1f}%"
-                if w == 'o' and r.get('sub'):
-                    txt += '\n    └ ' + ' · '.join(f'{k} {v:+,.0f}' for k, v in sorted(r['sub'].items(), key=lambda kv: -abs(kv[1]))[:3])
-                blocks.append(txt)
+                if who == '외국인':
+                    s = (day.get('series') or {}).get(c, {}).get('f') or []
+                    q = s[last - 1] if last and len(s) >= last else None
+                    was = q * px[c][0] / 1e8 if q is not None and c in px else None
+                else:
+                    was = (early.get(c) or {}).get(who)
+                was_txt = '' if was is None else f' (잠정 {eok(was)})'
+                txt = (f"{i} <b>{esc(r['n'])}</b>  <b>{eok(val(r, who))}</b>{was_txt}, "
+                       f"시총 {val(r, who) / r['mc'] * 100:.2f}%, {r['c']:+.1f}%")
+                tag = who_txt(r.get('sub') or {}, skip=who, frgn=None if who == '외국인' else r.get('f'))
+                blocks.append(txt + (f'\n    └ {tag}' if tag else ''))
             if not pick:
                 blocks.append('  (해당 없음)')
-    msg = '\n'.join(blocks)
-    return [msg] if len(msg) <= 4000 else [msg[:3990] + '\n…']
+        out.append('\n'.join(blocks))
+    if spikes:
+        out.append(compose_spikes(day['date'], spikes, fin))
+    return out
+
+
+def trading_spikes(conn, date: str, fin: Dict[str, dict], n: int = SPIKE_TOP) -> List[dict]:
+    """당일 거래대금이 직전 SPIKE_DAYS 거래일 평균의 몇 배인지 큰 순. 대상은 확정판과 같은 종목(fin).
+    과거는 price_daily, 당일은 price_daily 에 없으면(다음 날 아침에 들어온다) quote_live"""
+    days = [r[0] for r in conn.execute('SELECT DISTINCT date FROM price_daily WHERE date < ? ORDER BY date DESC LIMIT ?',
+                                       (date, SPIKE_DAYS))]
+    if len(days) < SPIKE_DAYS:
+        return []
+    avg = dict(conn.execute(f"SELECT code, AVG(trd_val) FROM price_daily WHERE date IN ({','.join('?' * len(days))}) "
+                            'AND trd_val > 0 GROUP BY code HAVING COUNT(*) = ?', (*days, SPIKE_DAYS)))
+    cur = dict(conn.execute('SELECT code, trd_val FROM price_daily WHERE date = ?', (date,)))
+    if not cur:
+        cur = dict(conn.execute('SELECT code, trd_val FROM quote_live WHERE date = ?', (date,)))
+    out = [{'code': c, 'val': cur[c], 'avg': avg[c], 'x': cur[c] / avg[c]}
+           for c in fin if avg.get(c) and (cur.get(c) or 0) >= SPIKE_MIN_VAL]
+    out.sort(key=lambda r: -r['x'])
+    return out[:n]
+
+
+def compose_spikes(date: str, spikes: List[dict], fin: Dict[str, dict]) -> str:
+    d = datetime.strptime(date, '%Y-%m-%d')
+    blocks = [f"🔥 <b>거래대금 급증</b> {d:%m/%d} 마감\n"
+              f"<i>직전 {SPIKE_DAYS}거래일 평균의 몇 배인지 큰 순, 당일 거래대금 {SPIKE_MIN_VAL:,}억 이상\n"
+              f"아래 줄은 순매수 금액(억)</i>\n"]
+    for i, s in enumerate(spikes, 1):
+        r = fin[s['code']]
+        txt = (f"{i} <b>{esc(r['n'])}</b>  <b>{s['x']:.1f}배</b>, 거래대금 {s['val']:,.0f}억 "
+               f"(평균 {s['avg']:,.0f}억), {r['c']:+.1f}%")
+        tag = who_txt(r.get('sub') or {}, frgn=r.get('f'))
+        blocks.append(txt + (f'\n    └ {tag}' if tag else ''))
+    return '\n'.join(blocks)
 
 
 def final_rows(conn, date: str, extra=(), fallback: Optional[Dict[str, tuple]] = None) -> Dict[str, dict]:
-    """flow_daily(수량·종가) + flow_detail(기관 세부, 백만원) → {종목: {n, c, mc, f, o, sub}}
+    """flow_daily(수량·종가) + flow_detail(세부 주체, 백만원) → {종목: {n, c, mc, f, o, sub}}
     시총 = 그날 종가 × 주식 수(price_daily 마지막 날). price_daily 는 다음 날 아침에야 그날 치가 들어와서(2026-12-01 확인)
     같은 날짜로 붙이면 저녁 확정판이 0종목이 된다. 등락률은 직전 거래일 종가 대비. 장중과 같은 1,000억 컷(+ extra).
     fallback {종목: (이름, 주식 수)} 은 price_daily 에 아직 없는 상장 첫날 종목 몫(targets.json 의 new)"""
@@ -754,13 +880,14 @@ def final_rows(conn, date: str, extra=(), fallback: Optional[Dict[str, tuple]] =
             continue
         chg = (close / prev[code] - 1) * 100 if prev.get(code) else 0.0
         r = {'n': name, 'c': round(chg, 2), 'mc': mcap, 'f': (f or 0) * close / 1e8, 'o': (o or 0) * close / 1e8}
+        r['detail'] = code in det    # 주체별 확정치를 받은 종목
         if code in det:
             dd = det[code]
             if dd[1] is not None:
                 r['f'] = dd[1] / 100
             if dd[2] is not None:
                 r['o'] = dd[2] / 100
-            sub = {name_: round(v / 100, 1) for (k, name_), v in zip(SUB_DB, dd[3:]) if v and abs(v) >= 50}
+            sub = {name_: round(v / 100, 1) for (k, name_), v in zip(SUB_DB, dd[3:]) if v and abs(v) >= SUB_MIN}
             if sub:
                 r['sub'] = sub
         out[code] = r
@@ -799,6 +926,12 @@ def final(force: bool = False) -> int:
         tg = store.read('targets.json')
         fb = {c: (tg['codes'][c][0], tg['codes'][c][2]) for c in (tg.get('new') or {}) if c in (tg.get('codes') or {})}
         fin = final_rows(conn, date, tg.get('extra') or (), fb)
+        if conn.execute('SELECT COUNT(*) FROM flow_detail WHERE date = ?', (date,)).fetchone()[0] < 100:
+            log.info('%s 주체별 확정치(flow_detail)가 아직 없음', date)   # 투신, 연기금 순위를 못 만든다
+            return NO_WORK
+        spikes = trading_spikes(conn, date, fin)
+        if not spikes:
+            log.warning('%s 거래대금 급증 목록이 비어 있음 (당일 거래대금이나 직전 %d거래일 시세 확인)', date, SPIKE_DAYS)
     finally:
         conn.close()
     if len(fin) < 100:
@@ -809,7 +942,7 @@ def final(force: bool = False) -> int:
     store.write(name, day)
     if store.push(f'{date} 확정판') not in ('ok', 'nochange'):
         return 1
-    ok = tg_send(compose_final(day, store.read('targets.json'), fin))
+    ok = tg_send(compose_final(day, store.read('targets.json'), fin, spikes))
     try:
         st = json.loads(STATE.read_text())
     except (OSError, ValueError):

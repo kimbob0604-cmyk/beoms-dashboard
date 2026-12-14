@@ -1,7 +1,7 @@
 // 수급 탭 '장중 잠정' 칸: data/flowi.json (flow_intraday.py ← KIS 외인기관 추정가집계, 2026-11-30)
 // - 증권사가 입력하는 시점(09:30 외국인만 · 10:00 · 11:20 · 13:20 · 14:30)마다 누적 순매수. 금액 = 수량 × 현재가(억)
 // - 시점·주체·방향·정렬을 고르면 표가 바뀐다. '흐름' 막대는 시점별 누적, '직전 대비'는 바로 앞 시점에서 늘어난 몫
-// - 기관 세부(연기금·투신 등)는 가집계 금액 상위 종목에만 있다. 저녁에 확정치가 들어오면 '확정' 열이 생긴다
+// - 기관 세부(연기금, 투신 등)와 기타법인(기관 밖, r.corp)은 가집계 금액 상위 종목에만 있다. 저녁에 확정치가 들어오면 '확정' 열이 생긴다
 // - 확정치가 들어왔거나 지난 거래일 자료면 칸을 한 줄(details 닫힘)로 접는다. 장중에는 그대로 펼친다
 // 고른 값은 이 브라우저에만 저장한다 (수급 탭 날짜·필터와 따로 — 장중 칸은 늘 가장 최근 거래일)
 (() => {
@@ -60,11 +60,13 @@
       </div>
       <div class="tbl-wrap"><table class="tbl fi" data-nosort><thead><tr><th>#</th><th>종목</th><th class="num">${W} ${t}</th><th class="num">÷ 시총</th>
         <th class="num">등락</th><th class="num" title="바로 앞 입력 시점에서 늘어난 몫">직전 대비</th><th>흐름</th>
-        ${st.who === 'o' ? '<th>기관 세부</th>' : ''}<th>연속</th>${D.final ? '<th class="num">확정</th>' : ''}</tr></thead>
+        ${st.who === 'o' ? '<th title="기타법인은 기관 합계에 안 들어갑니다">기관 세부 | 기타법인</th>' : ''}<th>연속</th>${D.final ? '<th class="num">확정</th>' : ''}</tr></thead>
       <tbody>${shown.map((r, i) => {
         const p = prev(r, st.who, gi), d = p == null ? null : r.v - p;
-        const sub = st.who === 'o' && r.sub ? Object.entries(r.sub).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
-          .map(([k, v]) => `${k} <b class="${U.cls(v)}">${v > 0 ? '+' : ''}${Math.round(v)}</b>`).join(' · ') : '';
+        const part = ([k, v]) => `${k} <b class="${U.cls(v)}">${v > 0 ? '+' : ''}${Math.round(v)}</b>`;
+        const sub = st.who !== 'o' ? '' : [
+          Object.entries(r.sub || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(part).join(', '),
+          r.corp == null ? '' : part(['기타법인', r.corp])].filter(Boolean).join(' | ');
         const fin = r.fin ? r.fin[st.who] : null;
         return `<tr><td class="muted">${i + 1}</td><td class="name-cell">${Stock.link({ c: r.code, n: r.n })} <span class="muted small">${r.m === 'KOSDAQ' ? '코스닥' : '코스피'} ${U.eok(r.mc)}</span></td>
           <td class="num"><b class="${U.cls(r.v)}">${U.eok(r.v, true)}</b></td><td class="num"><b>${(r.v / r.mc * 100).toFixed(2)}%</b></td>

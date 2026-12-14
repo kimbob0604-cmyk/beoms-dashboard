@@ -76,11 +76,26 @@ class SlotTest(unittest.TestCase):
         s = F.parse_sub([{'mksc_shrn_iscd': '039490', 'fund_ntby_tr_pbmn': '12000', 'insu_ntby_tr_pbmn': '30'}])
         self.assertEqual(s, {'039490': {'연기금': 120.0}})
 
+    def test_corp_is_separate_from_institution(self):
+        """기타법인은 기관계 밖: 투신에 섞지 않고 '|' 뒤에 따로, 1억 미만(-0)은 뺀다"""
+        s = F.parse_sub([{'mksc_shrn_iscd': '340450', 'ivtr_ntby_tr_pbmn': '4374', 'insu_ntby_tr_pbmn': '-50',
+                          'etc_orgt_ntby_tr_pbmn': '0', 'etc_corp_ntby_tr_pbmn': '743'}])['340450']
+        self.assertEqual(s, {'투신': 43.7, '기타법인': 7.4})
+        self.assertEqual(F.who_txt(s), '투신 +44 | 기타법인 +7')
+        big = {'투신': 10.0, '연기금': 9.0, '보험': 8.0, '은행': 7.0, '기타법인': 2.0}
+        self.assertEqual(F.who_txt(big), '투신 +10, 연기금 +9, 보험 +8 | 기타법인 +2')   # 금액이 작아도 빠지지 않는다
+        self.assertEqual(F.who_txt({'기타법인': -12.0}), '기타법인 -12')
+        t = {'date': DAY, 'codes': TARGETS['codes']}
+        day = {'date': DAY, 'series': {'039490': {'f': [0] * 5, 'o': [None, 1, 2, 3, 100_000]}},
+               'sub': {'5': {'039490': {'투신': 43.7, '기타법인': 7.4}}}}
+        row = F.site_json(day, t, PRICES)['rows']['039490']
+        self.assertEqual((row['sub'], row['corp']), ({'투신': 43.7}, 7.4))
+
 
 class ComposeTest(unittest.TestCase):
     def day(self):
         api = FakeApi()
-        return {'date': DAY, 'series': F.scan(api, list(TARGETS['codes']), gap=0), 'sub': {'5': F.scan_sub(api)}, 'sent': {}}
+        return {'date': DAY, 'series': F.scan(api, list(TARGETS['codes']), gap=0), 'sub': {'5': F.scan_sub(api, gap=0)}, 'sent': {}}
 
     def test_amounts_and_rank(self):
         rows = {r['code']: r for r in F.rows_at(self.day(), TARGETS, 5, PRICES)}
@@ -90,17 +105,43 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual([r['code'] for r in buy], ['039490'])
         self.assertEqual([r['code'] for r in F.top(list(rows.values()), 'f', True)], ['000660'])   # 작은회사 1억은 잡음이라 뺀다
 
-    def test_message_bold_and_tags(self):
-        msgs = F.compose(self.day(), TARGETS, 5, PRICES)
-        self.assertEqual(len(msgs), 1)
-        m = msgs[0]
-        self.assertIn('<b>14:30</b>', m)
-        self.assertIn('<b>키움증권</b>  <b>+242억</b>', m)
-        self.assertIn('연기금 +120 · 투신 +80', m)
-        self.assertIn('13:20比 +34억', m)
-        self.assertIn('4일째 매수 이어감', m)       # 기관 연속 매수 4일
-        self.assertIn('<b>SK하이닉스</b>  <b>+8,922억</b>', m)
-        self.assertIn('2일째 매수 이어감', m)
+    def test_three_messages_by_investor(self):
+        """한 시점에 3통: 투신, 외국인, 연기금. 각 통은 그 주체의 순매수, 순매도이고 다른 주체는 아래 줄에"""
+        day = self.day()
+        day['sub']['4'] = {'039490': {'연기금': 100.0, '투신': 40.0}}
+        day['spx'] = {'4': {'039490': 200_000}, '5': {'039490': 230_000}}
+        m = F.compose(day, TARGETS, 5, PRICES)
+        self.assertEqual([x.split('</b>')[0] for x in m], ['🏛 <b>투신 수급 잠정', '🌏 <b>외국인 수급 잠정', '🏦 <b>연기금 수급 잠정'])
+        for x in m:
+            self.assertIn('<b>14:30</b>', x)
+            self.assertNotIn('·', x)
+        self.assertIn('<b>키움증권</b>  <b>+80억</b>', m[0])
+        self.assertIn('└ 외국인 -23, 연기금 +120\n', m[0])
+        self.assertIn('13:20比 +34억', m[0])     # 40억(20만원) → 80억(23만원): 늘어난 수량만 34억
+        self.assertIn('<b>SK하이닉스</b>  <b>+8,922억</b>', m[1])
+        self.assertIn('2일째 매수 이어감', m[1])
+        self.assertIn('<b>키움증권</b>  <b>+120억</b>', m[2])
+        self.assertIn('└ 외국인 -23, 투신 +80\n', m[2])
+        self.assertIn('13:20比 +5.0억', m[2])
+
+    def test_sub_streak_from_targets(self):
+        t = {'date': DAY, 'codes': {'039490': ['키움증권', 'KOSPI', 25_000_000, -3, 4, 6, -2]}}
+        day = {'date': DAY, 'series': {}, 'sub': {'5': {'039490': {'연기금': 120.0, '투신': 80.0}}}}
+        self.assertEqual(F.who_rows(day, t, 5, PRICES, '투신')[0]['st'], 6)
+        self.assertEqual(F.who_rows(day, t, 5, PRICES, '연기금')[0]['st'], -2)
+
+    def test_scan_sub_sweeps_sectors(self):
+        seen = []
+
+        class Api:
+            def ranking(self, iscd, etc, sort, div='1'):
+                seen.append((iscd, sort, div))
+                if iscd == '0013':
+                    return [{'mksc_shrn_iscd': '000660', 'fund_ntby_tr_pbmn': '500'}]
+                return []
+        self.assertEqual(F.scan_sub(Api(), gap=0), {'000660': {'연기금': 5.0}})
+        self.assertEqual(len([x for x in seen if x[0] == '0013']), 4)
+        self.assertEqual(len([x for x in seen if x[0] == '0002']), 1)   # 빈 코드는 한 번만 부르고 넘어간다
 
     def test_site_json(self):
         s = F.site_json(self.day(), TARGETS, PRICES)
@@ -134,6 +175,41 @@ class FinalTest(unittest.TestCase):
         self.assertAlmostEqual(rows['A']['c'], 10.0)             # 직전 종가 10,000 대비
         self.assertEqual((rows['A']['f'], rows['A']['o']), (12.0, -6.0))   # KIS 세부 금액(백만원)이 있으면 그것
         self.assertIn('B', F.final_rows(conn, '2026-12-01', extra=['B']))
+        conn.execute("UPDATE flow_detail SET trust = 300, corp = 900")
+        r = F.final_rows(conn, '2026-12-01')['A']
+        self.assertEqual(r['sub'], {'투신': 3.0, '기타법인': 9.0})
+        msgs = F.compose_final({'date': '2026-12-01'}, {}, {'A': r})
+        self.assertEqual(len(msgs), 3)
+        self.assertIn('<b>큰회사</b>  <b>+3.0억</b>', msgs[0])          # 투신 순매수
+        self.assertIn('외국인 +12 | 기타법인 +9', msgs[0])
+        self.assertIn('<b>큰회사</b>  <b>+12억</b>', msgs[1])           # 외국인
+        self.assertIn('투신 +3 | 기타법인 +9', msgs[1])
+        self.assertNotIn('·', ''.join(msgs))
+        self.assertNotIn('만 받음', ''.join(msgs))
+        half = {'A': r, 'B': {**r, 'detail': False, 'sub': {}}}
+        msgs = F.compose_final({'date': '2026-12-01'}, {}, half)
+        self.assertIn('주체별 확정치를 2종목 중 1종목만 받음', msgs[0])
+        self.assertIn('만 받음', msgs[2])
+        self.assertNotIn('만 받음', msgs[1])   # 외국인은 flow_daily 값이 있다
+
+    def test_trading_spikes(self):
+        """직전 20거래일 평균 대비 배수 순, 거래대금 100억 미만과 이력이 모자란 종목은 뺀다. 당일은 quote_live"""
+        conn = sqlite3.connect(':memory:')
+        conn.execute('CREATE TABLE price_daily (date TEXT, code TEXT, trd_val REAL)')
+        conn.execute('CREATE TABLE quote_live (code TEXT, date TEXT, trd_val REAL)')
+        for i in range(1, 21):
+            for code, v in (('A', 100), ('B', 50), ('C', 1), ('D', 100)):
+                if code != 'D' or i > 5:
+                    conn.execute('INSERT INTO price_daily VALUES (?,?,?)', (f'2026-11-{i:02d}', code, v))
+        conn.executemany('INSERT INTO quote_live VALUES (?, ?, ?)',
+                         [(c, '2026-12-01', v) for c, v in (('A', 300), ('B', 400), ('C', 90), ('D', 999))])
+        fin = {c: {'n': c, 'c': 1.0, 'mc': 2000, 'f': 5.0, 'o': 0.0, 'sub': {'연기금': 3.0}} for c in 'ABCD'}
+        got = F.trading_spikes(conn, '2026-12-01', fin)
+        self.assertEqual([(r['code'], round(r['x'], 1)) for r in got], [('B', 8.0), ('A', 3.0)])
+        msg = F.compose_final({'date': '2026-12-01'}, {}, fin, got)[-1]
+        self.assertIn('<b>B</b>  <b>8.0배</b>, 거래대금 400억 (평균 50억)', msg)
+        self.assertIn('└ 외국인 +5, 연기금 +3', msg)
+        self.assertNotIn('·', msg)
 
 
 class NewListingTest(unittest.TestCase):
@@ -193,8 +269,8 @@ class NewListingTest(unittest.TestCase):
         self.assertAlmostEqual(rows['0091L0']['mcap'], 48_250 * 10_598_414 / 1e8)
         self.assertAlmostEqual(rows['0091L0']['f'], 100_000 * 48_250 / 1e8)   # 48.25억
         self.assertEqual(F.top(list(rows.values()), 'f', True)[0]['code'], '0091L0')   # 시총 대비 0.94% → 1위
-        m = F.compose(day, targets, 3, prices)[0]
-        self.assertIn('<b>엔키화이트햇</b>  <b>+48억</b> · 시총 0.94%', m)
+        m = F.compose(day, targets, 3, prices)[1]   # 외국인
+        self.assertIn('<b>엔키화이트햇</b>  <b>+48억</b>, 시총 0.94%', m)
         self.assertIn('상장 첫날', m)
         self.assertEqual(F.site_json(day, targets, prices)['rows']['0091L0']['nl'], 1)
 
@@ -202,9 +278,9 @@ class NewListingTest(unittest.TestCase):
         self.assertEqual(F.listed_txt(1), '상장 첫날')
         self.assertEqual(F.listed_txt(3), '상장 3일째')
         self.assertEqual(F.listed_txt(None), '')
-        r = {'name': 'A', 'f': 10.0, 'mcap': 1000, 'chg': 1.0, 'fs': 2, 'nth': 3}
-        self.assertIn('2일째 매수 이어감', F.line(1, r, 'f', True, {}, None))   # 연속 이력이 있으면 그것 먼저
-        self.assertNotIn('상장', F.line(1, r, 'f', True, {}, None))
+        r = {'name': 'A', 'v': 10.0, 'mcap': 1000, 'chg': 1.0, 'st': 2, 'nth': 3}
+        self.assertIn('2일째 매수 이어감', F.line(1, r, True, None))   # 연속 이력이 있으면 그것 먼저
+        self.assertNotIn('상장', F.line(1, r, True, None))
 
     def test_missing_ipo_db(self):
         self.assertEqual(F.ipo_listings(self.DAY, Path('/nonexistent/ipo.db')), {})
@@ -249,6 +325,7 @@ class StoreTest(unittest.TestCase):
         self._send, F.tg_send = F.tg_send, lambda texts: self.sent.append(texts) or True
         self._local, F.mark_local = F.mark_local, lambda *a: None
         self._ld, F.local_done = F.local_done, lambda day: set()
+        self._sub, F.scan_sub = F.scan_sub, lambda api, gap=0, prices_out=None, f=F.scan_sub: f(api, 0, prices_out)   # 업종 조회 대기 없이
         self._lock, F.lock = F.lock, lambda name: object()   # 맥에서 실제 실행이 잠금을 쥐고 있어도 시험은 돈다
         self.quotes = base / 'quotes.json'
         import json
@@ -257,6 +334,7 @@ class StoreTest(unittest.TestCase):
 
     def tearDown(self):
         F.tg_send, F.mark_local, F.local_done, F.lock = self._send, self._local, self._ld, self._lock
+        F.scan_sub = self._sub
         self.tmp.cleanup()
 
     def go(self, store, cloud, now):
