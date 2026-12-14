@@ -1,0 +1,10 @@
+{
+  "sites": [
+    {
+      "name": "예시",
+      "url": "https://example.github.io/site/",
+      "stamps": [{"file": "data/home.json", "key": "built", "max_weekdays": 1}],
+      "size": {"repo": "owner/repo", "branch": "gh-pages", "max_mb": 900}
+    }
+  ]
+}
