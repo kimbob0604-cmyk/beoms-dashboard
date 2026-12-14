@@ -390,17 +390,30 @@ class Hist:
 
 # ---------- 기준일 고르기 ----------
 
-BASIS_BACK = 4   # 최신 종가일의 PDF 가 아직 없으면 이만큼까지 앞 거래일로
+BASIS_BACK = 12   # 최신 종가일이 못 쓸 때 이만큼까지 앞 거래일로
+
+
+def includes_new(P: dict, cfg: dict) -> bool:
+    """PDF 에 편입 예정 종목이 절반 넘게 이미 들어 있으면 리밸런싱 뒤 구성이라 추정에 쓰면 안 됨"""
+    new = [x[0] for x in cfg['in']]
+    return bool(new) and sum(c in P for c in new) * 2 > len(new)
 
 
 def pick_basis(ev: dict, hist: Hist, dates: dict):
-    """모든 지수의 target PDF 가 있는 가장 최근 거래일. 없으면 None.
-    PDF 는 다음 거래일 날짜로 들어와서, 저녁 실행 때는 당일 종가 기준 것이 아직 없을 수 있다"""
+    """(기준일, None) 또는 (None, 사유). 사유는 'missing'(PDF 없음) 또는 'after'(모두 편입 뒤 구성).
+    PDF 는 다음 거래일 날짜로 들어와서, 저녁 실행 때는 당일 종가 기준 것이 아직 없을 수 있다.
+    적용일 무렵부터는 새 PDF 가 편입 뒤 구성이므로 그 전 마지막 기준일에 머문다"""
+    why = 'missing'
     for d in hist.recent(BASIS_BACK):
         px, _ = hist.on(d)
-        if all(pdf_on_basis(cfg['target_pdf'], d, px, dates)[0] for cfg in ev['index'].values()):
-            return d
-    return None
+        got = [(pdf_on_basis(cfg['target_pdf'], d, px, dates)[0], cfg) for cfg in ev['index'].values()]
+        if not all(P for P, _ in got):
+            continue
+        if any(includes_new(P, cfg) for P, cfg in got):
+            why = 'after'
+            continue
+        return d, None
+    return None, why
 
 
 # ---------- 한 기준일 계산 ----------
@@ -541,12 +554,15 @@ def main(argv=None) -> int:
     hist = Hist()
     names = sorted({n for cfg in ev['index'].values() for n in [cfg['target_pdf']] + cfg['same_ff_pdfs'] + cfg.get('capped_pdfs', [])})
     dates = pdf_dates(names)
-    basis = a.date or pick_basis(ev, hist, dates)
+    basis, why = (a.date, None) if a.date else pick_basis(ev, hist, dates)
     if not basis:
+        if why == 'after':
+            print('편입 뒤 구성만 남음: 추정은 지난 파일 그대로 둠')
+            return 4
         print(f'최근 {BASIS_BACK}거래일 어느 날도 PDF 가 없음 (ETF PDF 수집 확인)')
         return 1
     if not a.date and basis != hist.latest():
-        print(f'{hist.latest()} 종가 기준 PDF 가 아직 없음: {basis} 기준으로 계산')
+        print(f'{hist.latest()} 종가 기준으로 쓸 PDF 가 없음(미수신 또는 편입 뒤 구성): {basis} 기준으로 계산')
     codes = {x[0] for cfg in ev['index'].values() for x in cfg['in'] + cfg['out']}
     px, _ = hist.on(basis)
     for cfg in ev['index'].values():

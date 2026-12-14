@@ -48,7 +48,13 @@ def weekdays_since(day: date, today: date) -> int:
 
 def stamp_date(text: str):
     """'2026-12-14T21:43:45', '2026-11-16 01:26' 같은 값의 날짜. 없으면 None"""
-    m = re.search(r'(\d{4})-(\d{2})-(\d{2})', str(text or ''))
+    text = str(text or '')
+    if re.search(r'T.*(Z|\+00:?00)$', text):   # UTC 표기는 한국 날짜로
+        try:
+            return datetime.fromisoformat(text.replace('Z', '+00:00')).astimezone(KST).date()
+        except ValueError:
+            pass
+    m = re.search(r'(\d{4})-(\d{2})-(\d{2})', text)
     return date(*map(int, m.groups())) if m else None
 
 
@@ -75,7 +81,7 @@ def local_links(html: str, base: str) -> list:
         u = urlsplit(urljoin(base, v))
         if u.netloc == root.netloc and u.path.startswith(root.path.rsplit('/', 1)[0] + '/'):
             out.append(u._replace(fragment='').geturl())
-    return sorted(set(out))[:MAX_LINKS]
+    return sorted(set(out))
 
 
 def check_site(site: dict, today: date) -> dict:
@@ -85,6 +91,9 @@ def check_site(site: dict, today: date) -> dict:
     if status != 200:
         return {'name': name, 'ok': False, 'info': '', 'problems': [f'첫 화면 응답 {status or "연결 실패"}']}
     links = local_links(body.decode('utf-8', 'replace'), url)
+    if len(links) > MAX_LINKS:
+        info.append(f'링크 {len(links)}개 중 {MAX_LINKS}개만 확인')
+        links = links[:MAX_LINKS]
     with ThreadPoolExecutor(8) as ex:
         for link, (s, _, _) in zip(links, ex.map(lambda x: fetch(x, 'HEAD'), links)):
             if s != 200:
@@ -124,8 +133,10 @@ def check_site(site: dict, today: date) -> dict:
             info.append(f'배포본 {mb:,.0f}MB{" 이상(목록 잘림)" if tree.get("truncated") else ""}')
             if mb > size['max_mb']:
                 problems.append(f'배포본 {mb:,.0f}MB 가 한도 {size["max_mb"]:,}MB 초과')
+            if tree.get('truncated'):
+                problems.append('배포 목록이 잘려 용량을 다 못 셈')
         else:
-            info.append(f'용량 확인 실패({s})')
+            problems.append(f'용량 확인 실패({s})')
     return {'name': name, 'ok': not problems, 'info': ', '.join(info), 'problems': problems}
 
 

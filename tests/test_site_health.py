@@ -13,6 +13,7 @@ class DateTest(unittest.TestCase):
     def test_stamp_shapes(self):
         self.assertEqual(S.stamp_date('2026-11-16 01:26'), date(2026, 11, 16))
         self.assertIsNone(S.stamp_date(None))
+        self.assertEqual(S.stamp_date('2026-12-14T20:00:00Z'), date(2026, 12, 15))
 
 
 class LinkTest(unittest.TestCase):
