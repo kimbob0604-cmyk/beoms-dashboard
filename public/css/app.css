@@ -1357,5 +1357,7 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
   .fm-ctl .seg { flex-wrap: wrap; }
   .rb-chk, .por { overflow-x: auto; }
   .hx-sec { white-space: nowrap; }
+  .sec-title .ef-old { white-space: normal; }
+  .sm-dcard { min-width: 0; overflow-x: auto; }
   .hx-row { grid-template-columns: 80px 72px 56px minmax(0, 1fr); }
 }
