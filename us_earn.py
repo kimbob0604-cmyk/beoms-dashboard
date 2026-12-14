@@ -9,6 +9,7 @@
   python3 us_earn.py calls [--dry] [--force] 최근 보낸 회사 중 Motley Fool 녹취록이 새로 올라온 것만 '컨콜 보강'
   python3 us_earn.py catchup [--dry]          맥 로그인 때: 꺼져 있던 동안 건너뛴 아침 요약(최근 4일)·장전·발표 예정을 따라잡음 (2026-12-07)
   python3 us_earn.py upcoming [--date ...] [--dry] [--force]  18:00 그날(미국) 발표 예정 — 오늘 밤 장전·내일 새벽 장후 (2026-12-03)
+  python3 us_earn.py weekly [--date ...] [--dry] [--force]  토 10:00 지난주 복기 + 다음 주 일정 두 통 (us_earn_weekly.py, 2026-12-14)
 
   --dry: 보내지 않고 화면과 logs/us_earn_preview/ 에만 남긴다. --force: 이미 보낸 것도 다시 만든다.
 
@@ -110,7 +111,23 @@ def connect():
     c.execute('CREATE TABLE IF NOT EXISTS sent (key TEXT PRIMARY KEY, kind TEXT, d TEXT, sym TEXT, at TEXT, body TEXT, meta TEXT)')
     # 발표 전 스냅샷 (18시 upcoming 이 찍는다): 섹터·주가·분기 EPS(GAAP·조정)·Trailing PER. 발표 뒤 멀티플 변화의 '전' 값
     c.execute('CREATE TABLE IF NOT EXISTS pre (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
+    # 그날 나스닥 캘린더 (18시 upcoming, 실적 글 실행이 적는다): 발표가 지나면 장전/장후가 지워져(na) 주간 정리본에서 쓸 수 없다
+    c.execute('CREATE TABLE IF NOT EXISTS cal (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
     return c
+
+
+def save_cal(c, d: date, rows: list) -> None:
+    """장전/장후가 적힌 줄을 시각이 지워진(na) 줄로 덮지 않는다"""
+    old = load_cal(c, d)
+    at = datetime.now(KST).isoformat(timespec='minutes')
+    new = [r for r in rows if r['time'] in ('pre', 'post') or r['sym'] not in old]
+    c.executemany('INSERT OR REPLACE INTO cal VALUES (?,?,?,?)', [(str(d), r['sym'], at, json.dumps(
+        {k: r.get(k) for k in ('sym', 'name', 'time', 'mcap', 'fq')}, ensure_ascii=False)) for r in new])
+    c.commit()
+
+
+def load_cal(c, d: date) -> dict:
+    return {s: json.loads(x) for s, x in c.execute('SELECT sym, data FROM cal WHERE d=?', (str(d),))}
 
 
 def was_sent(c, key: str) -> bool:
@@ -618,10 +635,11 @@ REPORT_FMT = """JSON 칸 (칸마다 줄 수 상한을 지킨다. 쓸 게 없으�
 - kpis: 핵심 성장 지표 4~7개. [{"name": "Atlas 매출", "now": "+29%", "prev": "+29%", "dir": "up|down|flat|null"}]
         now = 이번 분기 YoY (또는 수치), prev = 직전 분기 같은 지표 (없으면 null), dir = 직전 분기 대비 가속 up / 둔화 down / 비슷 flat
 - guide: 회사가 이번에 준 가이던스 숫자 (매출·EPS 우선, 최대 6개).
-        [{"label": "4Q", "span": "q|y", "metric": "rev|eps|other", "name": "매출", "period_end": "2027-01", "low": 814, "high": 819, "unit": "M|B|$|%",
+        [{"label": "4Q", "span": "q|y", "metric": "rev|eps|other", "name": "매출", "period_end": "2027-01", "low": 814, "high": 819, "unit": "M|B|$|%", "cur": "$",
           "prior_low": null, "prior_high": null, "note": "YoY +17~18%"}]
         span = 분기 가이던스 q / 연간 가이던스 y. period_end = 그 가이던스 기간이 끝나는 해-월.
-        metric: rev 는 '전사 총매출' 가이던스일 때만, eps 는 '주당순이익' 가이던스일 때만 (컨센과 바로 비교한다). 제품 매출·사업부 매출·마진 등은 other. rev 는 unit M(백만)·B(십억), eps 는 unit $. 이전 가이던스가 보도자료에 있으면 prior_low/high
+        metric: rev 는 '전사 총매출' 가이던스일 때만, eps 는 '주당순이익' 가이던스일 때만 (컨센과 바로 비교한다). 제품 매출·사업부 매출·마진 등은 other. rev 는 unit M(백만)·B(십억), eps 는 unit $.
+        cur = 보도자료의 통화 기호($, €, £, C$, RMB). 금액이 아니면(생산량, 대수, %) null 로 두고 unit 에 단위(lb, 톤, 대)를, low/high 에 줄이지 않은 수를 적는다. 이전 가이던스가 보도자료에 있으면 prior_low/high
 - margin: 마진·현금 2~3줄 (예: '영업이익률 20.6% (전년 19.6%, 직전 분기 24%)')
 - segments: 사업부·제품군 한 줄씩 최대 5개 (예: '데이터센터 $2,650M · 비중 84% · +75% (직전 +46%)'). 사업부가 하나면 배포 형태·제품 구분으로
 - good: 좋았던 점 3~4줄, watch: 볼 것 3~4줄 — '짧은 태그: 내용' 꼴 (예: '수주 감속: cRPO +73% → +52%')
@@ -723,7 +741,8 @@ def clean(x) -> str:
     """claude 줄 → 화면용: '(계산치)' 표시는 지우고, 모호한 말이 든 줄은 버린다"""
     if not isinstance(x, str):
         return ''
-    x = re.sub(r'\s*\(계산치\)|,?\s*계산치', '', x).strip(' -•·')
+    x = re.sub(r'\s*\(계산치\)|,?\s*계산치', '', x).strip(' \u2022\u00b7').rstrip(' -')
+    x = re.sub(r'^-+(?![\d.$€£¥])\s*', '', x)          # 글머리 '- ' 만 떼고 '-19%', '-$67M' 의 마이너스는 남긴다 (12/07~10 LULU, TOL 등에서 부호가 빠짐)
     return '' if not x or VAGUE.search(x) else x
 
 
@@ -744,24 +763,39 @@ def kpi_lines(j: dict) -> list:
     return out
 
 
+def guide_cur(g: dict) -> str:
+    """가이던스 통화 기호. 금액이 아니면(생산량, 대수) 빈 문자열. 예전 글에는 cur 칸이 없어 note, 이름에서 읽는다"""
+    if 'cur' in g:
+        return str(g['cur'] or '')
+    t = f'{g.get("name") or ""} {g.get("note") or ""}'
+    if g.get('metric') not in ('rev', 'eps') and re.search(r'생산|출하량|판매량|물량|대수|\d\s*(?:lb|톤|대|건|명)\b', t):
+        return ''
+    m = re.search(r'(€|£|¥|C\$|RMB)\s*기준', t)
+    return m.group(1) if m else '$'
+
+
 def guide_lines(j: dict) -> list:
     out = []
     for g in (j.get('guide') or [])[:6]:
         if not isinstance(g, dict) or g.get('low') is None:
             continue
-        unit = str(g.get('unit') or '')
+        unit, cur = str(g.get('unit') or ''), guide_cur(g)
+        if not cur and unit in ('M', 'B') and re.search('백만|십억', str(g.get('name') or '')):
+            unit = ''                                             # 이름에 이미 단위가 있다: '생산량(백만lb)'
         def f(v):
             v = float(v)
-            if unit == '$':
-                return money_eps(v)
             if unit == '%':
                 return f'{v:g}%'
-            return f'${v:,.{0 if v >= 100 else 1}f}{unit}' if unit in ('M', 'B') else f'{v:g}'
+            if unit == '$' or (g.get('metric') == 'eps' and cur):
+                return money_eps(v).replace('$', cur or '$')
+            if cur and unit in ('M', 'B'):
+                return f'{"-" if v < 0 else ""}{cur}{abs(v):,.{0 if abs(v) >= 100 else 1}f}{unit}'
+            return f'{v:,.10g}{unit}'
         try:
-            rng = f(g['low']) if g.get('high') in (None, g['low']) else f'{f(g["low"])}~{f(g["high"]).lstrip("$")}'
+            rng = f(g['low']) if g.get('high') in (None, g['low']) else f'{f(g["low"])}~{f(g["high"]).removeprefix(cur or "$")}'
             line = f'{clean(g.get("label") or "")} {clean(g.get("name") or "")}  {rng}'.strip()
             if g.get('prior_low') is not None:
-                pr = f(g['prior_low']) if g.get('prior_high') in (None, g['prior_low']) else f'{f(g["prior_low"])}~{f(g["prior_high"]).lstrip("$")}'
+                pr = f(g['prior_low']) if g.get('prior_high') in (None, g['prior_low']) else f'{f(g["prior_low"])}~{f(g["prior_high"]).removeprefix(cur or "$")}'
                 line += f' (기존 {pr})'
         except (TypeError, ValueError):
             continue
@@ -934,6 +968,7 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
         print(f'{okey} 이미 보냄 — 건너뜀 (--force 로 다시)')
         return 0
     rows = calendar(d)
+    save_cal(c, d, rows)
     print(f'{d} ({WD[d.weekday()]}, ET) 나스닥 캘린더 {len(rows)}종목, 실행 {mode}')
     if only:
         rows = [r for r in rows if r['sym'] in only]
@@ -1383,12 +1418,13 @@ def cons_lines(r: dict, j: dict) -> list:
     rv = sa.get('rev') or {}
     if rv.get('actual') is not None and rv.get('cons'):
         v = surprise(rv['actual'], rv['cons'])
-        L.append(f'{mark_icon(v)} 매출 {money_amt(rv["actual"])} vs {money_amt(rv["cons"])} ({pct(v)})')
+        cur = rv.get('cur') or '$'
+        L.append(f'{mark_icon(v)} 매출 {money_amt(rv["actual"])} vs {money_amt(rv["cons"])} ({pct(v)})'.replace('$', cur))
     ep = sa.get('eps') or {}
     if ep.get('actual') is not None and ep.get('cons') is not None:
         v = surprise(ep['actual'], ep['cons'])
         basis = 'GAAP EPS' if ep.get('basis') == 'GAAP' else '조정 EPS'
-        line = f'{mark_icon(v)} {basis} {money_eps(ep["actual"])} vs {money_eps(ep["cons"])} ({pct(v)})'
+        line = f'{mark_icon(v)} {basis} {money_eps(ep["actual"])} vs {money_eps(ep["cons"])} ({pct(v)})'.replace('$', ep.get('cur') or '$')
         past = [v_ for a, v_ in sorted(snap.get('surprise') or []) if q_end and date.fromisoformat(a) < q_end - timedelta(days=20)][-4:]
         if len(past) >= 2:
             line += f' · 최근 {len(past)}분기 평균 {pct(sum(past) / len(past))}'
@@ -1398,6 +1434,8 @@ def cons_lines(r: dict, j: dict) -> list:
         per_end = yahoo_periods(snap, q_end)
         est = snap.get('est') or {}
         for g in j.get('guide') or []:
+            if guide_cur(g) != '$':                                        # 야후 컨센(달러)과 바로 비교할 수 없다
+                continue
             try:
                 lo, hi = float(g['low']), float(g.get('high', g['low']))
                 ge = date.fromisoformat(str(g['period_end'])[:7] + '-01')
@@ -1458,6 +1496,7 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
         print(f'{key} 이미 보냄 (--force 로 다시)')
         return 0
     rows = calendar(d)
+    save_cal(c, d, rows)
     watch = load_watch()
     seen, pick = set(), []
     for r in sorted([r for r in rows if (r['mcap'] or 0) >= UPCOMING_MIN or r['sym'] in watch], key=lambda r: -(r['mcap'] or 0)):
@@ -1555,6 +1594,11 @@ def catchup(dry: bool) -> int:
             print(f'· 따라잡기: 이미 나온 발표 {", ".join(past)}')
             run('am', now_et.date(), dry, False, only=set(past))
     calls(dry, False)
+    import us_earn_weekly as W                         # 토 10시 주간 정리본: 월 18시 전까지만 늦게라도
+    mon = W.week_monday(now_et)
+    if W.in_window(mon, now_kst) and not all(was_sent(c, k) for k in W.keys(mon)):
+        print('따라잡기: 주간 정리본')
+        W.weekly(dry)
     return 0
 
 
@@ -1628,6 +1672,15 @@ def main() -> int:
                 return 1
         upcoming(dry, d, force)
         return 0
+    if cmd == 'weekly':                           # 맥 예약 토 10:00. 글은 us_earn_weekly.py
+        import us_earn_weekly as W
+        if not d:
+            try:
+                wait_awake('주간 정리본')
+            except Asleep as e:
+                print(f'  {e} (월요일 18시 전에 맥을 켜면 따라잡기가 보냄)')
+                return 1
+        return W.weekly(dry, d, force)
     print(__doc__)
     return 2
 

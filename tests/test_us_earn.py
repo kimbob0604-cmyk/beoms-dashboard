@@ -1,7 +1,9 @@
+import sqlite3
 import unittest
 from datetime import date, datetime
 
 import us_earn as U
+import us_earn_weekly as W
 
 
 class HeadlineTest(unittest.TestCase):
@@ -108,6 +110,14 @@ class MultipleTest(unittest.TestCase):
 
 
 class FormatTest(unittest.TestCase):
+    def test_clean_keeps_minus_sign(self):
+        self.assertEqual(U.clean('-19%'), '-19%')
+        self.assertEqual(U.clean('-16.4%(계산치)'), '-16.4%')
+        self.assertEqual(U.clean('-$67M'), '-$67M')
+        self.assertEqual(U.clean('- 3곳 신규'), '3곳 신규')
+        self.assertEqual(U.clean('- 매출 상회 -'), '매출 상회')
+        self.assertEqual(U.kpi_lines({'kpis': [{'name': '동일점', 'now': '-13%', 'prev': '-9%', 'dir': 'down'}]}), ['동일점  -13% (-9%) ↓'])
+
     def test_clean_drops_vague(self):
         self.assertEqual(U.clean('cRPO +52% (계산치)'), 'cRPO +52%')
         self.assertEqual(U.clean('하락 원인은 자료상 확인 불가'), '')
@@ -129,6 +139,67 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(L[2], '⬆ 4Q 매출 가이던스 $816.5M vs $806.0M (+1.3%)')
         self.assertEqual(L[3], '⬆ FY27 EPS 가이던스 $6.66 vs $6.50 (+2.5%)')
         self.assertEqual(L[4], '발표 전 30일 EPS 추정 +6.7% · 옵션 예상 ±8.1% → 실제 -9.5%')
+
+    def test_guide_currency_and_quantity(self):
+        L = U.guide_lines({'guide': [
+            {'label': 'FY27', 'metric': 'rev', 'name': '매출', 'low': 2530, 'high': 2560, 'unit': 'M', 'cur': '€'},
+            {'label': 'FY27', 'metric': 'eps', 'name': '조정 EPS', 'low': 2.15, 'high': 2.3, 'unit': '$', 'note': '€ 기준'},
+            {'label': '2Q', 'metric': 'other', 'name': '생산량', 'low': 110000, 'high': 125000, 'unit': 'lb', 'cur': None},
+            {'label': '4Q', 'metric': 'rev', 'name': '매출', 'low': 814, 'high': 819, 'unit': 'M'}]})
+        self.assertEqual(L[0], 'FY27 매출  €2,530M~2,560M')
+        self.assertTrue(L[1].startswith('FY27 조정 EPS  €2.15~2.30'))
+        self.assertEqual(L[2], '2Q 생산량  110,000lb~125,000lb')
+        self.assertEqual(L[3], '4Q 매출  $814M~819M')
+
+
+class WeeklyTest(unittest.TestCase):
+    def test_week_and_window(self):
+        mon = date(2026, 12, 7)
+        self.assertEqual(W.week_monday(datetime(2026, 12, 11, 20, 0, tzinfo=U.ET)), mon)       # 토 10:00 KST
+        self.assertEqual(W.week_monday(datetime(2026, 12, 14, 3, 0, tzinfo=U.ET)), mon)        # 월 17:00 KST
+        self.assertEqual(W.week_monday(datetime(2026, 12, 11, 12, 0, tzinfo=U.ET)), date(2026, 11, 30))
+        k = lambda d, h: datetime(2026, 12, d, h, 0, tzinfo=U.KST)
+        self.assertEqual([W.in_window(mon, k(12, 9)), W.in_window(mon, k(12, 10)), W.in_window(mon, k(14, 17)), W.in_window(mon, k(14, 18))],
+                         [False, True, True, False])
+        self.assertEqual(W.keys(date(2026, 12, 28))[0], 'weekly:2026-W53')
+
+    def test_reaction(self):
+        days = [date(2026, 12, n) for n in (4, 7, 8, 9, 10, 11)]
+        px = dict(zip(days, (100, 110, 99, 120, 130, 140)))
+        a, b = W.reaction(px, days, date(2026, 12, 7), 'pre')
+        self.assertAlmostEqual(a, 0.10), self.assertAlmostEqual(b, 0.40)
+        a, b = W.reaction(px, days, date(2026, 12, 7), 'post')
+        self.assertAlmostEqual(a, -0.10), self.assertAlmostEqual(b, 140 / 110 - 1)
+        self.assertIsNone(W.reaction(px, days, date(2026, 12, 11), 'post'))
+        self.assertIsNone(W.reaction(px, days, date(2026, 12, 7), 'na'))
+
+    def test_verdicts(self):
+        self.assertEqual(W.verdicts('<b>━━ 컨센</b>\n➖ 매출 $1B vs $1B (+0.1%)\n❌ 조정 EPS $1.00 vs $1.10 (-9.1%)'), {'rev': 0, 'eps': -1})
+        self.assertEqual(W.verdicts('본문만'), {})
+
+    def test_grounded(self):
+        src = '순계약액 -16.4%, AI 매출 $115B → $125B 상향, 1Q 총이익률 약 71%'
+        self.assertTrue(W.grounded('FY27 AI 매출 $125B', src))
+        self.assertTrue(W.grounded('순계약액 -16.4%', src))
+        self.assertFalse(W.grounded('순계약액 +16.4%', src))
+        self.assertFalse(W.grounded('AI 매출 $130B', src))
+
+    def test_checked_needs_two_companies(self):
+        done = [{'sym': 'A', 'full': '공급 부족', 'call': None}, {'sym': 'B', 'full': '재고 +5%', 'call': None}]
+        j = {'themes': [{'title': '공급', 'items': [{'sym': 'A', 'text': '공급 부족'}]},
+                        {'title': '둘', 'items': [{'sym': 'A', 'text': '공급 부족'}, {'sym': 'B', 'text': '재고 +5%'}]}],
+             'korea': [{'sym': 'A', 'text': '공급 부족', 'check': '매수 추천'}], 'reasons': {'A': '공급 9% 부족', 'Z': '없는 회사'}}
+        g = W.checked(j, done, {})
+        self.assertEqual([t for t, _ in g['themes']], ['둘'])
+        self.assertEqual((g['korea'], g['reasons']), ([], {}))
+
+    def test_calendar_keeps_time(self):
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE cal (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
+        d = date(2026, 12, 9)
+        U.save_cal(c, d, [{'sym': 'AVGO', 'name': 'Broadcom', 'time': 'post', 'mcap': 1.0}])
+        U.save_cal(c, d, [{'sym': 'AVGO', 'name': 'Broadcom', 'time': 'na', 'mcap': 1.0}])
+        self.assertEqual(U.load_cal(c, d)['AVGO']['time'], 'post')
 
 
 if __name__ == '__main__':
