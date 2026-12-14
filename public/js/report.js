@@ -131,14 +131,14 @@
     const up = upHtml(r.g, s);
     return `<div class="rp-rep">
       <div class="rp-meta"><b>${U.esc(r.b)}</b>
-        ${r.op ? `<span class="pill${r.pop ? ' rp-opchg' : ''}">${r.pop ? `${r.pop} → ` : ''}${r.op}</span>` : ''}
+        ${r.op ? `<span class="pill${r.pop ? ' rp-opchg' : ''}">${r.pop ? `${U.esc(r.pop)} → ` : ''}${U.esc(r.op)}</span>` : ''}
         ${r.init ? '<span class="dt-tag up">첫 커버</span>' : ''}
         <span class="rp-goal">${goalHtml(r, s)}</span></div>
       <a class="rp-title" href="${researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
       ${r.h.length ? `<ul class="rp-heads">${r.h.map(h => `<li>${U.num(h)}</li>`).join('')}</ul>` : ''}
       ${r.s ? `<details class="rp-sumd"><summary>요약</summary><p class="rp-sum">${U.num(r.s)}</p></details>` : ''}
       ${up || r.pdf ? `<div class="rp-foot">${up}
-        ${r.pdf ? `<a class="muted small" href="${r.pdf}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>` : ''}
+        ${r.pdf ? `<a class="muted small" href="${U.url(r.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>` : ''}
     </div>`;
   }
 

@@ -231,12 +231,12 @@ const Stock = (() => {
       <div class="st-sec-head"><h3>최근 리포트 <small class="muted">최근 90일 ${d.reports.length}건</small></h3></div>
       <ol class="rep-list">${d.reports.map(r => `
         <li>
-          <div class="rep-meta small"><span class="muted">${U.md(r.d)}</span> <b>${U.esc(r.b)}</b>${r.op ? ` <span class="pill">${r.op}</span>` : ''}
+          <div class="rep-meta small"><span class="muted">${U.md(r.d)}</span> <b>${U.esc(r.b)}</b>${r.op ? ` <span class="pill">${U.esc(r.op)}</span>` : ''}
             <span class="rep-goal">${goalHtml(r)}</span></div>
           <a class="rep-title" href="${researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
           ${r.h.length ? `<ul class="rep-heads">${r.h.map(h => `<li>${U.esc(h)}</li>`).join('')}</ul>` : ''}
           <div class="rep-foot small">${r.kw.map(k => `<span class="tag">${U.esc(k)}</span>`).join('')}
-            ${r.pdf ? `<a class="muted" href="${r.pdf}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>
+            ${r.pdf ? `<a class="muted" href="${U.url(r.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>
         </li>`).join('')}
       </ol>
     </section>`;

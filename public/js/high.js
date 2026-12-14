@@ -190,7 +190,7 @@
       <span class="muted small">업종 시총 가중 등락률 · 업종은 WICS 소분류</span>`;
     const cells = hx.hist.map(h => {
       const n = h.sectors.length;
-      return `<div class="hx-hday${n ? ' on' : ''}" title="${U.dateLabel(h.d)} · 52주 이상 ${h.top}종목${h.sectors.map(r => `\n${r.w} ${r.n}/${r.tot}${r.first ? ' 첫날' : ''}`).join('')}"><i style="height:${Math.min(28, 4 + n * 8)}px"></i><small>${h.d.slice(8)}</small></div>`;
+      return `<div class="hx-hday${n ? ' on' : ''}" title="${U.dateLabel(h.d)} · 52주 이상 ${h.top}종목${h.sectors.map(r => `\n${U.esc(r.w)} ${r.n}/${r.tot}${r.first ? ' 첫날' : ''}`).join('')}"><i style="height:${Math.min(28, 4 + n * 8)}px"></i><small>${h.d.slice(8)}</small></div>`;
     }).join('');
     $('hx-sec').innerHTML = `
       ${sec.map(secRow).join('') || '<p class="muted empty">섹터 아웃퍼폼 업종 없음</p>'}

@@ -118,6 +118,10 @@ const U = (() => {
     esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     },
+    // 바깥에서 받은 주소는 http, https 만 링크로 둔다(javascript: 등 차단). 아니면 '#'
+    url(u) {
+      return /^https?:\/\//i.test(u || '') ? U.esc(u) : '#';
+    },
     // GitHub Pages 는 CDN 이 10분 캐시하고 브라우저의 'no-cache' 요청도 무시한다(2026-11-09 확인).
     // 주소에 1분 단위 숫자를 붙여 CDN 을 우회한다 → 새로고침하면 1분 안의 최신 데이터.
     bust(url, every = 60000) {
