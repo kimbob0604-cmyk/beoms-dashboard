@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import build_rebal as R
@@ -168,6 +169,29 @@ class ParseFloatTest(unittest.TestCase):
             </td>'''
         self.assertEqual(wr.parse_float(page), {'sh': 155485660, 'ff': 0.854})
         self.assertIsNone(wr.parse_float('<td>없음</td>'))
+
+
+class PickBasisTest(unittest.TestCase):
+    class H:
+        def recent(self, n):
+            return ['2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08'][:n]
+
+        def on(self, d):
+            return {}, {}
+
+    def pick(self, ready):
+        ev = {'index': {'A': {'target_pdf': 'a'}, 'B': {'target_pdf': 'b'}}}
+        with mock.patch.object(R, 'pdf_on_basis', lambda name, d, px, dates: ({1: 1}, d) if d in ready[name] else (None, None)):
+            return R.pick_basis(ev, self.H(), {})
+
+    def test_latest_day_with_all_files(self):
+        self.assertEqual(self.pick({'a': ['2026-12-11', '2026-12-10'], 'b': ['2026-12-11']}), '2026-12-11')
+
+    def test_falls_back_when_latest_file_is_not_in_yet(self):
+        self.assertEqual(self.pick({'a': ['2026-12-10'], 'b': ['2026-12-10']}), '2026-12-10')
+
+    def test_none_when_nothing_recent(self):
+        self.assertIsNone(self.pick({'a': [], 'b': []}))
 
 
 if __name__ == '__main__':

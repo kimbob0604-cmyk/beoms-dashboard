@@ -373,6 +373,9 @@ class Hist:
     def latest(self):
         return self.db.execute('select max(date) from hp').fetchone()[0]
 
+    def recent(self, n):
+        return [r[0] for r in self.db.execute('select distinct date from hp order by date desc limit ?', (n,))]
+
     def on(self, d):
         rows = self.db.execute('select code, close, mcap from hp where date=?', (d,)).fetchall()
         return {c: p for c, p, _ in rows if p}, {c: m for c, _, m in rows if m}
@@ -383,6 +386,21 @@ class Hist:
             return None
         v = [r[0] for r in self.db.execute(f"select tv from hp where code=? and date in ({','.join('?' * len(days))})", (code, *days))]
         return adv(v)
+
+
+# ---------- 기준일 고르기 ----------
+
+BASIS_BACK = 4   # 최신 종가일의 PDF 가 아직 없으면 이만큼까지 앞 거래일로
+
+
+def pick_basis(ev: dict, hist: Hist, dates: dict):
+    """모든 지수의 target PDF 가 있는 가장 최근 거래일. 없으면 None.
+    PDF 는 다음 거래일 날짜로 들어와서, 저녁 실행 때는 당일 종가 기준 것이 아직 없을 수 있다"""
+    for d in hist.recent(BASIS_BACK):
+        px, _ = hist.on(d)
+        if all(pdf_on_basis(cfg['target_pdf'], d, px, dates)[0] for cfg in ev['index'].values()):
+            return d
+    return None
 
 
 # ---------- 한 기준일 계산 ----------
@@ -521,9 +539,14 @@ def main(argv=None) -> int:
         print(f'KBJ DB 컨테이너({CONTAINER})가 없음 — 건너뜀')
         return 4
     hist = Hist()
-    basis = a.date or hist.latest()
     names = sorted({n for cfg in ev['index'].values() for n in [cfg['target_pdf']] + cfg['same_ff_pdfs'] + cfg.get('capped_pdfs', [])})
     dates = pdf_dates(names)
+    basis = a.date or pick_basis(ev, hist, dates)
+    if not basis:
+        print(f'최근 {BASIS_BACK}거래일 어느 날도 PDF 가 없음 (ETF PDF 수집 확인)')
+        return 1
+    if not a.date and basis != hist.latest():
+        print(f'{hist.latest()} 종가 기준 PDF 가 아직 없음: {basis} 기준으로 계산')
     codes = {x[0] for cfg in ev['index'].values() for x in cfg['in'] + cfg['out']}
     px, _ = hist.on(basis)
     for cfg in ev['index'].values():
