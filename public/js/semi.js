@@ -88,7 +88,7 @@
     try { fg = await loadFig(f.id); } catch (e) { $('fig-body').innerHTML = '<p class="muted">그림을 불러오지 못했습니다.</p>'; return; }
     if (st.fig !== f.id) return;     // 그 사이 다른 그림을 골랐다
     const js = fg.js;
-    const mk = (js.market || []).map(m => `<div class="sm-fmk"><div class="l">${esc(m.name)}</div><div class="v">${esc(m.tam)}</div>${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.src || '출처')} ↗</a>` : `<span class="muted">${esc(m.src || '')}</span>`}</div>`).join('');
+    const mk = (js.market || []).map(m => `<div class="sm-fmk"><div class="l">${esc(m.name)}</div><div class="v">${esc(m.tam)}</div>${m.url ? `<a href="${U.url(m.url)}" target="_blank" rel="noopener">${esc(m.src || '출처')} ↗</a>` : `<span class="muted">${esc(m.src || '')}</span>`}</div>`).join('');
     $('fig-body').innerHTML = `<div class="col-head sm-fhead"><h3>${esc(f.no)}. ${esc(js.title || f.sub)} <span class="muted">${esc([js.view, js.basis].filter(Boolean).join(' · '))}</span></h3>
         <span class="muted small">번호를 누르면 그 부품의 공급사·실적·장비·시장 규모 · 숫자는 출처가 있는 것만, 2026-12-02 원문 대조</span></div>
       ${mk ? `<div class="sm-fmks">${mk}</div>` : ''}
@@ -132,7 +132,7 @@
         <tr><th>국내</th><td>${(cur.kr || []).map(krChip).join('') || '<span class="muted">—</span>'}</td></tr>
         <tr><th>해외</th><td>${(cur.os || []).map(osChip).join('') || '<span class="muted">—</span>'}</td></tr>
         ${(cur.tools || []).length ? `<tr><th>장비·소재</th><td class="small">${cur.tools.map(esc).join('<br>')}</td></tr>` : ''}
-        <tr><th>시장 규모</th><td>${cur.tam ? `<b>${esc(cur.tam)}</b>${cur.src ? `<br><a class="small" href="${esc(cur.url || '#')}" target="_blank" rel="noopener">${esc(cur.src)} ↗</a>` : ''}` : '<span class="muted">출처 있는 숫자를 아직 못 찾음</span>'}</td></tr>
+        <tr><th>시장 규모</th><td>${cur.tam ? `<b>${esc(cur.tam)}</b>${cur.src ? `<br><a class="small" href="${U.url(cur.url)}" target="_blank" rel="noopener">${esc(cur.src)} ↗</a>` : ''}` : '<span class="muted">출처 있는 숫자를 아직 못 찾음</span>'}</td></tr>
       </table><p class="muted small">국내 이름 옆 % = 최근 분기 매출 전년 대비 · 이름을 누르면 종목 설명</p>`;
   }
   // 데이터센터 종류 비교: 6-x 그림 JSON 의 types 를 모은다
@@ -145,7 +145,7 @@
     const cell = (r, k) => Array.isArray(r[k]) ? (k === 'kr' ? r[k].map(krChip).join('') : k === 'os' ? r[k].map(osChip).join('') : esc(r[k].join(', '))) : esc(r[k] ?? '—');
     $('fig-types').innerHTML = `<table class="tbl sm-mini sm-types"><thead><tr>${TYPE_COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${
       rows.map(r => `<tr>${TYPE_COLS.map(([k]) => `<td class="${k === 'type' ? 'nm' : 'small'}">${k === 'invest' && r.invest
-        ? esc(r.invest) + (r.src ? `<br><a href="${esc(r.url || '#')}" target="_blank" rel="noopener">${esc(r.src)} ↗</a>` : '') : cell(r, k)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        ? esc(r.invest) + (r.src ? `<br><a href="${U.url(r.url)}" target="_blank" rel="noopener">${esc(r.src)} ↗</a>` : '') : cell(r, k)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
 
   // ---------- 도식 ----------
@@ -202,7 +202,7 @@
   }
 
   // ---------- AI 개괄: 랙 해부 · 가속기 비교 · 학습 vs 추론 · capex 가이던스 · 새 소식 ----------
-  const srcLinks = list => (list || []).filter(x => x && x.url).slice(0, 4).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.t || '')}">${esc((x.t || '출처').slice(0, 24))}${x.d ? ` ${x.d.slice(2)}` : ''} ↗</a>`).join(' · ');
+  const srcLinks = list => (list || []).filter(x => x && x.url).slice(0, 4).map(x => `<a href="${U.url(x.url)}" target="_blank" rel="noopener" title="${esc(x.t || '')}">${esc((x.t || '출처').slice(0, 24))}${x.d ? ` ${x.d.slice(2)}` : ''} ↗</a>`).join(' · ');
   const tkLink = t => {   // 공급사 → 국내면 종목 패널, 해외면 표 칸
     if (!t.ticker) return esc(t.n);
     if (/^\d{6}$/.test(t.ticker)) return `<a href="https://finance.naver.com/item/main.naver?code=${t.ticker}" data-code="${t.ticker}" class="sm-kr">${esc(t.n)}</a>`;
@@ -243,15 +243,15 @@
       <div class="sm-ai2">
         <div><h4>가속기 비교 <span class="muted small">엔비디아 vs 구글 TPU · AWS 트레이니엄 · AMD · MS · 메타 — FP4/FP8 은 PF(밀집 기준이 아닐 수 있음)</span></h4>
           <div class="tbl-wrap"><table class="tbl sm-chips"><thead><tr><th>칩</th><th>설계 파트너</th><th>HBM</th><th class="num">GB</th><th class="num">TB/s</th><th class="num">FP8</th><th class="num">FP4</th><th>스케일업</th><th>출시</th><th>용도</th></tr></thead>
-          <tbody>${chips.map(c => `<tr title="${esc(c.note || '')}"><td><b>${esc(c.vendor)}</b> ${esc(c.name || c.id)}${c.src?.[0]?.url ? ` <a href="${esc(c.src[0].url)}" target="_blank" rel="noopener">↗</a>` : ''}${c.added ? ` <span class="tag sm-added" title="새 소식에서 반영">${esc(c.added.slice(5))} 추가</span>` : ''}</td><td>${f(c.partner && esc(c.partner))}</td>
+          <tbody>${chips.map(c => `<tr title="${esc(c.note || '')}"><td><b>${esc(c.vendor)}</b> ${esc(c.name || c.id)}${c.src?.[0]?.url ? ` <a href="${U.url(c.src[0].url)}" target="_blank" rel="noopener">↗</a>` : ''}${c.added ? ` <span class="tag sm-added" title="새 소식에서 반영">${esc(c.added.slice(5))} 추가</span>` : ''}</td><td>${f(c.partner && esc(c.partner))}</td>
             <td>${f(c.hbm?.gen && esc(c.hbm.gen))}</td><td class="num">${f(c.hbm?.gb)}</td><td class="num">${f(c.hbm?.tbps)}</td><td class="num">${f(c.fp8_pf)}</td><td class="num">${f(c.fp4_pf)}</td>
             <td class="small">${f(c.scaleup && esc([c.scaleup.n && `${c.scaleup.n}칩`, c.scaleup.link].filter(Boolean).join(' · ')))}</td><td class="small">${f(c.ship && esc(c.ship))}</td><td class="small">${f(c.use && esc(c.use))}</td></tr>`).join('')}</tbody></table></div>
           <p class="muted small">줄에 마우스를 올리면 출처 메모(추정·계산·상충). ${(ai.changelog || []).slice(-3).reverse().map(x => `${esc(x.d)} ${esc(x.t)}`).join(' · ')}</p></div>
       </div>
       <div class="sm-ai3">
-        <div><h4>학습 vs 추론 — 무엇이 바뀌나</h4><ul class="sm-points">${(ai.train_vs_infer || []).map(x => `<li>${esc(x.point)} ${(x.impact || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}${x.src ? ` <a href="${esc(x.src)}" target="_blank" rel="noopener">↗</a>` : ''}</li>`).join('')}
+        <div><h4>학습 vs 추론 — 무엇이 바뀌나</h4><ul class="sm-points">${(ai.train_vs_infer || []).map(x => `<li>${esc(x.point)} ${(x.impact || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}${x.src ? ` <a href="${U.url(x.src)}" target="_blank" rel="noopener">↗</a>` : ''}</li>`).join('')}
           ${(ai.nv_notes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-        <div><h4>빅테크 capex 가이던스</h4><table class="tbl sm-mini">${(ai.capex_guide || []).map(g => `<tr><td><b>${esc(g.co)}</b> ${g.year || ''}</td><td class="small">${esc(g.guide || '')} <span class="muted">${esc(g.said || '')}</span>${g.src ? ` <a href="${esc(g.src)}" target="_blank" rel="noopener">↗</a>` : ''}</td></tr>`).join('')}</table>
+        <div><h4>빅테크 capex 가이던스</h4><table class="tbl sm-mini">${(ai.capex_guide || []).map(g => `<tr><td><b>${esc(g.co)}</b> ${g.year || ''}</td><td class="small">${esc(g.guide || '')} <span class="muted">${esc(g.said || '')}</span>${g.src ? ` <a href="${U.url(g.src)}" target="_blank" rel="noopener">↗</a>` : ''}</td></tr>`).join('')}</table>
           <h4>최근 소식 <span class="muted small">공식 피드·전문지에서 가속기·메모리·패키징 낱말이 든 글 (매일)</span></h4>
           <ul class="sm-news">${(ai.news || []).slice(0, 14).map(n => `<li>${n.new ? `<b class="up" title="규격표에 없는 제품명 — 규격표 검토 필요">새 ${esc(n.new)}</b> ` : ''}<a href="${U.url(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="muted small">${esc(n.src)} · ${esc((n.date || '').slice(5))}</span></li>`).join('')}</ul></div>
       </div>
@@ -302,7 +302,7 @@
           <td>${bar(x)}<small>${esc(x.stage || '미확보')}</small></td>
           <td class="small">${esc(x.invest || '–')}${(x.dart || []).map(d => `<br><a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.r}" target="_blank" rel="noopener" title="${esc(d.purpose || '')}${d.note ? ' · ' + esc(d.note) : ''}">공시 ${d.d.slice(2)} ${d.amt >= 10000 ? (d.amt / 10000).toFixed(1) + '조' : n0(d.amt) + '억'}${d.note ? '?' : ''}</a>`).join('')}</td>
           <td class="small">${esc(x.tool_in || '–')}</td>
-          <td class="small">${x.latest ? `${esc(x.latest.t || '')} <span class="muted">${esc(x.latest.d || '')}</span>${x.latest.src ? ` <a href="${esc(x.latest.src)}" target="_blank" rel="noopener">↗</a>` : ''}` : '–'}</td></tr>`).join('')}`).join('')}
+          <td class="small">${x.latest ? `${esc(x.latest.t || '')} <span class="muted">${esc(x.latest.d || '')}</span>${x.latest.src ? ` <a href="${U.url(x.latest.src)}" target="_blank" rel="noopener">↗</a>` : ''}` : '–'}</td></tr>`).join('')}`).join('')}
       </tbody></table></div><p class="muted small">${esc(F.note || '')} 장비 반입 시점이 다가오는 팹 → 전공정 장비 칸 수주, 램프 중인 팹 → 소재·부품 칸 매출로 이어집니다.</p></div>`;
   }
   // 참고 칸은 닫힌 details 로 (긴 세로 스크롤 줄이기). 제목 줄은 그대로 보인다
@@ -386,7 +386,7 @@
     return `<tr class="sm-detail"><td colspan="11"><div class="sm-dgrid2">
       <div><h5>기술적 해자 <span class="muted small">사업보고서 원문 근거 · 마우스를 올리면 원문 구절</span></h5>
         ${(s.moat || []).length ? `<ul class="sm-moat">${s.moat.map(m => `<li title="원문: ${esc(m.q || '')}"><span class="tag">${esc(m.kind || '')}</span> ${esc(m.t)}${m.r ? ` <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${m.r}" target="_blank" rel="noopener">↗</a>` : ''}</li>`).join('')}</ul>` : '<p class="muted small">원문에서 해자 근거 문장을 찾지 못했습니다.</p>'}
-        ${s.why ? `<h5>칸 배정 근거</h5><p class="small">${esc(s.why)}${s.why_src ? ` <a href="${esc(s.why_src)}" target="_blank" rel="noopener">↗</a>` : ''}</p>` : ''}
+        ${s.why ? `<h5>칸 배정 근거</h5><p class="small">${esc(s.why)}${s.why_src ? ` <a href="${U.url(s.why_src)}" target="_blank" rel="noopener">↗</a>` : ''}</p>` : ''}
         ${s.note ? `<p class="small muted">${esc(s.note)}</p>` : ''}
         ${fac.length ? `<h5>신규시설투자</h5><ul class="sm-moat">${fac.slice(0, 5).map(f => `<li>${f.d} ${f.amt >= 10000 ? (f.amt / 10000).toFixed(1) + '조' : n0(f.amt) + '억'} · ${esc((f.purpose || '').slice(0, 50))}</li>`).join('')}</ul>` : ''}</div>
       <div><h5>수주 이력 <span class="muted small">5년 ${cons.length}건 · 연도별 ${Object.entries(byY).sort().map(([y, v]) => `${y.slice(2)}년 ${n0(v)}억`).join(' · ') || '없음'}</span></h5>
