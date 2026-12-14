@@ -251,7 +251,7 @@
       <div class="sm-ai3">
         <div><h4>학습 vs 추론 — 무엇이 바뀌나</h4><ul class="sm-points">${(ai.train_vs_infer || []).map(x => `<li>${esc(x.point)} ${(x.impact || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}${x.src ? ` <a href="${esc(x.src)}" target="_blank" rel="noopener">↗</a>` : ''}</li>`).join('')}
           ${(ai.nv_notes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-        <div><h4>빅테크 capex 가이던스</h4><table class="tbl sm-mini">${(ai.capex_guide || []).map(g => `<tr><td><b>${esc(g.co)}</b> ${g.year || ''}</td><td class="small">${esc(g.guide || '')} <span class="muted">${esc(g.said || '')}</span>${g.src ? ` <a href="${esc(g.src)}" target="_blank" rel="noopener">↗</a>` : ''}</td></tr>`).join('')}</table>
+        <div><h4>빅테크 capex 가이던스</h4><table class="tbl sm-mini">${(ai.capex_guide || []).map(g => `<tr><td><b>${esc(g.co)}</b> ${g.year || ''}</td><td class="small">${esc(g.guide || '')} <span class="muted">${esc(g.said || '')}</span>${/^https?:/.test(g.src || '') ? ` <a href="${esc(g.src)}" target="_blank" rel="noopener">↗</a>` : ''}</td></tr>`).join('')}</table>
           <h4>최근 소식 <span class="muted small">공식 피드·전문지에서 가속기·메모리·패키징 낱말이 든 글 (매일)</span></h4>
           <ul class="sm-news">${(ai.news || []).slice(0, 14).map(n => `<li>${n.new ? `<b class="up" title="규격표에 없는 제품명 — 규격표 검토 필요">새 ${esc(n.new)}</b> ` : ''}<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="muted small">${esc(n.src)} · ${esc((n.date || '').slice(5))}</span></li>`).join('')}</ul></div>
       </div>
