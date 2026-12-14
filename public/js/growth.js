@@ -200,7 +200,7 @@
 
   const marketSeg = () => seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']]);
   const capSeg = () => seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']]);
-  const qBox = () => `<input id="q" type="search" placeholder="종목명·코드 검색" value="${U.esc(state.q)}" autocomplete="off">`;
+  const qBox = () => `<input id="q" type="search" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(state.q)}" autocomplete="off">`;
 
   function renderFilters() {
     $('view').innerHTML = seg('view', [['', '목록'], ['compact', '간단히', '연도별 실적 줄 숨기기'],

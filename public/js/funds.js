@@ -23,7 +23,7 @@
     $('filters').innerHTML = `<div class="frow">
       ${pg.seg('view', [['list', '종목'], ['sector', '업종별 요약']])}
       <select data-sel="w" aria-label="업종"><option value="">업종 전체 (${Object.keys(cnt).length}개)</option>${opts}</select>
-      <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+      <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
       <span class="muted small">${data.stocks.length}종목${data.pending ? ` · 받는 중 ${data.pending}` : ''} · ${U.timeLabel(data.built)} 갱신</span>
     </div>` + U.more(`<div class="frow"><span class="flabel">지수</span>${pg.seg('ix', [['all', '전체'], ['코스피200', '코스피200'], ['코스닥150', '코스닥150'], ['etc', '그 밖']])}</div>
       <div class="frow"><span class="flabel">실적</span>${pg.seg('ec', [['all', '전체'], ['beat', '서프'], ['miss', '미스'], ['inline', '부합'], ['none', '예상치 없음']])}</div>

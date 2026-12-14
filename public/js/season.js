@@ -21,7 +21,7 @@
   const pp = (v, unit = '%p') => (v == null ? '–' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}${unit}`);
   const rate = v => (v == null ? '–' : `${Math.round(v * 100)}%`);
   const b = (v, f = pct) => `<b class="${U.cls(v)}">${f(v)}</b>`;
-  const heat = (v, max = 6) => `background:${Plot.heat(v == null ? null : v * 100, max)}`;
+  const heat = (v, max = 6) => `background:color-mix(in srgb, ${Plot.heat(v == null ? null : v * 100, max)} 55%, var(--card))`;
   const kstMonth = () => new Date(Date.now() + (new Date().getTimezoneOffset() + 540) * 60000).getMonth() + 1;   // 한국 시각 기준 달
 
   // ---------- 가설 설명 (식은 cfg 의 문턱으로 채운다) ----------
@@ -123,7 +123,7 @@
   function renderSectorFilters() {
     $('sector-filters').innerHTML = `<div class="frow">
       ${pg.seg('sv', [['med', '초과수익 중앙값'], ['up', '적중률 (지수를 이긴 해 비율)']])}
-      <input type="search" data-q="q" placeholder="업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
+      <input type="search" data-q="q" aria-label="업종 검색" placeholder="업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
   }
 
   function renderSectors() {
