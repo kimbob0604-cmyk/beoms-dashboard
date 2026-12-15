@@ -44,7 +44,7 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('g', groups)}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
         <button class="btn-copy" id="copy" title="아래 목록을 종류별 글로 복사 (텔레그램·메모용)">글로 복사</button>
       </div>
       ${U.more(`<div class="frow">

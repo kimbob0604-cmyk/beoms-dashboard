@@ -86,3 +86,6 @@
 @media (max-width: 560px) {
   .sn-cal { grid-template-columns: 1fr; }
 }
+
+/* 색 바탕 칸의 숫자는 본문색 (방향은 바탕색이 보여 줌) */
+.sn-grid td[style] b, .sn-stbl td[style] b { color: var(--text); }

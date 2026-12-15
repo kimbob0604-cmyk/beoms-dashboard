@@ -357,7 +357,7 @@
       ${pg.seg('ov', [['all', `전체 ${data.stocks.length}`], ['kr', `국내 ${data.stocks.length - nOv}`], ['ov', `해외 ${nOv}`]])}
       ${pg.seg('sort', [['mc', '시총 순'], ['yoy', '매출 YoY'], ['opm', 'OPM'], ['dopm', 'OPM 변화']])}
       <select data-sel="cell" aria-label="칸"><option value="">모든 칸</option>${data.stages.map(sg => `<optgroup label="${esc(sg.name)}">${data.cells.filter(c => c.stage === sg.id).map(c => `<option value="${c.id}"${st.cell === c.id ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</optgroup>`).join('')}</select>
-      <input type="search" data-q="q" placeholder="종목명·코드·티커" value="${esc(st.q)}" autocomplete="off">
+      <input type="search" data-q="q" aria-label="종목명·코드·티커" placeholder="종목명·코드·티커" value="${esc(st.q)}" autocomplete="off">
       <span class="muted small">${U.timeLabel(data.built)} 갱신</span></div>`;
   }
   function row(s) {

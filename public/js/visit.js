@@ -75,7 +75,7 @@
         ${pg.seg('per', PERS)}
         ${pg.seg('kind', [['note', '탐방 노트만', '제목(처음 세 줄)에 탐방·NDR 이 있는 글'], ['all', '언급 글 포함', '본문에서 탐방을 한 줄 언급한 글(신고가 알림·뉴스·리포트 목록)까지']])}
         <select data-sel="room" aria-label="방"><option value="">모든 방</option>${rooms}</select>
-        <input type="search" data-q="q" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목·본문 검색" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
       </div>` + U.more(`
       <div class="frow">${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}</div>
       <div class="frow">

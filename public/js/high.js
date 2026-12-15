@@ -59,7 +59,7 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
       </div>` + U.more(`
       <div class="frow">
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}

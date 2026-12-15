@@ -66,7 +66,7 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('tier', [['12', '1·2티어'], ['1', '1티어'], ['2', '2티어'], ['3', '3티어'], ['123', '전체']])}
-        <input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드·업종 검색" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off">
         ${local() ? `<button class="lst-btn" data-import="1" title="이 브라우저에 담아 둔 관심종목(☆)을 공부 전 상태 메모로 한 번에 옮깁니다. 이미 메모가 있는 종목은 건드리지 않습니다">관심종목(☆) 리스트로 옮기기</button>
         ${flash ? `<span class="lst-flash">${U.esc(flash)}</span>` : ''}` : ''}
       </div>` + U.more(`
