@@ -85,10 +85,16 @@
   const IMG_IO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { IMG_IO.unobserve(e.target); showImg(e.target); }
   }), { rootMargin: '800px 0px' }) : null;
+  // 이름이 .png 여도 배포본 내용은 무손실 WebP 일 수 있어(study_crypt.py) 파일 앞머리로 형식을 정한다
+  function imgType(buf) {
+    const h = new Uint8Array(buf, 0, Math.min(12, buf.byteLength));
+    if (h[0] === 0x52 && h[1] === 0x49 && h[8] === 0x57 && h[9] === 0x45) return 'image/webp';
+    return h[0] === 0x89 ? 'image/png' : 'image/jpeg';
+  }
   async function showImg(img) {
     const p = img.dataset.enc;
     try {
-      ENC.urls[p] = ENC.urls[p] || unseal(p).then(buf => URL.createObjectURL(new Blob([buf], { type: p.endsWith('.png') ? 'image/png' : 'image/jpeg' })));
+      ENC.urls[p] = ENC.urls[p] || unseal(p).then(buf => URL.createObjectURL(new Blob([buf], { type: imgType(buf) })));
       img.src = await ENC.urls[p];
     } catch (e) { img.alt = `그림을 풀지 못했습니다 (${img.alt})`; }
   }
@@ -236,7 +242,7 @@
   // 실제 기전 그림 해설: 정리본 이미지 위 번호 + 번호별 설명 + 작동 순서 + 심화(리포트 외 보충)
   // 공개 이미지 출처 줄: 저작자 · 라이선스 · 원문 링크 (HTML 이 섞인 메타데이터는 글자만)
   const plain = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const credit = m => `출처: <a href="${esc(m.page)}" target="_blank" rel="noopener">${esc(m.source)}</a>${m.author ? ' · ' + esc(plain(m.author)) : ''} · ${m.license_url ? `<a href="${esc(m.license_url)}" target="_blank" rel="noopener">${esc(m.license)}</a>` : esc(m.license)}${m.mods ? ' · ' + esc(m.mods) : ''}`;
+  const credit = m => `출처: <a href="${/^https?:/i.test(m.page) ? esc(m.page) : '#'}" target="_blank" rel="noopener">${esc(m.source)}</a>${m.author ? ' · ' + esc(plain(m.author)) : ''} · ${m.license_url ? `<a href="${/^https?:/i.test(m.license_url) ? esc(m.license_url) : '#'}" target="_blank" rel="noopener">${esc(m.license)}</a>` : esc(m.license)}${m.mods ? ' · ' + esc(m.mods) : ''}`;
 
   function techHtml(doc, id, c, add, page) {
     const ext = c.t === 'ext';
@@ -484,7 +490,7 @@
   const stanceChip = s => s ? `<span class="fl-st fl-${STANCE[s] || 'mid'}">${esc(s)}</span>` : '';
   const callLine = r => {
     if (r.call) return Object.entries({ sam: '삼성', sk: 'SK' }).filter(([k]) => r.call[k]).map(([k, n]) =>
-      `${n} <b>${r.call[k].tp}만</b>${r.call[k].chg && r.call[k].chg !== '—' ? ` <small class="muted">${esc(r.call[k].chg)}</small>` : ''}`).join(' · ');
+      `${n} <b>${esc(r.call[k].tp)}만</b>${r.call[k].chg && r.call[k].chg !== '—' ? ` <small class="muted">${esc(r.call[k].chg)}</small>` : ''}`).join(' · ');
     if (r.picks) return r.picks.map(p => `${esc(p.name)} <small class="muted">${esc(p.tp)}</small>`).join(' · ');
     return '';
   };

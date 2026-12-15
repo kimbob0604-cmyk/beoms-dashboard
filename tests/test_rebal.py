@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import build_rebal as R
@@ -168,6 +169,41 @@ class ParseFloatTest(unittest.TestCase):
             </td>'''
         self.assertEqual(wr.parse_float(page), {'sh': 155485660, 'ff': 0.854})
         self.assertIsNone(wr.parse_float('<td>없음</td>'))
+
+
+class PickBasisTest(unittest.TestCase):
+    class H:
+        def recent(self, n):
+            return ['2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08'][:n]
+
+        def on(self, d):
+            return {}, {}
+
+    def pick(self, a, b):
+        """a, b = {기준일: PDF 에 든 코드}"""
+        ev = {'index': {k: {'target_pdf': k, 'in': [['N1'], ['N2'], ['N3']]} for k in ('a', 'b')}}
+        have = {'a': a, 'b': b}
+        with mock.patch.object(R, 'pdf_on_basis', lambda name, d, px, dates: (have[name][d], d) if d in have[name] else (None, None)):
+            return R.pick_basis(ev, self.H(), {})
+
+    OLD, NEW = {'X': 1, 'N1': 1}, {'X': 1, 'N1': 1, 'N2': 1, 'N3': 1}
+
+    def test_latest_day_with_all_files(self):
+        f = {'2026-12-11': self.OLD, '2026-12-10': self.OLD}
+        self.assertEqual(self.pick(f, f), ('2026-12-11', None))
+
+    def test_falls_back_when_latest_file_is_not_in_yet(self):
+        f = {'2026-12-10': self.OLD}
+        self.assertEqual(self.pick(f, f), ('2026-12-10', None))
+
+    def test_skips_files_that_already_hold_the_new_names(self):
+        f = {'2026-12-10': self.NEW, '2026-12-09': self.NEW, '2026-12-08': self.OLD}
+        self.assertEqual(self.pick(f, f), ('2026-12-08', None))
+
+    def test_reasons_when_nothing_is_usable(self):
+        self.assertEqual(self.pick({}, {}), (None, 'missing'))
+        f = {'2026-12-10': self.NEW}
+        self.assertEqual(self.pick(f, f), (None, 'after'))
 
 
 if __name__ == '__main__':

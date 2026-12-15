@@ -154,8 +154,8 @@
   const title = t => t.replace(/^\[(?:DAOL퀀트 김경훈|실전 퀀트\(Quant MP\)|QWER)\]\s*/, '').replace('포커 s', '포커스');
   function latestHtml(s) {
     const n = s.note;
-    if (!n) return s.k === 'daol_bu' ? '' : `<div class="sg-latest"><span class="sg-lbl">최근 호 ${dot(s.last)}</span> <a href="${U.esc(s.last_u)}" target="_blank" rel="noopener">${U.esc(title(s.last_t))}</a></div>`;
-    return `<div class="sg-latest"><span class="sg-lbl">최근 호 ${dot(n.d)}</span> <a href="${U.esc(n.u)}" target="_blank" rel="noopener">${U.esc(title(n.t))}</a>
+    if (!n) return s.k === 'daol_bu' ? '' : `<div class="sg-latest"><span class="sg-lbl">최근 호 ${dot(s.last)}</span> <a href="${U.url(s.last_u)}" target="_blank" rel="noopener">${U.esc(title(s.last_t))}</a></div>`;
+    return `<div class="sg-latest"><span class="sg-lbl">최근 호 ${dot(n.d)}</span> <a href="${U.url(n.u)}" target="_blank" rel="noopener">${U.esc(title(n.t))}</a>
       <p>${U.esc(n.x)}</p>${n.d < s.last ? `<p class="muted small">이 뒤에 새 글이 있습니다 (${dot(s.last)}). 요약은 ${dot(n.d)} 글 기준.</p>` : ''}</div>`;
   }
 
@@ -250,7 +250,7 @@
       ${evTable(s)}
       ${hold}
       <h3 class="bt-h3">최근 글 <span class="muted small">제목을 누르면 원문</span></h3>
-      <div class="sg-docs">${d.docs.filter(x => s.sides.length < 2 || s.kind === 'port' || x.s.includes(tr.side)).slice(0, 12).map(x => `<a href="${U.esc(x.u)}" target="_blank" rel="noopener"><span class="muted">${dot(x.d)}</span> ${U.esc(title(x.t))} <small class="muted">${s.k === 'daol_bu' ? (x.s === 'L' ? '롱' : '숏') : `${x.n}종목`}</small></a>`).join('')}</div>`;
+      <div class="sg-docs">${d.docs.filter(x => s.sides.length < 2 || s.kind === 'port' || x.s.includes(tr.side)).slice(0, 12).map(x => `<a href="${U.url(x.u)}" target="_blank" rel="noopener"><span class="muted">${dot(x.d)}</span> ${U.esc(title(x.t))} <small class="muted">${s.k === 'daol_bu' ? (x.s === 'L' ? '롱' : '숏') : `${x.n}종목`}</small></a>`).join('')}</div>`;
   }
 
   function renderFoot() {

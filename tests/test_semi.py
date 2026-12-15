@@ -84,5 +84,26 @@ class CorrectionBodyTest(unittest.TestCase):
         self.assertEqual((x['amt'], x['pct'], x['party'], x['end']), (386146954369.0, 70.18, '삼성SDI', '2025-12-31'))
 
 
+class AiLinkTest(unittest.TestCase):
+    def test_src_and_url_are_links_or_empty(self):
+        # 설명 문장을 주소 칸에 넣으면 화면에 깨진 링크가 됨
+        import json
+        from pathlib import Path
+        bad = []
+
+        def walk(x, path=''):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k in ('src', 'url') and isinstance(v, str) and not v.startswith(('http://', 'https://')):
+                        bad.append(f'{path}.{k}')
+                    walk(v, f'{path}.{k}')
+            elif isinstance(x, list):
+                for i, v in enumerate(x):
+                    walk(v, f'{path}[{i}]')
+
+        walk(json.loads((Path(__file__).resolve().parent.parent / 'semi_ai.json').read_text(encoding='utf-8')))
+        self.assertEqual(bad, [])
+
+
 if __name__ == '__main__':
     unittest.main()
