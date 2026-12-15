@@ -87,7 +87,13 @@ def main() -> int:
         return _main()
 
 
+HOLD = ROOT / 'logs' / 'study_publish.hold'   # 이 파일이 있으면 올리지 않는다. 지우면 다음 갱신 때 올라간다
+
+
 def _main() -> int:
+    if HOLD.exists():
+        print('Study 업로드 보류 중 (logs/study_publish.hold)')
+        return 1
     pw = study_crypt.password()
     if not pw:
         print('STUDY_PASS 가 없어 Study 사이트 배포를 건너뜀 (.env)')
