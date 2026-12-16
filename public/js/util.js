@@ -58,11 +58,15 @@ const U = (() => {
       const t = new Date(d + 'T00:00:00');
       return `${t.getMonth() + 1}/${t.getDate()}(${DOW[t.getDay()]})`;
     },
-    // 2026-11-03T11:07:56 → 11/3(화) 11:07
+    // 2026-11-03T11:07:56 → 11/3(화) 11:07. 보는 사람의 시간대와 상관없이 서울 시각으로 적는다 (2026-12-17).
+    // Z나 오프셋이 있으면 서울(UTC+9, 서머타임 없음)로 옮기고, 시간대 표기가 없는 값은 한국 벽시계로 보고 그대로 적는다
     timeLabel(ts) {
       if (!ts) return '–';
-      const t = new Date(ts);
-      return `${t.getMonth() + 1}/${t.getDate()}(${DOW[t.getDay()]}) ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      const s = String(ts).trim().replace(' ', 'T'), zoned = /T.*(Z|[+-]\d{2}:?\d{2})$/i.test(s);
+      const t = new Date(Date.parse(zoned ? s : `${s.includes('T') ? s : `${s}T00:00`}Z`) + (zoned ? 9 * 36e5 : 0));
+      if (Number.isNaN(t.getTime())) return '–';
+      const two = n => String(n).padStart(2, '0');
+      return `${t.getUTCMonth() + 1}/${t.getUTCDate()}(${DOW[t.getUTCDay()]}) ${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`;
     },
     // 억 단위 값 → 753억 / 1.5조
     eok(v, signed = false) {
