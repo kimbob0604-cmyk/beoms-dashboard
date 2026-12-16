@@ -45,7 +45,7 @@
   {
    "id": "ai-capex",
    "name": "AI 투자 규모·서버 수급",
-   "desc": "한화 CAPEX 1.3조·1.5조달러 추정과 버블 비교, SK 서버 31→102GW·임대 매출·Muse 시나리오 · iM 순환금융(Capex/영업현금흐름 100%) · 미래 AI 지출 3.64조달러·펀딩 경색 계산 · KB 규제의 세 비용(임대료·사중손실·거미집) · LS AI Debt(자기충당률·CB·담보채 중단·CDS 내재 부도확률) · DS 네오클라우드 FCF(NBIS 2029·CRWV 2030)·오라클 BYOH"
+   "desc": "한화 CAPEX 1.3조·1.5조달러 추정과 버블 비교, SK 서버 31→102GW·임대 매출·Muse 시나리오 · iM 순환금융(Capex/영업현금흐름 100%) · 미래 AI 지출 3.64조달러·펀딩 경색 계산 · KB 규제의 세 비용(임대료·사중손실·거미집) · LS AI Debt(자기충당률·CB·담보채 중단·CDS 내재 부도확률) · DS 네오클라우드 FCF(NBIS 2029·CRWV 2030)·오라클 BYOH · 토스 QnA(2027 설비투자 증가율 둔화, Quality 5지표)"
   },
   {
    "id": "bond",
@@ -55,7 +55,7 @@
   {
    "id": "china",
    "name": "중국: AI가 끌고 정책이 받친다",
-   "desc": "AI 밸류체인 공급국, 과학기술 자립, 21차 당대회, AI+고배당 바벨"
+   "desc": "AI 밸류체인 공급국, 과학기술 자립, 21차 당대회, AI+고배당 바벨 · 미래 China AI Model(토큰 500조, Z.AI와 MiniMax 기업분석)"
   },
   {
    "id": "vietnam",
@@ -90,7 +90,7 @@
   {
    "id": "themes-etf",
    "name": "테마·ETF",
-   "desc": "2027 유망 테마와 담을 ETF — NH·미래에셋 Top Picks·유진 추천 국내 상장 ETF · 미래 윤재홍 ETF 수급(대표지수·커버드콜 중심)"
+   "desc": "2027 유망 테마와 담을 ETF — NH·미래에셋 Top Picks·유진 추천 국내 상장 ETF · 미래 윤재홍 ETF 수급(대표지수·커버드콜 중심) · 신영 Fund Flow(ETF 401.5조, MMF 284.1조, TDF)"
   },
   {
    "id": "picks",
