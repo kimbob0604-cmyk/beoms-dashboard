@@ -405,8 +405,17 @@ def weekly(dry: bool, d: date | None = None, force: bool = False) -> int:
         if r['sym'] not in g['reasons']:
             m = re.search(r'━━ 한 줄\n(.+)', plain(r['full']))
             g['reasons'][r['sym']] = tidy(m.group(1))[:60] if m else ''
+    code = 0
     if todo1 and rows:
-        U.deliver(c, k1, 'weekly', mon, '', review_text(mon, rows, px, days, g), dry, {'n': len(done)})
+        try:
+            U.deliver(c, k1, 'weekly', mon, '', review_text(mon, rows, px, days, g), dry, {'n': len(done)}, force=force)
+        except Exception as e:  # noqa: BLE001
+            print(f'  주간 복기 전송 실패, 다음 글은 계속: {e}')
+            code = 1
     if todo2:
-        U.deliver(c, k2, 'weekly', mon, '', next_text(mon + timedelta(days=7), nxt, g['watch'], now_kst.date()), dry, {'n': len(nxt)})
-    return 0
+        try:
+            U.deliver(c, k2, 'weekly', mon, '', next_text(mon + timedelta(days=7), nxt, g['watch'], now_kst.date()), dry, {'n': len(nxt)}, force=force)
+        except Exception as e:  # noqa: BLE001
+            print(f'  다음 주 일정 전송 실패: {e}')
+            code = 1
+    return code

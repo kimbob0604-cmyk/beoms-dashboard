@@ -1,5 +1,6 @@
 import sqlite3
 import unittest
+from unittest import mock
 from datetime import date, datetime
 
 import us_earn as U
@@ -200,6 +201,136 @@ class WeeklyTest(unittest.TestCase):
         U.save_cal(c, d, [{'sym': 'AVGO', 'name': 'Broadcom', 'time': 'post', 'mcap': 1.0}])
         U.save_cal(c, d, [{'sym': 'AVGO', 'name': 'Broadcom', 'time': 'na', 'mcap': 1.0}])
         self.assertEqual(U.load_cal(c, d)['AVGO']['time'], 'post')
+
+    def _cal_conn(self, d):
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE cal (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
+        U.save_cal(c, d, [{'sym': 'AVGO', 'name': 'Broadcom', 'time': 'post', 'mcap': 1.0, 'fq': 'Oct/2026'}])
+        return c
+
+    def test_calendar_retries_then_succeeds(self):
+        d = date(2026, 12, 17)
+        ok = mock.Mock(status_code=200)
+        ok.json.return_value = {'data': {'rows': [{'symbol': 'JBL', 'name': 'Jabil', 'time': 'time-pre-market',
+                                                   'marketCap': '$30B', 'epsForecast': '$1.2', 'noOfEsts': 9,
+                                                   'fiscalQuarterEnding': 'Nov/2026'}]}}
+        ok.raise_for_status.return_value = None
+        with mock.patch.object(U.requests, 'get', side_effect=[U.requests.ReadTimeout('slow'), ok]) as g, \
+                mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, self._cal_conn(d))
+        self.assertEqual((g.call_count, state, rows[0]['sym'], rows[0]['time']), (2, None, 'JBL', 'pre'))
+
+    def test_calendar_timeout_falls_back_to_saved(self):
+        d = date(2026, 12, 17)
+        with mock.patch.object(U.requests, 'get', side_effect=U.requests.ReadTimeout('slow')) as g, \
+                mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, self._cal_conn(d))
+        self.assertEqual((g.call_count, state, rows[0]['sym'], rows[0]['time']), (U.CAL_TRIES, 'cached', 'AVGO', 'post'))
+
+    def test_calendar_timeout_without_saved_is_failed_not_raised(self):
+        d = date(2026, 12, 17)
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE cal (d TEXT, sym TEXT, at TEXT, data TEXT, PRIMARY KEY (d, sym))')
+        with mock.patch.object(U.requests, 'get', side_effect=U.requests.ConnectTimeout('slow')), \
+                mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, c)  # 대체 원천도 같은 예외로 실패한다
+        self.assertEqual((rows, state), ([], 'failed'))
+
+    def test_calendar_403_does_not_retry(self):
+        d = date(2026, 12, 17)
+        bad = mock.Mock(status_code=403)
+        bad.raise_for_status.side_effect = U.requests.HTTPError('403', response=bad)
+        with mock.patch.object(U.requests, 'get', return_value=bad) as g, mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, None)
+        self.assertEqual((g.call_count, rows, state), (2, [], 'failed'))  # 나스닥 1회, 대체 원천 1회
+
+    def test_calendar_fallback_source(self):
+        d = date(2026, 12, 18)
+        fb = mock.Mock(status_code=200)
+        fb.raise_for_status.return_value = None
+        fb.json.return_value = {'data': {'weeks': [{'weekOf': '2026-12-14', 'days': [
+            {'date': '2026-12-18', 'day': 'Friday', 'symbols': [
+                {'s': 'CCL', 'n': 'Carnival Corporation', 't': 'bmo', 'e': 0.22, 'm': 39450861214},
+                {'s': 'MU', 'n': 'Micron', 't': 'amc', 'e': 38.4, 'm': 975827871661}]}]}]}}
+        with mock.patch.object(U.requests, 'get', side_effect=[U.requests.ReadTimeout('slow')] * U.CAL_TRIES + [fb]), \
+                mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, None)
+        self.assertEqual((state, [r['sym'] for r in rows], rows[0]['time'], rows[1]['time']),
+                         ('fallback', ['CCL', 'MU'], 'pre', 'post'))
+
+
+
+class PreventionTest(unittest.TestCase):
+    def _sent_conn(self, keys=()):
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE sent (key TEXT PRIMARY KEY, kind TEXT, d TEXT, sym TEXT, at TEXT, body TEXT, meta TEXT)')
+        for k in keys:
+            c.execute('INSERT INTO sent VALUES (?,?,?,?,?,?,?)', (k, 'overview', '2026-12-16', '', '2026-12-17T07:40:00+09:00', 'x', '{}'))
+        c.commit()
+        return c
+
+    def test_fallback_retries_then_succeeds(self):
+        d = date(2026, 12, 17)
+        fb = mock.Mock(status_code=200)
+        fb.raise_for_status.return_value = None
+        fb.json.return_value = {'data': {'weeks': [{'days': [
+            {'date': '2026-12-17', 'symbols': [{'s': 'MU', 'n': 'Micron', 't': 'amc', 'e': 1.0, 'm': 10}]}]}]}}
+        with mock.patch.object(U.requests, 'get', side_effect=[U.requests.ReadTimeout('slow')] * U.CAL_TRIES +
+                               [U.requests.ReadTimeout('slow'), fb]), mock.patch.object(U.time, 'sleep'):
+            rows, state = U.calendar_rows(d, None)
+        self.assertEqual((state, [r['sym'] for r in rows]), ('fallback', ['MU']))
+
+    def test_deliver_dedup_key_blocks_second_send(self):
+        c = self._sent_conn(['overview:am:2026-12-17'])
+        with mock.patch.object(U, 'tg_target', return_value=('t', 'c', True)), \
+                mock.patch.object(U, 'tg_send') as send, \
+                mock.patch.object(U, 'PREVIEW') as prev:
+            prev.mkdir.return_value = None
+            prev.__truediv__.return_value.write_text.return_value = None
+            self.assertFalse(U.deliver(c, 'overview:am:2026-12-17', 'overview', date(2026, 12, 17), '', 'x', False))
+        send.assert_not_called()
+
+    def test_tg_send_retries_429(self):
+        limited = mock.Mock(status_code=429, text='slow down')
+        limited.json.return_value = {'ok': False, 'parameters': {'retry_after': 2}}
+        ok = mock.Mock(status_code=200, text='ok')
+        ok.json.return_value = {'ok': True}
+        with mock.patch.object(U.requests, 'post', side_effect=[limited, ok]) as post, \
+                mock.patch.object(U.time, 'sleep') as sleep:
+            U.tg_send('hi', 't', 'c')
+        self.assertEqual(post.call_count, 2)
+        self.assertIn(mock.call(2), sleep.call_args_list)
+
+    def test_missed_am_days_skips_sent_weekend_and_excluded(self):
+        # 2026-12-18 금요일 기준 최근 4일은 15 화, 16 수, 17 목, 18 금
+        c = self._sent_conn(['overview:am:2026-12-16'])
+        got = U.missed_am_days(c, date(2026, 12, 18), exclude=date(2026, 12, 18))
+        self.assertEqual(got, [date(2026, 12, 15), date(2026, 12, 17)])
+
+    def test_catchup_am_continues_after_one_day_fails(self):
+        c = self._sent_conn(['overview:am:2026-12-15', 'overview:am:2026-12-18'])
+        seen = []
+        def fake_run(mode, d, dry, force, skip_empty=False):
+            seen.append(d)
+            return 1 if d == date(2026, 12, 16) else 0
+        with mock.patch.object(U, 'run', side_effect=fake_run):
+            code = U.catchup_am(False, date(2026, 12, 18), c=c)
+        self.assertEqual((code, seen), (1, [date(2026, 12, 16), date(2026, 12, 17)]))
+
+    def test_upcoming_calendar_failure_returns_code_1(self):
+        c = self._sent_conn()
+        with mock.patch.object(U, 'connect', return_value=c), \
+                mock.patch.object(U, 'calendar_rows', return_value=([], 'failed')), \
+                mock.patch.object(U, 'cal_fail_notice') as notice:
+            self.assertEqual(U.upcoming(False, date(2026, 12, 18)), (1, []))
+        notice.assert_called_once()
+
+    def test_sa_items_retries_5xx(self):
+        bad = mock.Mock(status_code=503)
+        ok = mock.Mock(status_code=200, content=b'<rss><channel></channel></rss>')
+        with mock.patch.object(U.requests, 'get', side_effect=[bad, ok]) as g, mock.patch.object(U.time, 'sleep'):
+            self.assertEqual(U.sa_items('MU'), [])
+        self.assertEqual(g.call_count, 2)
 
 
 if __name__ == '__main__':

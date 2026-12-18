@@ -151,8 +151,11 @@ def load_watch() -> set:
                 out.add(code)
     except Exception as e:  # noqa: BLE001
         print(f'관심 종목(semi_assets) 못 읽음: {e}')
-    if WATCH_FILE.exists():
-        out |= {t.strip().upper() for t in json.loads(WATCH_FILE.read_text(encoding='utf-8')).get('tickers', []) if t.strip()}
+    try:
+        if WATCH_FILE.exists():
+            out |= {t.strip().upper() for t in json.loads(WATCH_FILE.read_text(encoding='utf-8')).get('tickers', []) if t.strip()}
+    except Exception as e:  # noqa: BLE001
+        print(f'관심 종목(us_earn_watch) 못 읽음: {e}')
     return out
 
 
@@ -230,17 +233,35 @@ def wait_awake(why: str) -> None:
 
 
 def tg_send(text: str, token: str, chat: str) -> None:
+    # 조각마다 최대 3회. 연결 실패는 깰 때까지 기다렸다 다시, 429는 retry_after만큼(최대 30초), 5xx는 짧게 쉬고 다시.
+    # 4xx(잘못된 글 등)는 다시 보내도 같으니 바로 실패로 낸다. 호출 쪽이 실패를 기록하고 다음 실행에서 같은 키로 다시 시도한다
     for part in chunks(text):
-        for attempt in range(2):
+        waited = False
+        for attempt in range(3):
             try:
                 r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
-                                  data={'chat_id': chat, 'text': part, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'}, timeout=20)
-                break
+                                  data={'chat_id': chat, 'text': part, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'},
+                                  timeout=(5, 20))
             except (requests.ConnectionError, requests.Timeout):
-                if attempt:                      # 다 만든 글을 네트워크 때문에 버리지 않게, 깰 때까지 기다렸다 한 번 더
+                if attempt == 2:
                     raise
-                wait_awake('텔레그램 전송')
-        if r.status_code != 200 or not r.json().get('ok'):
+                if not waited:                   # 다 만든 글을 네트워크 때문에 버리지 않게, 깰 때까지 기다렸다 다시
+                    wait_awake('텔레그램 전송')
+                    waited = True
+                else:
+                    time.sleep(3)
+                continue
+            try:
+                j = r.json()
+            except ValueError:
+                j = {}
+            if r.status_code == 200 and j.get('ok'):
+                break
+            if attempt < 2 and (r.status_code == 429 or r.status_code >= 500):
+                delay = min(30, ((j.get('parameters') or {}).get('retry_after') or 3)) if r.status_code == 429 else 3 * (attempt + 1)
+                print(f'  텔레그램 HTTP {r.status_code}, {delay}초 뒤 다시 시도 ({attempt + 1}/3)')
+                time.sleep(delay)
+                continue
             raise RuntimeError(f'텔레그램 전송 실패 HTTP {r.status_code}: {r.text[:200]}')
         time.sleep(0.4)
 
@@ -279,22 +300,125 @@ def to_html(text: str) -> str:
 
 # ───────────────────────── 수집 ─────────────────────────
 
-def calendar(d: date) -> list:
-    """나스닥 실적 캘린더 하루치"""
-    r = requests.get('https://api.nasdaq.com/api/calendar/earnings', params={'date': d.isoformat()},
-                     headers={'User-Agent': UA, 'Accept': 'application/json'}, timeout=30)
-    r.raise_for_status()
-    rows = ((r.json().get('data') or {}).get('rows')) or []
-    out = []
-    for x in rows:
-        sym = (x.get('symbol') or '').strip().upper()
-        if not sym:
+CAL_TRIES = 3                # 나스닥 캘린더 시도 횟수 (2026-12-18 시간 초과 한 번에 실행 전체가 죽은 뒤 추가)
+CAL_TIMEOUT = (5, 15)        # 연결, 읽기 시간 제한(초). 세 번 다 시간 초과여도 대기는 1분 남짓
+CAL_WAIT = (3, 10)           # 재시도 사이 대기(초)
+
+
+def _calendar_fetch(d: date) -> list:
+    """나스닥 실적 캘린더 하루치. 시간 초과, 연결 실패, 429, 5xx, 깨진 JSON 은 재시도하고 끝내 실패하면 예외를 낸다"""
+    last = None
+    for i in range(CAL_TRIES):
+        if i:
+            time.sleep(CAL_WAIT[min(i - 1, len(CAL_WAIT) - 1)])
+        try:
+            r = requests.get('https://api.nasdaq.com/api/calendar/earnings', params={'date': d.isoformat()},
+                             headers={'User-Agent': UA, 'Accept': 'application/json'}, timeout=CAL_TIMEOUT)
+            if r.status_code == 429 or r.status_code >= 500:
+                raise requests.HTTPError(f'HTTP {r.status_code}', response=r)
+            r.raise_for_status()
+            rows = ((r.json().get('data') or {}).get('rows')) or []
+        except (requests.Timeout, requests.ConnectionError, ValueError) as e:
+            last = e
+            print(f'  나스닥 캘린더 {d} 시도 {i + 1}/{CAL_TRIES} 실패: {type(e).__name__}')
             continue
-        out.append({'sym': sym, 'name': (x.get('name') or '').strip(),
-                    'time': {'time-pre-market': 'pre', 'time-after-hours': 'post'}.get(x.get('time'), 'na'),
-                    'mcap': money(x.get('marketCap')), 'eps_fc_nasdaq': money(x.get('epsForecast')),
-                    'n_est': x.get('noOfEsts'), 'fq': x.get('fiscalQuarterEnding')})
-    return out
+        except requests.HTTPError as e:
+            last = e
+            code = e.response.status_code if e.response is not None else None
+            print(f'  나스닥 캘린더 {d} 시도 {i + 1}/{CAL_TRIES} 실패: HTTP {code}')
+            if code != 429 and not (code and code >= 500):
+                break                      # 403 같은 4xx 는 다시 불러도 같으니 바로 접는다
+            continue
+        out = []
+        for x in rows:
+            sym = (x.get('symbol') or '').strip().upper()
+            if not sym:
+                continue
+            out.append({'sym': sym, 'name': (x.get('name') or '').strip(),
+                        'time': {'time-pre-market': 'pre', 'time-after-hours': 'post'}.get(x.get('time'), 'na'),
+                        'mcap': money(x.get('marketCap')), 'eps_fc_nasdaq': money(x.get('epsForecast')),
+                        'n_est': x.get('noOfEsts'), 'fq': x.get('fiscalQuarterEnding')})
+        return out
+    raise last
+
+
+def _calendar_fallback(d: date) -> list:
+    """대체 원천 StockAnalysis 실적 캘린더. 나스닥보다 종목 수가 적을 수 있어 실패했을 때만 쓴다.
+    나스닥과 같은 재시도 규칙: 시간 초과, 연결 실패, 429, 5xx, 깨진 JSON은 최대 3회, 그 밖의 4xx는 바로 접는다"""
+    last, data = None, None
+    for i in range(CAL_TRIES):
+        if i:
+            time.sleep(CAL_WAIT[min(i - 1, len(CAL_WAIT) - 1)])
+        try:
+            r = requests.get('https://stockanalysis.com/_api/endpoints/earnings-calendar',
+                             headers={'User-Agent': UA, 'Accept': 'application/json'}, timeout=CAL_TIMEOUT)
+            if r.status_code == 429 or r.status_code >= 500:
+                raise requests.HTTPError(f'HTTP {r.status_code}', response=r)
+            r.raise_for_status()
+            data = r.json()
+            break
+        except (requests.Timeout, requests.ConnectionError, ValueError) as e:
+            last = e
+            print(f'  대체 원천 시도 {i + 1}/{CAL_TRIES} 실패: {type(e).__name__}')
+        except requests.HTTPError as e:
+            last = e
+            code = e.response.status_code if e.response is not None else None
+            print(f'  대체 원천 시도 {i + 1}/{CAL_TRIES} 실패: HTTP {code}')
+            if code != 429 and not (code and code >= 500):
+                break
+    if data is None:
+        raise last
+    for week in (data.get('data') or {}).get('weeks') or []:
+        for day in week.get('days') or []:
+            if day.get('date') == d.isoformat():
+                return [{'sym': (x.get('s') or '').strip().upper(), 'name': (x.get('n') or '').strip(),
+                         'time': {'bmo': 'pre', 'amc': 'post'}.get(x.get('t'), 'na'),
+                         'mcap': x.get('m'), 'eps_fc_nasdaq': x.get('e'), 'n_est': None, 'fq': None}
+                        for x in day.get('symbols') or [] if (x.get('s') or '').strip()]
+    return []
+
+
+def calendar_rows(d: date, c=None):
+    """(rows, 상태). 상태는 None(나스닥에서 새로 받음), 'cached'(저장해 둔 같은 날 일정), 'fallback'(대체 원천), 'failed'.
+    한 원천 실패로 실행 전체를 죽이지 않는다. 저장값은 18시 upcoming 이 그날 미리 적어 둔 것이라 장전과 장후가 살아 있다"""
+    try:
+        return _calendar_fetch(d), None
+    except Exception as e:  # noqa: BLE001
+        print(f'  나스닥 캘린더 {d} 끝내 실패: {type(e).__name__}: {e}')
+    if c is not None:
+        saved = load_cal(c, d)
+        if saved:
+            at = c.execute('SELECT MAX(at) FROM cal WHERE d=?', (str(d),)).fetchone()[0]
+            print(f'  저장해 둔 {d} 일정 {len(saved)}종목으로 진행 (저장 {at})')
+            return [{**r, 'eps_fc_nasdaq': None, 'n_est': None} for r in saved.values()], 'cached'
+    try:
+        rows = _calendar_fallback(d)
+        if rows:
+            print(f'  대체 원천 StockAnalysis {d} 일정 {len(rows)}종목으로 진행')
+            return rows, 'fallback'
+        print(f'  대체 원천 StockAnalysis 에 {d} 일정 없음')
+    except Exception as e:  # noqa: BLE001
+        print(f'  대체 원천 StockAnalysis 실패: {type(e).__name__}: {e}')
+    return [], 'failed'
+
+
+def calendar(d: date) -> list:
+    """나스닥 실적 캘린더 하루치. 실패하면 빈 목록 (주간 정리본처럼 저장값과 합치는 쪽용)"""
+    return calendar_rows(d)[0]
+
+
+def cal_fail_notice(c, key: str, d: date, dry: bool) -> None:
+    """캘린더를 못 받고 저장값도 없을 때 한 번만 알린다. 알림 키와 본문 키가 달라 다음 실행에서 본문을 다시 시도한다"""
+    if was_sent(c, key) and not dry:
+        print(f'{key} 실패 알림 이미 보냄')
+        return
+    text = (f'<b>⚠️ 미국 실적 수집 실패 | {d:%m/%d}({WD[d.weekday()]}) 발표분</b>\n'
+            '나스닥 실적 캘린더를 재시도해도 받지 못했고 저장해 둔 일정도 없어 이번 실행은 건너뜁니다. '
+            '다음 예약 실행에서 다시 시도합니다.')
+    try:
+        deliver(c, key, 'fail', d, '', text, dry)
+    except Exception as e:  # noqa: BLE001
+        print(f'  실패 알림도 못 보냄: {e}')
 
 
 def ysym(sym: str) -> str:
@@ -328,12 +452,19 @@ def price_moves(rows: list, d: date) -> dict:
     if not rows:
         return {}
     tick = sorted({ysym(r['sym']) for r in rows})
-    daily = yf.download(tick, start=d - timedelta(days=10), end=d + timedelta(days=3), interval='1d', auto_adjust=False,
-                        progress=False, group_by='ticker', threads=True)
+    try:
+        daily = yf.download(tick, start=d - timedelta(days=10), end=d + timedelta(days=3), interval='1d', auto_adjust=False,
+                            progress=False, group_by='ticker', threads=True)
+    except Exception as e:  # noqa: BLE001
+        print(f'  yfinance 일봉 실패, 반응 없이 진행: {e}')
+        daily = None
     intra = None
     if (date.today() - d).days < 55:
-        intra = yf.download(tick, start=d - timedelta(days=1), end=d + timedelta(days=2), interval='5m', prepost=True,
-                            auto_adjust=False, progress=False, group_by='ticker', threads=True)
+        try:
+            intra = yf.download(tick, start=d - timedelta(days=1), end=d + timedelta(days=2), interval='5m', prepost=True,
+                                auto_adjust=False, progress=False, group_by='ticker', threads=True)
+        except Exception as e:  # noqa: BLE001
+            print(f'  yfinance 5분봉 실패, 일봉만으로 진행: {e}')
     out = {}
     for r in rows:
         t = ysym(r['sym'])
@@ -452,13 +583,23 @@ def parse_headline(title: str):
 
 def sa_items(sym: str) -> list:
     """SA 종목 RSS (공개 피드) → [{t: ET datetime, title, link}] 최신순"""
-    try:
-        r = requests.get(f'https://seekingalpha.com/api/sa/combined/{sym}.xml', headers={'User-Agent': UA}, timeout=20)
-    except requests.RequestException as e:
-        print(f'  SA {sym}: {e}')
-        return []
-    if r.status_code != 200:
+    r = None
+    for attempt in range(3):
+        try:
+            r = requests.get(f'https://seekingalpha.com/api/sa/combined/{sym}.xml', headers={'User-Agent': UA}, timeout=(5, 15))
+        except requests.RequestException as e:
+            print(f'  SA {sym} 시도 {attempt + 1}/3: {type(e).__name__}')
+            r = None
+            if attempt < 2:
+                time.sleep(3)
+            continue
+        if r.status_code == 200:
+            break
         print(f'  SA {sym}: HTTP {r.status_code}')
+        if not (r.status_code == 429 or r.status_code >= 500) or attempt == 2:
+            return []
+        time.sleep(3)
+    if r is None:
         return []
     soup = BeautifulSoup(r.content, 'xml')
     out = []
@@ -512,17 +653,37 @@ class Sec:
         self._map = None
 
     def get(self, url, **kw):
-        time.sleep(0.15)                     # SEC 초당 10회 제한
-        r = self.s.get(url, timeout=40, **kw)
-        r.raise_for_status()
-        return r
+        last = None
+        for attempt in range(3):
+            time.sleep(0.15)                 # SEC 초당 10회 제한
+            try:
+                r = self.s.get(url, timeout=(5, 30), **kw)
+                if r.status_code == 429 or r.status_code >= 500:
+                    raise requests.HTTPError(f'HTTP {r.status_code}', response=r)
+                r.raise_for_status()
+                return r
+            except (requests.Timeout, requests.ConnectionError) as e:
+                last = e
+            except requests.HTTPError as e:
+                last = e
+                code = e.response.status_code if e.response is not None else None
+                if code != 429 and not (code and code >= 500):
+                    raise
+            if attempt < 2:
+                time.sleep(3 * (attempt + 1))
+        raise last
 
     def cik(self, sym: str):
         if self._map is None:
             f = CACHE / 'sec_tickers.json'
             if not f.exists() or time.time() - f.stat().st_mtime > 86400:
                 CACHE.mkdir(exist_ok=True)
-                f.write_text(self.get('https://www.sec.gov/files/company_tickers.json').text, encoding='utf-8')
+                try:
+                    f.write_text(self.get('https://www.sec.gov/files/company_tickers.json').text, encoding='utf-8')
+                except Exception as e:  # noqa: BLE001
+                    if not f.exists():
+                        raise
+                    print(f'  SEC 종목표 갱신 실패, 저장해 둔 표로 진행: {e}')
             self._map = {v['ticker'].upper(): int(v['cik_str']) for v in json.loads(f.read_text(encoding='utf-8')).values()}
         return self._map.get(sym.upper()) or self._map.get(sym.upper().replace('.', '-'))
 
@@ -905,7 +1066,11 @@ def am_date(now_et: datetime) -> date:
     return now_et.date() if now_et.hour >= 16 else now_et.date() - timedelta(days=1)
 
 
-def deliver(c, key, kind, d, sym, text, dry, meta=None):
+def deliver(c, key, kind, d, sym, text, dry, meta=None, force: bool = False):
+    # 중복 발송 방지 키는 여기서 한 번 더 본다. 호출 쪽 검사를 빠뜨리거나 따라잡기와 예약 실행이 겹쳐도 같은 키는 두 번 안 나간다
+    if not dry and not force and was_sent(c, key):
+        print(f'  {key} 이미 보냄, 중복 발송 방지')
+        return False
     token, chat, on = tg_target()
     PREVIEW.mkdir(parents=True, exist_ok=True)
     (PREVIEW / f'{key.replace(":", "_")}.html').write_text(text, encoding='utf-8')
@@ -920,7 +1085,7 @@ def deliver(c, key, kind, d, sym, text, dry, meta=None):
     return True
 
 
-def overview_lines(mode: str, d: date, full: list, pool: list, earlier: list, extra_full: list) -> list:
+def overview_lines(mode: str, d: date, full: list, pool: list, earlier: list, extra_full: list, note: str = '') -> list:
     """요약 글 (텔레그램 HTML). 한 줄씩 · 기업별 글 목록 · 기준 미달로 뺀 곳"""
     if mode == 'pm':
         L = [f'<b>🌙 장전 실적 먼저 보기 | {d:%m/%d}({WD[d.weekday()]}) 장전 발표분</b>']
@@ -955,6 +1120,8 @@ def overview_lines(mode: str, d: date, full: list, pool: list, earlier: list, ex
         ref.append('실적 자료 없음: ' + ' · '.join(nodata))
     if ref:
         L += ['', '<b>━━ 그 밖</b>'] + [esc(x) for x in ref]
+    if note:
+        L += ['', note]
     L += ['', '컨콜은 녹취록이 올라오면 따로 보냄']
     return L
 
@@ -967,9 +1134,13 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
     if was_sent(c, okey) and not force and not only:
         print(f'{okey} 이미 보냄 — 건너뜀 (--force 로 다시)')
         return 0
-    rows = calendar(d)
-    save_cal(c, d, rows)
-    print(f'{d} ({WD[d.weekday()]}, ET) 나스닥 캘린더 {len(rows)}종목, 실행 {mode}')
+    rows, cal_state = calendar_rows(d, c)
+    if cal_state == 'failed':
+        cal_fail_notice(c, f'fail:calendar:{mode}:{d}', d, dry)
+        return 1
+    if cal_state in (None, 'fallback'):
+        save_cal(c, d, rows)
+    print(f'{d} ({WD[d.weekday()]}, ET) 실적 캘린더 {len(rows)}종목{" (" + cal_state + ")" if cal_state else ""}, 실행 {mode}')
     if only:
         rows = [r for r in rows if r['sym'] in only]
     if not rows:
@@ -992,7 +1163,11 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
     sec = Sec()
     for r in full:
         print(f'· {r["sym"]} {r["time"]} {fmt_cap(r["mcap"])} 반응 {pct(r["react"])} — 수집')
-        r['sa'] = sa_for(r['sym'], d)
+        try:
+            r['sa'] = sa_for(r['sym'], d)
+        except Exception as e:  # noqa: BLE001
+            print(f'  SA {r["sym"]}: {e}')
+            r['sa'] = {}
         try:
             r['sec'] = sec.release(r['sym'], d)
         except Exception as e:  # noqa: BLE001
@@ -1006,12 +1181,20 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
         except Exception as e:  # noqa: BLE001
             print(f'  SEC 직전 분기 {r["sym"]}: {e}')
             r['sec_prev'] = None
-        r['info'], r['est'], r['aligned'] = yf_extra(r['sym'], r['sa'].get('parsed'))
+        try:
+            r['info'], r['est'], r['aligned'] = yf_extra(r['sym'], r['sa'].get('parsed'))
+        except Exception as e:  # noqa: BLE001
+            print(f'  yf 추가 자료 {r["sym"]}: {e}')
+            r['info'], r['est'], r['aligned'] = {}, {}, None
         r['d'] = d
-        r['snap'] = load_pre(c, d, r['sym'])
-        if not r['snap']:                              # 18시 스냅샷이 없으면 지금 받는다 (이번 분기 말 앞 4분기만 쓰므로 대개 그대로 맞다)
-            r['snap'] = snapshot(r['sym'], d)
-            r['snap']['late'] = True
+        try:
+            r['snap'] = load_pre(c, d, r['sym'])
+            if not r['snap']:                          # 18시 스냅샷이 없으면 지금 받는다 (이번 분기 말 앞 4분기만 쓰므로 대개 그대로 맞다)
+                r['snap'] = snapshot(r['sym'], d)
+                r['snap']['late'] = True
+        except Exception as e:  # noqa: BLE001
+            print(f'  스냅샷 {r["sym"]}: {e}')
+            r['snap'] = {}
         ct = r['info'].pop('_close', None)
         if ct and ct[0].date() == d and ct[0].hour >= 16 and r['px'].get('prev'):
             r['px']['close'] = ct[1]
@@ -1035,13 +1218,25 @@ def run(mode: str, d: date, dry: bool, force: bool, only=None, guard: bool = Fal
     if guard and slept_since(m0):
         raise Slept(f'{mode} {d}')
 
-    L = overview_lines(mode, d, full, pool, earlier, extra_full)
-    deliver(c, okey, 'overview', d, '', '\n'.join(L).strip(), dry or bool(only), {'n': len(full)})
+    note = {'cached': '⚠️ 나스닥 캘린더를 받지 못해 저장해 둔 일정으로 만들었습니다. 빠진 종목이 있을 수 있습니다.',
+            'fallback': '⚠️ 나스닥 캘린더를 받지 못해 대체 원천 StockAnalysis 일정으로 만들었습니다. 빠진 종목이 있을 수 있습니다.'}.get(cal_state, '')
+    L = overview_lines(mode, d, full, pool, earlier, extra_full, note)
+    failed = 0
+    try:
+        deliver(c, okey, 'overview', d, '', '\n'.join(L).strip(), dry or bool(only), {'n': len(full)}, force=force)
+    except Exception as e:  # noqa: BLE001
+        print(f'  요약 글 전송 실패, 기업별 글은 계속: {e}')
+        failed = 1
     for r in full:
         meta = {'time': r['time'], 'name': r['written'].get('name_short') or r['name'], 'exchange': (r.get('info') or {}).get('exchange'),
                 'period': r['written'].get('period_ko'), 'unknown': r['written'].get('unknown'), 'report': r['written'].get('report')}
-        deliver(c, f'full:{d}:{r["sym"]}', 'full', d, r['sym'], report_message(r, d), dry, meta)
-    return 0
+        try:
+            deliver(c, f'full:{d}:{r["sym"]}', 'full', d, r['sym'], report_message(r, d), dry, meta, force=force)
+        except Exception as e:  # noqa: BLE001
+            print(f'  기업별 글 전송 실패 {r["sym"]}, 나머지는 계속: {e}')
+            failed = 1
+    # 부분 실패는 종료 코드 1로 남긴다. 못 보낸 키는 sent 표에 없으므로 다음 실행 따라잡기가 같은 키로 다시 시도한다
+    return failed
 
 
 # ───────────────────────── 컨콜 보강 (Motley Fool 녹취록) ─────────────────────────
@@ -1056,8 +1251,20 @@ def fool_transcript(sym: str, exch, d: date):
         if not ex or ex in tried:
             continue
         tried.append(ex)
-        r = requests.get(f'https://www.fool.com/quote/{ex}/{sym.lower()}/', headers={'User-Agent': UA}, timeout=30)
-        if r.status_code != 200:
+        r = None
+        for attempt in range(3):
+            try:
+                r = requests.get(f'https://www.fool.com/quote/{ex}/{sym.lower()}/', headers={'User-Agent': UA}, timeout=(5, 20))
+            except requests.RequestException:
+                r = None
+                if attempt < 2:
+                    time.sleep(3)
+                continue
+            if r.status_code == 200 or not (r.status_code == 429 or r.status_code >= 500):
+                break
+            if attempt < 2:
+                time.sleep(3)
+        if r is None or r.status_code != 200:
             continue
         best = None
         for path in set(re.findall(r'/earnings/call-transcripts/(\d{4})/(\d{2})/(\d{2})/([a-z0-9-]+)', r.text)):
@@ -1066,13 +1273,31 @@ def fool_transcript(sym: str, exch, d: date):
             if d <= pd_ <= d + timedelta(days=CALL_DAYS) and f'-{sym.lower()}-' in f'-{slug}-':
                 if not best or pd_ > best[0]:
                     best = (pd_, f'https://www.fool.com/earnings/call-transcripts/{y}/{m}/{dd}/{slug}/')
-        return best[1] if best else None
+        if best:
+            return best[1]
     return None
 
 
 def fool_text(url: str) -> str:
-    r = requests.get(url, headers={'User-Agent': UA}, timeout=40)
-    r.raise_for_status()
+    last = None
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers={'User-Agent': UA}, timeout=(5, 30))
+            if r.status_code == 429 or r.status_code >= 500:
+                raise requests.HTTPError(f'HTTP {r.status_code}', response=r)
+            r.raise_for_status()
+            break
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last = e
+        except requests.HTTPError as e:
+            last = e
+            code = e.response.status_code if e.response is not None else None
+            if code != 429 and not (code and code >= 500):
+                raise
+        if attempt < 2:
+            time.sleep(3)
+    else:
+        raise last
     soup = BeautifulSoup(r.text, 'lxml')
     el = soup.select_one('div.article-body') or soup.select_one('article')
     return el.get_text('\n', strip=True) if el else ''
@@ -1089,6 +1314,7 @@ CALL_FMT = """text 칸의 양식:
 
 
 def calls(dry: bool, force: bool) -> int:
+    failed = 0
     c = connect()
     cutoff = (date.today() - timedelta(days=CALL_DAYS)).isoformat()
     rows = c.execute("SELECT d, sym, meta FROM sent WHERE kind='full' AND d >= ? ORDER BY d", (cutoff,)).fetchall()
@@ -1099,13 +1325,14 @@ def calls(dry: bool, force: bool) -> int:
         d, meta = date.fromisoformat(d_s), json.loads(meta_s or '{}')
         try:
             url = fool_transcript(sym, meta.get('exchange'), d)
-        except requests.RequestException as e:
+            text = fool_text(url) if url else ''
+        except Exception as e:  # noqa: BLE001
             print(f'  Fool {sym}: {e}')
+            failed = 1
             continue
         if not url:
             print(f'· {sym} {d_s}: 녹취록 아직 없음')
             continue
-        text = fool_text(url)
         if len(text) < 3000:
             print(f'· {sym}: 녹취록 본문이 짧음({len(text)}자) — 건너뜀')
             continue
@@ -1116,12 +1343,17 @@ def calls(dry: bool, force: bool) -> int:
             j = ask_claude(prompt)
         except Exception as e:  # noqa: BLE001
             print(f'  컨콜 글 실패 {sym}: {e}')
+            failed = 1
             continue
         when = {'pre': '장전', 'post': '장후'}.get(meta.get('time'), '')
         head = f'🎙 {meta.get("name") or sym} ({sym}) 컨콜 보강 — {d:%m/%d} {when} 발표분 {meta.get("period") or ""}'.strip()
         msg = to_html(f'{head}\n{j.get("one_line", "")}\n\n{j.get("text", "").strip()}') + f'\n\n🔗 <a href="{esc(url)}">녹취록(Motley Fool)</a>'
-        deliver(c, key, 'call', d, sym, msg, dry, {'url': url})
-    return 0
+        try:
+            deliver(c, key, 'call', d, sym, msg, dry, {'url': url}, force=force)
+        except Exception as e:  # noqa: BLE001
+            print(f'  컨콜 보강 전송 실패 {sym}: {e} — 다음 실행에서 다시 찾음')
+            failed = 1
+    return failed
 
 
 # ───────────────────────── 설정·진입 ─────────────────────────
@@ -1487,16 +1719,20 @@ def release_time(sym: str, d: date):
     return None
 
 
-def upcoming(dry: bool, d=None, force: bool = False) -> int:
+def upcoming(dry: bool, d=None, force: bool = False):
     """저녁 18시: 그날(미국 날짜) 발표 예정 → '오늘 밤(장전) / 내일 새벽(장후)' 한 통. 시총 UPCOMING_MIN 이상·관심 종목은 전부 줄로, 나머지는 개수만"""
     c = connect()
     d = d or datetime.now(ET).date()                  # KST 18시 = ET 새벽 4~5시 → 그날 미국 날짜
     key = f'upcoming:{d}'
     if was_sent(c, key) and not dry and not force:
         print(f'{key} 이미 보냄 (--force 로 다시)')
-        return 0
-    rows = calendar(d)
-    save_cal(c, d, rows)
+        return 0, []
+    rows, cal_state = calendar_rows(d, c)
+    if cal_state == 'failed':
+        cal_fail_notice(c, f'fail:calendar:upcoming:{d}', d, dry)
+        return 1, []
+    if cal_state in (None, 'fallback'):
+        save_cal(c, d, rows)
     watch = load_watch()
     seen, pick = set(), []
     for r in sorted([r for r in rows if (r['mcap'] or 0) >= UPCOMING_MIN or r['sym'] in watch], key=lambda r: -(r['mcap'] or 0)):
@@ -1506,12 +1742,27 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
             pick.append(r)
     print(f'{d} 발표 예정 {len(rows)}곳, 줄로 쓸 곳 {len(pick)}')
     if not rows:
-        return 0
+        return 0, []
+    def _pre(r):
+        try:
+            t = release_time(r['sym'], d)
+        except Exception as e:  # noqa: BLE001
+            print(f'  발표 시각 {r["sym"]}: {e}')
+            t = None
+        try:
+            snap = snapshot(r['sym'], d)
+        except Exception as e:  # noqa: BLE001
+            print(f'  스냅샷 {r["sym"]}: {e}')
+            snap = {}
+        return t, snap
     with ThreadPoolExecutor(max_workers=6) as ex:
-        got = list(ex.map(lambda r: (release_time(r['sym'], d), snapshot(r['sym'], d)), pick))
+        got = list(ex.map(_pre, pick))
     times = [t for t, _ in got]
     for r, (_, snap) in zip(pick, got):
-        save_pre(c, d, snap)                          # 발표 전 값 — 다음 날 아침 글의 PER 변화에 쓴다
+        try:
+            save_pre(c, d, snap)                      # 발표 전 값 — 다음 날 아침 글의 PER 변화에 쓴다
+        except Exception as e:  # noqa: BLE001
+            print(f'  스냅샷 저장 {r["sym"]}: {e}')
         r['snap'] = snap
     guess = {'pre': datetime.combine(d, datetime.min.time().replace(hour=8), ET),
              'post': datetime.combine(d, datetime.min.time().replace(hour=16), ET)}
@@ -1547,13 +1798,43 @@ def upcoming(dry: bool, d=None, force: bool = False) -> int:
     rest = [r for r in rows if re.sub(r'[.\-][A-Z]$', '', r['sym']) not in seen]
     if rest:
         L.append(f'시총 ${UPCOMING_MIN / 1e9:.0f}B 미만 {len(rest)}곳은 뺌')
+    if cal_state == 'cached':
+        L.append('⚠️ 나스닥 캘린더를 받지 못해 저장해 둔 일정으로 만들었습니다. 빠진 종목이 있을 수 있습니다.')
+    elif cal_state == 'fallback':
+        L.append('⚠️ 나스닥 캘린더를 받지 못해 대체 원천 StockAnalysis 일정으로 만들었습니다. 빠진 종목이 있을 수 있습니다.')
     L.append('시각은 야후 예정 기준(장전 ≈ 22시, 장후 ≈ 06시 KST). PER = 주가 ÷ 최근 4분기 GAAP EPS. ⭐ 관심 종목')
     text = '\n'.join(L).strip()
-    deliver(c, key, 'upcoming', d, '', text, dry, {'n': len(pick)})
-    return [r['sym'] for r in past]
+    try:
+        deliver(c, key, 'upcoming', d, '', text, dry, {'n': len(pick)}, force=force)
+    except Exception as e:  # noqa: BLE001
+        print(f'  발표 예정 전송 실패, 다음 실행에서 다시 시도: {e}')
+        return 1, [r['sym'] for r in past]
+    return 0, [r['sym'] for r in past]
 
 
 CATCHUP_DAYS = 4                 # 맥이 꺼져 있었을 때 며칠 전 발표분까지 따라잡나
+
+
+def missed_am_days(c, upto: date, exclude=None) -> list:
+    """upto까지 최근 CATCHUP_DAYS일 중 아침 요약 키가 없는 평일. 오래된 날부터.
+    중복 발송 방지 키는 overview:am:날짜 하나로 통일한다. 실패 알림 키와 달라 본문을 다시 시도할 수 있다"""
+    days = [upto - timedelta(days=i) for i in range(CATCHUP_DAYS)]
+    return sorted(d for d in days if d.weekday() < 5 and d != exclude and not was_sent(c, f'overview:am:{d}'))
+
+
+def catchup_am(dry: bool, upto: date, exclude=None, c=None) -> int:
+    """놓친 아침 요약을 다음 실행에서 자동으로 따라잡는다. 한 날짜 실패가 다른 날짜를 막지 않고, 실패하면 1을 돌려준다"""
+    c = c or connect()
+    code = 0
+    for d in missed_am_days(c, upto, exclude):
+        print(f'· 따라잡기: {d} 아침 요약')
+        try:
+            if run('am', d, dry, False, skip_empty=True):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  {d} 아침 요약 따라잡기 실패: {e}')
+            code = 1
+    return code
 
 
 def catchup(dry: bool) -> int:
@@ -1572,53 +1853,97 @@ def catchup(dry: bool) -> int:
         print('봇 설정 전 — 따라잡기 안 함')
         return 0
     c = connect()
+    code = 0
     now_et, now_kst = datetime.now(ET), datetime.now(KST)
     last = am_date(now_et)                         # 아침 요약이 다룰 수 있는 가장 최근 미국 날짜
-    days = [last - timedelta(days=i) for i in range(CATCHUP_DAYS)]
-    for d in sorted(x for x in days if x.weekday() < 5):
-        if was_sent(c, f'overview:am:{d}'):
-            continue
-        print(f'· 따라잡기: {d} 아침 요약')
-        try:
-            run('am', d, dry, False, skip_empty=True)
-        except requests.RequestException as e:
-            print(f'  {d} 실패: {e}')
+    if catchup_am(dry, last, c=c):
+        code = 1
     if now_et.weekday() < 5 and 7 <= now_et.hour < 16 and not was_sent(c, f'overview:pm:{now_et.date()}'):
         print('· 따라잡기: 오늘 장전 대형주')
-        run('pm', now_et.date(), dry, False)
+        try:
+            if run('pm', now_et.date(), dry, False):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  장전 대형주 실패: {e}')
+            code = 1
     # 발표 예정: 18시 KST(=ET 04시)부터 그날 장후 발표(ET 16시 ≈ KST 06시) 전까지는 늦게라도 보낸다 (12/07 18시 꺼져 있어 빠짐)
     if now_et.weekday() < 5 and 4 <= now_et.hour < 16 and not was_sent(c, f'upcoming:{now_et.date()}'):
         print('· 따라잡기: 오늘 발표 예정')
-        past = upcoming(dry, now_et.date())
+        try:
+            up_code, past = upcoming(dry, now_et.date())
+            if up_code:
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  발표 예정 실패: {e}')
+            code, past = 1, []
         if past:                                       # 맥이 꺼진 사이 이미 나온 발표 — 같은 양식의 실적 글을 바로 (12/10 CIEN·BIRK·UEC)
             print(f'· 따라잡기: 이미 나온 발표 {", ".join(past)}')
-            run('am', now_et.date(), dry, False, only=set(past))
-    calls(dry, False)
-    import us_earn_weekly as W                         # 토 10시 주간 정리본: 월 18시 전까지만 늦게라도
-    mon = W.week_monday(now_et)
-    if W.in_window(mon, now_kst) and not all(was_sent(c, k) for k in W.keys(mon)):
-        print('따라잡기: 주간 정리본')
-        W.weekly(dry)
-    return 0
+            try:
+                if run('am', now_et.date(), dry, False, only=set(past)):
+                    code = 1
+            except Exception as e:  # noqa: BLE001
+                print(f'  이미 나온 발표 실패: {e}')
+                code = 1
+    try:
+        if calls(dry, False):
+            code = 1
+    except Exception as e:  # noqa: BLE001
+        print(f'  컨콜 보강 실패: {e}')
+        code = 1
+    try:
+        import us_earn_weekly as W                     # 토 10시 주간 정리본: 월 18시 전까지만 늦게라도
+        mon = W.week_monday(now_et)
+        if W.in_window(mon, now_kst) and not all(was_sent(c, k) for k in W.keys(mon)):
+            print('따라잡기: 주간 정리본')
+            if W.weekly(dry):
+                code = 1
+    except Exception as e:  # noqa: BLE001
+        print(f'  주간 정리본 실패: {e}')
+        code = 1
+    return code
 
 
 def auto(mode: str, dry: bool) -> int:
     """맥 예약 실행: 제대로 깨어 인터넷이 될 때까지 기다린 뒤 am/pm → calls. 도중에 잠들면 깬 뒤 한 번 다시"""
+    code = 1
     try:
         for attempt in range(2):
             wait_awake('시작' if not attempt else '도중에 잠들었던 실행 다시')
             now_et = datetime.now(ET)
             if mode == 'pm' and now_et.hour >= 16:
                 print('ET 16시 뒤라 장전 실행을 건너뜀 (아침 실행이 같은 날을 다룬다)')
-                return 0
+                # 늦게 깨어 장전 글을 건너뛰어도 놓친 아침 요약 따라잡기는 한다
+                try:
+                    return catchup_am(dry, am_date(now_et))
+                except Exception as e:  # noqa: BLE001
+                    print(f'  아침 요약 따라잡기 실패: {e}')
+                    return 1
             d = am_date(now_et) if mode == 'am' else now_et.date()
             try:
                 code = run(mode, d, dry, False, guard=not attempt)
                 break
             except Slept as e:
                 print(f'  {datetime.now(KST):%H:%M:%S} {e} 수집·글쓰기 도중 맥이 잠듦 — 보내지 않고 깬 뒤 다시')
+            except Exception as e:  # noqa: BLE001
+                print(f'  실적 글 실패: {type(e).__name__}: {e} — 컨콜 보강은 계속')
+                code = 1
+                break
+        # 놓친 아침 요약은 다음 예약 실행에서 자동으로 따라잡는다. 오늘 본 실행과 겹치지 않게 exclude로 빼고,
+        # 중복 키 overview:am:날짜가 있어 이미 보낸 날은 다시 보내지 않는다
+        try:
+            upto = am_date(datetime.now(ET))
+            if catchup_am(dry, upto, exclude=(d if mode == 'am' else None)):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  아침 요약 따라잡기 실패: {e}')
+            code = 1
         m = marks()
-        calls(dry, False)
+        try:
+            if calls(dry, False):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  컨콜 보강 실패: {e}')
+            code = 1
         if slept_since(m):
             print('  컨콜 보강 도중 맥이 잠듦 — 못 보낸 것은 다음 실행에서 다시 찾음')
         return code
@@ -1647,15 +1972,33 @@ def main() -> int:
         mode = 'am' if datetime.now(KST).hour < 15 else 'pm'      # 예약 시각으로 정하고 나서 기다린다
         return auto(mode, dry)
     if cmd == 'am':
-        code = run('am', d or am_date(now_et), dry, force, only)
-        calls(dry, False)
+        try:
+            code = run('am', d or am_date(now_et), dry, force, only)
+        except Exception as e:  # noqa: BLE001
+            print(f'  실적 글 실패: {type(e).__name__}: {e} — 컨콜 보강은 계속')
+            code = 1
+        try:
+            if calls(dry, False):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  컨콜 보강 실패: {e}')
+            code = 1
         return code
     if cmd == 'pm':
         if not d and now_et.hour >= 16:
             print('ET 16시 뒤라 장전 실행을 건너뜀')
             return 0
-        code = run('pm', d or now_et.date(), dry, force, only)
-        calls(dry, False)
+        try:
+            code = run('pm', d or now_et.date(), dry, force, only)
+        except Exception as e:  # noqa: BLE001
+            print(f'  실적 글 실패: {type(e).__name__}: {e} — 컨콜 보강은 계속')
+            code = 1
+        try:
+            if calls(dry, False):
+                code = 1
+        except Exception as e:  # noqa: BLE001
+            print(f'  컨콜 보강 실패: {e}')
+            code = 1
         return code
     if cmd == 'calls':
         return calls(dry, force)
@@ -1670,8 +2013,7 @@ def main() -> int:
             except Asleep as e:
                 print(f'  {e} — 오늘 발표 예정 알림 건너뜀')
                 return 1
-        upcoming(dry, d, force)
-        return 0
+        return upcoming(dry, d, force)[0]
     if cmd == 'weekly':                           # 맥 예약 토 10:00. 글은 us_earn_weekly.py
         import us_earn_weekly as W
         if not d:
