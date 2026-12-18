@@ -66,7 +66,7 @@
       $('filters').innerHTML = `<div class="frow">${views}
           <select data-sel="pd" aria-label="올라온 날">${pool.map(d => `<option value="${d}"${d === pd ? ' selected' : ''}>${U.dateLabel(d)} 올라온 글</option>`).join('')}</select>
           ${pg.seg('pk', [['all', '전체'], ['stock', '종목 리포트'], ['other', '산업·전략·시황']])}
-          <input type="search" data-q="q" placeholder="종목명·제목 검색" value="${U.esc(st.q)}" autocomplete="off"></div>
+          <input type="search" data-q="q" aria-label="종목명·제목 검색" placeholder="종목명·제목 검색" value="${U.esc(st.q)}" autocomplete="off"></div>
         ${U.more(`<div class="frow">
           <select data-sel="pb" aria-label="증권사"><option value="">증권사 전체</option>${(poolData ? poolData.brokers : []).map(([b, n]) => `<option value="${U.esc(b)}"${b === st.pb ? ' selected' : ''}>${U.esc(b)} ${n}</option>`).join('')}</select>
           ${pg.seg('cap', [['all', '시총 전체'], ['L', '1조 이상'], ['M', '3천억~1조'], ['S', '3천억 미만']])}
@@ -83,7 +83,7 @@
     $('filters').innerHTML = `
       <div class="frow">${pool ? views : ''}
         ${pg.seg('g', Object.entries(GROUPS).map(([k, [l]]) => [k, l]))}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
         <button class="btn-copy" id="copy" title="보이는 리포트를 종목별 글로 복사">글로 복사</button>
       </div>
       ${U.more(`<div class="frow">
@@ -131,14 +131,14 @@
     const up = upHtml(r.g, s);
     return `<div class="rp-rep">
       <div class="rp-meta"><b>${U.esc(r.b)}</b>
-        ${r.op ? `<span class="pill${r.pop ? ' rp-opchg' : ''}">${r.pop ? `${r.pop} → ` : ''}${r.op}</span>` : ''}
+        ${r.op ? `<span class="pill${r.pop ? ' rp-opchg' : ''}">${r.pop ? `${U.esc(r.pop)} → ` : ''}${U.esc(r.op)}</span>` : ''}
         ${r.init ? '<span class="dt-tag up">첫 커버</span>' : ''}
         <span class="rp-goal">${goalHtml(r, s)}</span></div>
       <a class="rp-title" href="${researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
       ${r.h.length ? `<ul class="rp-heads">${r.h.map(h => `<li>${U.num(h)}</li>`).join('')}</ul>` : ''}
       ${r.s ? `<details class="rp-sumd"><summary>요약</summary><p class="rp-sum">${U.num(r.s)}</p></details>` : ''}
       ${up || r.pdf ? `<div class="rp-foot">${up}
-        ${r.pdf ? `<a class="muted small" href="${r.pdf}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>` : ''}
+        ${r.pdf ? `<a class="muted small" href="${U.url(r.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>` : ''}
     </div>`;
   }
 

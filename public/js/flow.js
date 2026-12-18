@@ -58,7 +58,7 @@
         ${pg.seg('who', Object.entries(MAIN))}
         ${pg.seg('days', Object.entries(DAYS))}
         ${pg.seg('dir', [['buy', '순매수'], ['sell', '순매도']])}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
       </div>` + U.more(`
       ${data?.det ? `<div class="frow"><span class="muted small">기관 세부</span>${pg.seg('who', Object.entries(DET))}</div>` : ''}
       <div class="frow">

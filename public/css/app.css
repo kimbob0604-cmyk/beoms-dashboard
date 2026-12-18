@@ -1,11 +1,11 @@
 /* 색은 성장률·변화율 숫자에만 쓴다. 한국 시장 관례: 상승=빨강, 하락=파랑 */
 :root {
-  --bg: #f4f5f7; --card: #fff; --text: #191f28; --sub: #4e5968; --muted: #8b95a1; --line: #e9ebee;
-  --chip: #f2f4f6; --chip-on: #fff; --up: #d6453d; --down: #3a6fd8;
+  --bg: #f4f5f7; --card: #fff; --text: #191f28; --sub: #4e5968; --muted: #687079; --line: #e9ebee;
+  --chip: #f2f4f6; --chip-on: #fff; --up: #c74039; --down: #386bcf;
   --b-turnaround: #c084fc; --b-g100: #e57373; --b-g50: #f4a261; --b-g0: #f2cc6b;
   --b-decline: #7aa2e3; --b-loss: #c4c9d0;
   --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.05);
-  --accent: #3182f6; --hover: #f7f8fa; --head-bg: rgba(255,255,255,.86);
+  --accent: #2a70d4; --hover: #f7f8fa; --head-bg: rgba(255,255,255,.86);
   --etf-rb: #8b5cf6; --inv-ind: #9b6bd3; --inv-frgn: #f08a24; --inv-org: #14a39a; --inv-prog: #8b95a1;
   --ma20: #f0a020; --ma60: #8f6ed5; --tm-base: #eef0f3; --tm-flat: #dde1e6; --tm-text: #191f28;
   --grid: #eef0f3; --tip-bg: rgba(255,255,255,.97);
@@ -13,7 +13,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #101216; --card: #191c22; --text: #e8eaed; --sub: #b0b8c1; --muted: #7d8590; --line: #2a2e36;
+    --bg: #101216; --card: #191c22; --text: #e8eaed; --sub: #b0b8c1; --muted: #878f99; --line: #2a2e36;
     --chip: #242832; --chip-on: #343a46; --up: #ff7a72; --down: #6f9bff;
     --b-loss: #4a5058;
     --shadow: none; --accent: #4b93ff; --hover: #20242c; --head-bg: rgba(25,28,34,.86);
@@ -23,7 +23,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #101216; --card: #191c22; --text: #e8eaed; --sub: #b0b8c1; --muted: #7d8590; --line: #2a2e36;
+  --bg: #101216; --card: #191c22; --text: #e8eaed; --sub: #b0b8c1; --muted: #878f99; --line: #2a2e36;
   --chip: #242832; --chip-on: #343a46; --up: #ff7a72; --down: #6f9bff;
   --b-loss: #4a5058;
   --shadow: none; --accent: #4b93ff; --hover: #20242c; --head-bg: rgba(25,28,34,.86);
@@ -1350,3 +1350,21 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
   .top-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; gap: 6px; }
   .top-right select { max-width: 150px; }
 }
+
+/* 아주 좁은 화면(320px): 가로 넘침 없애기 */
+@media (max-width: 360px) {
+  .sm-dgrid, .sg-about { grid-template-columns: minmax(0, 1fr); }
+  .fm-ctl .seg { flex-wrap: wrap; }
+  .rb-chk, .por { overflow-x: auto; }
+  .hx-sec { white-space: nowrap; }
+  .sec-title .ef-old { white-space: normal; }
+  .sm-dcard { min-width: 0; overflow-x: auto; }
+  .hx-row { grid-template-columns: 80px 72px 56px minmax(0, 1fr); }
+}
+
+/* 옅은 색 바탕 위의 상태 글자는 본문색을 조금 섞어 대비 4.5 이상 */
+body .dl-st.st-on, body .dt-tag.up, body .ef-st.up, body .sn-v.sn-v-ok, body .fd-chip.up, body .badge.hx-sec, body .pill-ch.up, body .sn-k.sn-k-실적, body .tn-chip.tn-cb { color: color-mix(in srgb, var(--up) 85%, var(--text)); }
+body .dt-tag.down, body .ef-st.down, body .sn-v.sn-v-no, body .fd-chip.down, body .badge.hx-hold, body .pill-ch.down, body .tn-chip.tn-sign { color: color-mix(in srgb, var(--down) 85%, var(--text)); }
+body .dl-st.st-rest, body .badge.nh-new, body .sn-k.sn-k-지수 { color: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+body .lst-verdict.lst-v0, body .lst-st.st-2 { color: light-dark(#17704a, #3cc489); }
+body .dl-st.st-slip, body .dl-mat .tag.warn { color: light-dark(#9a5200, var(--inv-frgn)); }

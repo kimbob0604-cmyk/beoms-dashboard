@@ -75,7 +75,7 @@
         ${pg.seg('per', PERS)}
         ${pg.seg('kind', [['note', '탐방 노트만', '제목(처음 세 줄)에 탐방·NDR 이 있는 글'], ['all', '언급 글 포함', '본문에서 탐방을 한 줄 언급한 글(신고가 알림·뉴스·리포트 목록)까지']])}
         <select data-sel="room" aria-label="방"><option value="">모든 방</option>${rooms}</select>
-        <input type="search" data-q="q" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목·본문 검색" placeholder="종목·본문 검색" value="${U.esc(st.q)}" autocomplete="off">
       </div>` + U.more(`
       <div class="frow">${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}</div>
       <div class="frow">
@@ -92,7 +92,7 @@
     if (!n.rel?.length) return '';
     return `<details class="vs-rel"><summary>같은 방 관련 글 ${n.rel.length}건 (7일 안)</summary><ul>${n.rel.map(r => `<li>
       <span class="muted">${U.md(r.d)}${r.tm ? ` ${r.tm}` : ''}</span>${r.k === 'mention' ? ' <span class="pill">언급</span>' : ''} ${U.esc(r.t)}
-      ${r.link ? ` <a href="${U.esc(r.link)}" target="_blank" rel="noopener">열기 ↗</a>` : ''}
+      ${r.link ? ` <a href="${U.url(r.link)}" target="_blank" rel="noopener">열기 ↗</a>` : ''}
       ${r.sum ? `<p class="vs-sum">${U.num(r.sum)}</p>` : ''}
       ${r.x ? `<details><summary>원문 (${r.x.length.toLocaleString('ko-KR')}자)</summary><pre class="vs-text">${U.esc(r.x)}</pre></details>` : ''}
     </li>`).join('')}</ul></details>`;
@@ -105,14 +105,14 @@
       <div class="vs-note-head"><b>${U.dateLabel(n.d)}</b>${n.tm ? `<span>${n.tm}</span>` : ''}
         <span>${n.dm ? '<span class="pill">1:1</span> ' : ''}${doc ? '<span class="pill">증권사 자료</span> ' : ''}${n.rooms.map(U.esc).join(' · ')}</span>${n.k === 'mention' ? '<span class="pill">언급</span>' : ''}${n.fwd && !n.rooms.includes(n.fwd) ? `<span>출처 ${U.esc(n.fwd)}</span>` : ''}
         ${n.mc0 ? `<span>당시 시총 <b>${U.eok(n.mc0)}</b>${s != null ? ` → 지금 ${chg(s)}` : ''}</span>` : ''}
-        ${n.link ? `<a href="${U.esc(n.link)}" target="_blank" rel="noopener">텔레그램에서 열기 ↗</a>` : ''}</div>
+        ${n.link ? `<a href="${U.url(n.link)}" target="_blank" rel="noopener">텔레그램에서 열기 ↗</a>` : ''}</div>
       <p class="vs-title">${U.esc(n.t)}</p>
       ${n.sum ? `<p class="vs-sum">${U.num(n.sum)}</p>` : ''}
       ${n.lines.length ? `<ul class="vs-lines">${n.lines.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
       ${n.also?.length ? `<p class="vs-also">함께 나온 종목: ${n.also.map(a => Stock.link(a)).join(', ')}</p>` : ''}
       ${n.x ? `<details><summary>${doc ? '회사별 노트 전문' : '원문'} 보기 (${n.x.length.toLocaleString('ko-KR')}자)</summary><pre class="vs-text">${U.esc(n.x)}</pre>${doc && n.file ? `<p class="vs-also">자료: ${U.esc(n.file)}</p>` : ''}</details>`
         : doc ? '<p class="vs-also">증권사 자료라 공개판에는 요약만 싣습니다. 전문은 전체판에서 볼 수 있습니다.</p>'
-        : n.lim ? `<p class="vs-also">공개 채널 글이라 제목만 싣습니다${n.link ? ` · <a href="${U.esc(n.link)}" target="_blank" rel="noopener">원문은 채널에서 ↗</a>` : ''}</p>` : ''}
+        : n.lim ? `<p class="vs-also">공개 채널 글이라 제목만 싣습니다${n.link ? ` · <a href="${U.url(n.link)}" target="_blank" rel="noopener">원문은 채널에서 ↗</a>` : ''}</p>` : ''}
       ${relHtml(n)}
     </li>`;
   }

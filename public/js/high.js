@@ -59,7 +59,7 @@
     $('filters').innerHTML = `
       <div class="frow">
         ${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}
-        <input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
+        <input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">
       </div>` + U.more(`
       <div class="frow">
         ${pg.seg('market', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
@@ -190,7 +190,7 @@
       <span class="muted small">업종 시총 가중 등락률 · 업종은 WICS 소분류</span>`;
     const cells = hx.hist.map(h => {
       const n = h.sectors.length;
-      return `<div class="hx-hday${n ? ' on' : ''}" title="${U.dateLabel(h.d)} · 52주 이상 ${h.top}종목${h.sectors.map(r => `\n${r.w} ${r.n}/${r.tot}${r.first ? ' 첫날' : ''}`).join('')}"><i style="height:${Math.min(28, 4 + n * 8)}px"></i><small>${h.d.slice(8)}</small></div>`;
+      return `<div class="hx-hday${n ? ' on' : ''}" title="${U.dateLabel(h.d)} · 52주 이상 ${h.top}종목${h.sectors.map(r => `\n${U.esc(r.w)} ${r.n}/${r.tot}${r.first ? ' 첫날' : ''}`).join('')}"><i style="height:${Math.min(28, 4 + n * 8)}px"></i><small>${h.d.slice(8)}</small></div>`;
     }).join('');
     $('hx-sec').innerHTML = `
       ${sec.map(secRow).join('') || '<p class="muted empty">섹터 아웃퍼폼 업종 없음</p>'}

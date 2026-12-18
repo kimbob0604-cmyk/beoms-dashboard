@@ -47,7 +47,7 @@
         ${pg.seg('sort', Object.entries(SORTS).map(([k, [l]]) => [k, l]))}
         ${pg.chk('turn', '돌아서는 조짐 있는 소외주만', '거래대금 회복 · 추정 상향 · 60일 신고가 중 하나라도 있는 종목')}
       </div>
-      <div class="frow"><input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
+      <div class="frow"><input type="search" data-q="q" aria-label="종목명·코드·업종 검색" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
   }
 
   function summary() {

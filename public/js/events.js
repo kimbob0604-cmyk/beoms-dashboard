@@ -108,7 +108,7 @@
     box.innerHTML = `<div class="col-head ev-lhead"><div><h3>${U.esc(g.label)} 기업 리스트 <span class="muted"><span id="lcount"></span>건 / 전체 ${L.rows.length.toLocaleString('ko-KR')}건</span></h3>
         <p class="muted small">공시 시각(KIND)을 확인한 공시 ${g.timed.toLocaleString('ko-KR')}건 · 장후 공시는 다음 거래일이 반응일 · 초과수익은 같은 시장 지수 대비 · 머리글을 누르면 정렬</p></div></div>
       <div class="ev-lfilter">${pg.seg('ss', SS)}${pg.seg('per', PERS)}${pg.seg('lmk', [['all', '전체'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']])}
-        <input type="search" data-q="lq" placeholder="종목명·코드" value="${U.esc(st.lq)}" autocomplete="off"></div>
+        <input type="search" data-q="lq" aria-label="종목명·코드" placeholder="종목명·코드" value="${U.esc(st.lq)}" autocomplete="off"></div>
       ${ssStat ? `<div class="dt-chips ev-ss">${ssStat}</div>` : ''}
       <div id="lbody"></div>`;
     renderListBody();

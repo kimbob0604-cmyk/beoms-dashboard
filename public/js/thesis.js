@@ -42,7 +42,7 @@
         ${pg.seg('src', [['all', '전체'], ['watch', '설정 종목', 'thesis_watch.json 에 적은 종목'], ['auto', '자동 초안', '공부 리스트 1티어 — 설정 없음']])}
         ${pg.seg('flag', Object.entries(FLAGS).filter(([k]) => k !== 'out' || (!data.pub && data.counts.band_set)).map(([k, [l]]) => [k, k === 'peg' ? `${pegLabel()} > 성장×${data.rules.peg_x}` : l]))}
       </div>
-      <div class="frow"><input type="search" data-q="q" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
+      <div class="frow"><input type="search" data-q="q" aria-label="종목명·코드·업종 검색" placeholder="종목명·코드·업종 검색" value="${U.esc(st.q)}" autocomplete="off"></div>`;
   }
 
   // 순이익 추정이 없어 POR(영업이익)로 판정한 종목이 있으면 라벨에 PER(POR n) 로 드러낸다

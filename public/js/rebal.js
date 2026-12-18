@@ -163,7 +163,7 @@ const Rebal = (() => {
       FnGuide가 DART 유동비율(1 − 최대주주 등 − 자사주)과 ${Math.round(data.dart.gap * 100)}%p 넘게 다르면 'DART 다름'으로 표시만 합니다.` : ''}
       실제 매매 금액은 ${U.dateLabel(data.event.rebalance)} 종가로 정해집니다. ETF만 넣었으므로 인덱스펀드·연기금 몫은 빠진 하한입니다.
       KODEX ${I.name} PDF ${I.pdf_asof}자(${U.dateLabel(data.basis)} 종가) 기준이고, 행을 누르면 계산식이 펼쳐집니다.
-      명단: ${data.event.sources.map(s => `<a href="${U.esc(s.url)}" target="_blank" rel="noopener">${U.esc(s.name)}</a>`).join(' · ')}</p></details>`;
+      명단: ${data.event.sources.map(s => `<a href="${U.url(s.url)}" target="_blank" rel="noopener">${U.esc(s.name)}</a>`).join(' · ')}</p></details>`;
     return head + `<div class="tbl-wrap">${tbl}</div>` + chk + note;
   }
 
