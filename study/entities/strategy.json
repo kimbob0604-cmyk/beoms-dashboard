@@ -1262,5 +1262,25 @@
   "name": "단일종목 레버리지 ETF",
   "en": "Single-stock leveraged ETF",
   "desc": "한 종목의 하루 수익률을 2배로 따라가는 ETF. 2026-04 허용, 5월 출시 후 급성장했으나 하반기 급락으로 순자산이 줄고 규제가 강화됐다."
+ },
+ "co:carnival": {
+  "name": "카니발 (CCL)",
+  "en": "Carnival",
+  "desc": "세계 최대 크루즈 선사. 숙박과 식사가 포함된 여행이라 생활비 부담이 클 때 가성비 여행으로 꼽힌다(iM 박윤철 12/18)."
+ },
+ "co:molina": {
+  "name": "몰리나 헬스케어 (MOH)",
+  "en": "Molina Healthcare",
+  "desc": "메디케이드 중심의 미국 관리형 의료보험사. 보험료 대비 의료비 비율(MCR)이 이익을 좌우한다(iM 박윤철 12/18)."
+ },
+ "co:dollar-general": {
+  "name": "달러 제너럴 (DG)",
+  "en": "Dollar General",
+  "desc": "생필품과 식료품이 매출의 약 83%인 미국 저가 할인점. 약 2만 1,200개 매장(iM 박윤철 12/18)."
+ },
+ "c:hedge-leverage": {
+  "name": "헤지펀드 레버리지",
+  "en": "Hedge fund gross and net leverage",
+  "desc": "총레버리지 = (롱 + 숏 절대값) ÷ 순자산, 순레버리지 = (롱 − 숏 절대값) ÷ 순자산. 낮아지면 위험 자산을 이미 많이 줄였다는 뜻이라 되사는 여력이 생긴다(골드만삭스 프라임북)."
  }
 }
