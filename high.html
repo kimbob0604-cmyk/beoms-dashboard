@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신고가 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css?v=1b4101f7">
+<link rel="stylesheet" href="css/highx.css?v=df176cf4">
+<link rel="stylesheet" href="css/ui.css?v=139b2e6b">
+<script>
+  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs" aria-label="상위 탭">
+    <div class="tabs-top"><a class="tab tab-top" href="./">오늘</a><a class="tab tab-top on" href="high.html">신고가</a><a class="tab tab-top" href="list.html">종목</a><a class="tab tab-top" href="flow.html">흐름</a></div>
+    <div class="tabs-sub"><a class="tab tab-sub on" href="high.html">신고가</a><a class="tab tab-sub" href="turn.html">정점과 빈 수급</a></div>
+  </nav>
+  <div class="top-right">
+    <span id="view"></span>
+    <select id="date" aria-label="기준일"></select>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+  </div>
+</header>
+
+<main class="deck">
+  <div class="page-head"><h1>신고가</h1><p>시총 1,000억 이상 종목의 역사적·52주·120일·60일 신고가를 종가 기준으로 직접 계산해, 수급·이익 추정치와 함께 봅니다</p></div>
+  <section class="filters" id="filters" data-sk="chips:4"></section>
+  <details class="card summary" id="summary-box" open>
+    <summary id="summary-head"></summary>
+    <div id="summary"></div>
+  </details>
+  <section class="hx" id="hx" hidden>
+    <details class="card hx-card" id="hx-sec-box" open>
+      <summary id="hx-sec-head"></summary>
+      <div id="hx-sec"></div>
+    </details>
+    <details class="card hx-card" id="hx-rs-box" open>
+      <summary id="hx-rs-head"></summary>
+      <div id="hx-rs"></div>
+    </details>
+  </section>
+  <section class="cols" id="axes">
+    <div class="col" id="col-hist" data-sk="card:8"></div>
+    <div class="col" id="col-w52" data-sk="card:8"></div>
+    <div class="col" id="col-d120" data-sk="card:8"></div>
+    <div class="col" id="col-d60" data-sk="card:8"></div>
+  </section>
+  <div class="sec-title" id="recent-title"></div>
+  <section class="cols" id="recent-cols">
+    <div class="col" id="rc"></div>
+  </section>
+  <p class="msg" id="msg">불러오는 중…</p>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="js/util.js?v=18ec5f86"></script>
+<script src="js/ui.js?v=50633c72"></script>
+<script src="js/plot.js?v=2915a0c0"></script>
+<script src="js/dartfmt.js?v=5de59fe4"></script>
+<script src="js/fund.js?v=6a930395"></script>
+<script src="js/ratios.js?v=0e03660e"></script>
+<script src="js/calls.js?v=eaf651ac"></script>
+<script src="js/stock.js?v=6961f0db"></script>
+<script src="js/high.js?v=e891346d"></script>
+</body>
+</html>

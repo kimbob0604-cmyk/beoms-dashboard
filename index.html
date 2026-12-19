@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css?v=1b4101f7">
+<link rel="stylesheet" href="css/home.css?v=a9c31945">
+<link rel="stylesheet" href="css/ui.css?v=139b2e6b">
+<script>
+  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs" aria-label="상위 탭">
+    <div class="tabs-top"><a class="tab tab-top on" href="./">오늘</a><a class="tab tab-top" href="high.html">신고가</a><a class="tab tab-top" href="list.html">종목</a><a class="tab tab-top" href="flow.html">흐름</a></div>
+    <div class="tabs-sub"><a class="tab tab-sub on" href="./">홈</a><a class="tab tab-sub" href="daily.html">데일리</a><a class="tab tab-sub" href="event.html">이벤트</a></div>
+  </nav>
+  <div class="top-right">
+    <span class="muted small" id="asof"></span>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+  </div>
+</header>
+
+<main class="home">
+  <p class="msg" id="msg">불러오는 중…</p>
+  <h2 class="sec-title">시장</h2>
+  <section class="hm-idx" id="idx" data-sk="cards:2,140"></section>
+  <section class="card hm-map" id="map" data-sk="chart:300"></section>
+  <h2 class="sec-title">오늘의 신호</h2>
+  <section class="hm-grid" id="grid" data-sk="cards:4,160"></section>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="js/util.js?v=18ec5f86"></script>
+<script src="js/ui.js?v=50633c72"></script>
+<script src="js/plot.js?v=2915a0c0"></script>
+<script src="js/dartfmt.js?v=5de59fe4"></script>
+<script src="js/fund.js?v=6a930395"></script>
+<script src="js/ratios.js?v=0e03660e"></script>
+<script src="js/calls.js?v=eaf651ac"></script>
+<script src="js/stock.js?v=6961f0db"></script>
+<script src="js/home.js?v=98898e33"></script>
+</body>
+</html>
