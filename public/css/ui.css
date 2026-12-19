@@ -90,8 +90,8 @@
 .ui-chips button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
 .ui-chips button.reset { border-color: transparent; background: transparent; color: var(--accent); font-weight: 700; }
 
-/* 머리 탭: 16개가 한 줄에 안 들어가면(1920px 미만) 아래 줄에 모두 보인다 */
+/* 머리 탭: 상위 4개와 하위 줄이 브랜드 옆에 안 들어가면 아래 줄로 내린다 */
 @media (min-width: 901px) and (max-width: 1919px) {
   header.top { flex-wrap: wrap; row-gap: 6px; }
-  header.top .tabs { order: 3; width: 100%; flex-wrap: wrap; overflow: visible; }
+  header.top .tabs { order: 3; width: 100%; }
 }

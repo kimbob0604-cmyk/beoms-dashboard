@@ -29,7 +29,7 @@ DATA = PUBLIC / 'data'
 DATED = ('growth', 'flow', 'high', 'highx', 'dart', 'digest', 'docpool', 'daily')   # 날짜별 JSON + dates.json (docpool = 리포트 탭 @DOC_POOL 글 목록 — 제목·증권사·의견·목표가·링크만, 2026-11-17 사용자 승인으로 공개, daily = 데일리 탭(daily_close.py → daily_page.py), 2026-12-09 사용자 승인으로 공개)
 CURRENT = ('stocks', 'chart', 'reports', 'events', 'bt', 'st', 'vchart', 'earn', 'fund', 'etf')   # 최신 파일만 (vchart = 탐방 탭 차트, earn = 실적 발표 덱 1년, etf = 종목별 ETF 편입)
 FILES = ('home.json', 'names.json', 'quotes.json', 'events.json', 'digest_index.json', 'digest_weekly.json',
-         'etf_flow.json', 'rebal.json', 'semi.json', 'live_base.json', 'live_high.json', 'flowi.json', 'season.json', 'turn.json', 'ratios.json')   # season.json = 계절성 판(build_season.py, 집계 통계만), turn.json = 정점·빈 수급(build_turn.py)   # semi.json = 반도체·AI 인프라 탭, live_base.json·live_high.json = 맥이 잘 때 Actions 장중 갱신 기준(cloud_live.py — 홈·시세, 신고가)   # rebal.json = 수급 탭 지수 정기변경 칸(build_rebal.py)   # flowi.json = 수급 탭 장중 잠정 칸(flow_intraday.py)   # 최신 단일 파일. 소비재(consumer·trends·naver_trends·news·altdata)는 2026-11-26 Beom's Consumer(로컬 사이트)로 옮겨 올리지 않는다. 바이오(bio.json·bio.html)도 2026-11-30 Beom's Bio(로컬)로 옮겨 올리지 않는다
+         'etf_flow.json', 'calls_index.json', 'rebal.json', 'semi.json', 'live_base.json', 'live_high.json', 'flowi.json', 'season.json', 'turn.json', 'ratios.json')   # season.json = 계절성 판(build_season.py, 집계 통계만), turn.json = 정점·빈 수급(build_turn.py)   # semi.json = 반도체·AI 인프라 탭, live_base.json·live_high.json = 맥이 잘 때 Actions 장중 갱신 기준(cloud_live.py — 홈·시세, 신고가)   # rebal.json = 수급 탭 지수 정기변경 칸(build_rebal.py)   # flowi.json = 수급 탭 장중 잠정 칸(flow_intraday.py)   # 최신 단일 파일. 소비재(consumer·trends·naver_trends·news·altdata)는 2026-11-26 Beom's Consumer(로컬 사이트)로 옮겨 올리지 않는다. 바이오(bio.json·bio.html)도 2026-11-30 Beom's Bio(로컬)로 옮겨 올리지 않는다
 # 공개용으로 따로 만든 파일 → 배포본에서의 이름. 탐방 탭: 이 컴퓨터용 visits.json(1:1 대화·공개 채널 원문 포함)은 올리지 않고
 # build_visits.public_view 가 줄인 visits_pub.json 을 data/visits.json 으로 올린다
 # 공부 리스트: 암호 배포 사이트(컨슈머·IPO·PQC)에서 온 신호의 숫자를 뺀 list_pub.json 을 data/list.json 으로 올린다 (listsig.public_view)
@@ -121,6 +121,22 @@ def stage(out: Path) -> int:
             print(f'탐방 전체판 잠금 배포: {n / 1e6:.1f}MB')
     except Exception as e:
         print(f'탐방 전체판 잠금 실패(공개판만 배포): {e}')
+    # 컨콜 전문 전체 번역(.private/calls)은 STUDY_PASS 로 잠가 data/calls/*.json.enc 로만 올린다.
+    # 색인(calls_index.json)에는 본문이 없다. 암호가 없으면 전문은 올리지 않는다.
+    try:
+        import study_crypt
+        pw = study_crypt.password()
+        src = ROOT / '.private' / 'calls'
+        if pw and src.exists():
+            n = 0
+            for f in sorted(src.glob('*.json')):
+                study_crypt.seal_file(f, out / 'data' / 'calls' / (f.name + '.enc'), pw, f'calls/{f.name}')
+                n += 1
+            if n:
+                (out / 'data' / 'calls_lock.json').write_text(json.dumps(study_crypt.lock_obj(pw)))
+                print(f'컨콜 전문 잠금 배포: {n}건')
+    except Exception as e:
+        print(f'컨콜 전문 잠금 실패(전문 없이 배포): {e}')
     hold = held()   # Beom's Study 는 늘 보류 — 다른 사이트(beoms-study)로 publish_study.py 가 올린다
     if hold:
         apply_hold(out, hold)

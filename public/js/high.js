@@ -116,7 +116,7 @@
       <div class="r-main">
         <div class="r-top">
           <div class="r-name">${Stock.link(s)}${s.w ? `<span class="tag">${U.esc(s.w)}</span>` : ''}
-            ${!recent && s.new ? '<span class="badge nh-new">신규</span>' : ''}${s.run >= 2 ? `<span class="badge">${s.run}일 연속</span>` : ''}${recent ? '' : hxBadges(s)}</div>
+            ${!recent && s.new ? '<span class="badge nh-new">신규</span>' : ''}${s.run >= 2 ? `<span class="badge">${s.run}일 연속</span>` : ''}${recent ? '' : hxBadges(s)}${typeof Calls !== 'undefined' ? Calls.badge(s.c) : ''}</div>
           <div class="r-growth">${recent
             ? `<small>신고가 뒤</small><b class="${U.cls(s.since)}">${U.pct(s.since)}</b>`
             : `<small>시총 ${U.eok(s.mc)}${gx && gx.por != null ? ` · POR ${U.mult(gx.por)}` : ''}</small><b class="${U.cls(s.ch)}">${pct(s.ch)}</b>`}</div>

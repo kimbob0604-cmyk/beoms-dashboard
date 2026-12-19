@@ -1318,9 +1318,13 @@ def calls(dry: bool, force: bool) -> int:
     c = connect()
     cutoff = (date.today() - timedelta(days=CALL_DAYS)).isoformat()
     rows = c.execute("SELECT d, sym, meta FROM sent WHERE kind='full' AND d >= ? ORDER BY d", (cutoff,)).fetchall()
+    watch = load_watch()
     for d_s, sym, meta_s in rows:
         key = f'call:{d_s}:{sym}'
-        if was_sent(c, key) and not force:
+        sent_call = was_sent(c, key)
+        # 전문 전체 번역(calls_full.py)이 아직 없으면 보강 글을 이미 보냈어도 전문만 채운다
+        import calls_full
+        if sent_call and not force and calls_full.already(sym, d_s):
             continue
         d, meta = date.fromisoformat(d_s), json.loads(meta_s or '{}')
         try:
@@ -1335,6 +1339,18 @@ def calls(dry: bool, force: bool) -> int:
             continue
         if len(text) < 3000:
             print(f'· {sym}: 녹취록 본문이 짧음({len(text)}자) — 건너뜀')
+            continue
+        # 전문 전체 번역 저장. 유니버스는 관심 종목과 개별 글로 고른 종목(신고가 포함)이다.
+        # 실패해도 보강 글은 계속 보내고, 다음 실행에서 전문만 다시 채운다.
+        if not dry and (force or not calls_full.already(sym, d_s)):
+            try:
+                r = calls_full.save(sym, meta.get('name') or sym, d_s, url, text, ask_claude,
+                                    universe='관심' if sym in watch else '신고가와 실적')
+                print(f'  전문 번역 저장 {sym} {d_s}: 문단 {r["paras"]}개, 숫자 누락 문단 {r["missing_number_paras"] or "없음"}')
+            except Exception as e:  # noqa: BLE001
+                print(f'  전문 번역 실패 {sym}: {e} — 다음 실행에서 다시')
+                failed = 1
+        if sent_call and not force:
             continue
         prompt = (f'아래 첫 글(실적 발표 직후 보도자료로 쓴 것)과 컨콜 녹취록으로 {sym} 컨콜 보강 글을 쓴다.\n\n{CALL_FMT}\n\n'
                   'JSON 칸: text(위 양식의 글), one_line(한 줄 요지).\n\n'

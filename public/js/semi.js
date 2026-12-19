@@ -362,7 +362,7 @@
   }
   function row(s) {
     const unit = s.ov ? (s.cur || '') : '억';
-    const name = s.ov ? `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.tk)}" target="_blank" rel="noopener">${esc(s.n)}</a> <small class="muted">${esc(s.tk)}</small>`
+    const name = s.ov ? `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.tk)}" target="_blank" rel="noopener">${esc(s.n)}</a> <small class="muted">${esc(s.tk)}</small> ${typeof Calls !== 'undefined' ? Calls.badge(s.tk) : ''}`
       : `${Stock.link(s)} <small class="muted">${s.c}</small>`;
     const rv = s.lq ? s.q.rev[data.qs.indexOf(s.lq)] : null, op = s.lq ? s.q.op[data.qs.indexOf(s.lq)] : null;
     const k = (s.con || []).filter(x => !x.x)[0];
