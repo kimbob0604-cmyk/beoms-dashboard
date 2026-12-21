@@ -201,7 +201,7 @@ const Stock = (() => {
   function kwHtml(d) {
     if (!d.kws?.length) return '';
     return `<section class="st-sec">
-      <div class="st-sec-head"><h3>키워드로 본 최근 리포트 <small class="muted">${d.reports.length}건 · 여러 리포트가 함께 짚은 말 순</small></h3></div>
+      <div class="st-sec-head"><h3>키워드로 본 최근 리포트 <small class="muted">${d.kw_n ?? d.reports.length}건 · 여러 리포트가 함께 짚은 말 순</small></h3></div>
       <div class="kw-list">${d.kws.map((k, i) => `
         <div class="kw${kwOpen === i ? ' open' : ''}">
           <button class="kw-name" data-kw="${i}"><b>${U.esc(k.kw)}</b><small class="muted">${k.n}건</small></button>
@@ -232,10 +232,11 @@ const Stock = (() => {
       <ol class="rep-list">${d.reports.map(r => `
         <li>
           <div class="rep-meta small"><span class="muted">${U.md(r.d)}</span> <b>${U.esc(r.b)}</b>${r.op ? ` <span class="pill">${U.esc(r.op)}</span>` : ''}
+            ${r.src === 'pool' ? '<span class="dt-tag" title="네이버 증권 리서치 수집분에 없어 텔레그램 @DOC_POOL 채널에서 가져온 리포트입니다. 제목을 누르면 텔레그램 글이 열립니다">@DOC_POOL</span>' : ''}
             <span class="rep-goal">${goalHtml(r)}</span></div>
-          <a class="rep-title" href="${researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
-          ${r.h.length ? `<ul class="rep-heads">${r.h.map(h => `<li>${U.esc(h)}</li>`).join('')}</ul>` : ''}
-          <div class="rep-foot small">${r.kw.map(k => `<span class="tag">${U.esc(k)}</span>`).join('')}
+          <a class="rep-title" href="${r.src === 'pool' ? `https://t.me/DOC_POOL/${r.id}` : researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
+          ${r.h?.length ? `<ul class="rep-heads">${r.h.map(h => `<li>${U.esc(h)}</li>`).join('')}</ul>` : ''}
+          <div class="rep-foot small">${r.rd ? `<span class="muted">작성 ${U.md(r.rd)}</span> ` : ''}${(r.kw || []).map(k => `<span class="tag">${U.esc(k)}</span>`).join('')}
             ${r.pdf ? `<a class="muted" href="${U.url(r.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>
         </li>`).join('')}
       </ol>
@@ -460,7 +461,7 @@ const Stock = (() => {
     panel.innerHTML = `${headHtml(s)}${chartHtml()}
       <div class="st-body">${d === undefined ? '<p class="muted st-loading">리포트·수급 불러오는 중…</p>'
         : `${growthHtml(s)}${targetHtml(s)}${ratio}<div class="st-fund-slot"></div>${dartHtml()}${kwHtml(s)}${reportsHtml(s)}${flowHtml(s)}${flowDetailHtml(s)}<div class="st-etf-slot">${etfHtml()}</div>
-           <p class="muted small st-note">리포트: 네이버 증권 리서치(증권사 제공) 요약에서 키워드를 뽑았습니다. 원문은 제목·PDF 링크로 보세요.
+           <p class="muted small st-note">리포트: 네이버 증권 리서치(증권사 제공) 요약에서 키워드를 뽑았습니다. 네이버에 없는 리포트는 @DOC_POOL 표시로 제목·증권사·의견·목표가만 실었습니다. 원문은 제목·PDF 링크로 보세요.
            목표가 변경은 같은 증권사의 직전 리포트와 비교했습니다. 목표 시총 = 목표가 × 지금 주식 수(우선주 포함 회사 시총 기준 어림).</p>`}</div>`;
     drawChart();
     drawEtf();

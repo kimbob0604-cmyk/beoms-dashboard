@@ -1,9 +1,13 @@
 import json
 import sqlite3
+import tempfile
+from pathlib import Path
 import unittest
 from datetime import datetime
 
 import build_docpool as B
+import build_naver as N
+import db
 import collect_docpool as C
 import docpool as D
 
@@ -283,6 +287,47 @@ class BuildTest(unittest.TestCase):
         p = D.parse_post(row(10), NAMES, CODES)
         out = B.day_json('2026-11-17', [p], {}, {})          # 시세 정보에 없는 종목
         self.assertEqual((len(out['stocks']), len(out['others'])), (0, 1))
+
+
+class PoolOnlyTest(unittest.TestCase):
+    """네이버에 없는 @DOC_POOL 종목 리포트만 골라 일별 보기·종목 상세에 싣는 행으로 (build_naver.pool_only)"""
+
+    def test_only_unmatched_stock_reports(self):
+        conn = db.connect(':memory:')
+        conn.execute("INSERT INTO research (id, code, name, broker, date, title) VALUES "
+                     "(77, '111110', '가나전자', '삼성증권', '2026-11-17', '기대보다 빠른 회복')")
+        posts = [
+            # 네이버에도 있는 같은 리포트 → 뺀다
+            (10, '2026-11-17T16:22:07', POST, FILE),
+            # 네이버에 없는 리포트: 의견·목표가 미제시, 작성일(일요일)과 올라온 날(월요일)이 다름
+            (11, '2026-11-23T08:20:00',
+             '[가나전자 / 반도체 장비]\n제목: 유전자로 미래를 진단하다\n작성자: 홍길동 (하나증권)\n작성일: 2026.11.22\n\n· 본문 요약',
+             '가나전자_유전자로_미래를_진단하다_하나증권_261122.pdf'),
+            # 산업 글 → 뺀다
+            (12, '2026-11-23T09:00:00', '[보험 / 산업분석]\n제목: 분할 매수\n작성자: 홍길동 (신한투자증권)\n\n· 본문', ''),
+            # 목표가 있는 전용 리포트
+            (13, '2026-11-24T08:13:00',
+             '[가나전자 / 반도체 장비]\n제목: 아이 캔 서치\n작성자: 홍길동 (NH투자증권)\n투자의견: BUY\n목표주가: 30,000원\n\n· 본문',
+             ''),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'docpool.db'
+            pconn = C.connect(path)
+            pconn.executemany('INSERT INTO post (id, ts, text, file) VALUES (?, ?, ?, ?)', posts)
+            pconn.commit()
+            pconn.close()
+            info = {'111110': {'n': '가나전자'}}
+            out = N.pool_only(conn, info, '2026-11-01', '2026-11-30', path=path)
+            missing = N.pool_only(conn, info, '2026-11-01', '2026-11-30', path=Path(td) / 'none.db')
+        self.assertEqual([r['id'] for r in out], [11, 13])
+        self.assertEqual(missing, [])
+        r = out[0]
+        self.assertEqual((r['date'], r['rd'], r['broker'], r['opinion'], r['goal'], r['src']),
+                         ('2026-11-23', '2026-11-22', '하나증권', None, None, 'pool'))
+        self.assertEqual((out[1]['opinion'], out[1]['goal'], out[1]['rd']), ('매수', 30000, None))
+        text = json.dumps(out, ensure_ascii=False)   # 본문 요약·파일 이름·작성자는 싣지 않는다
+        for leak in ('본문', '.pdf', '홍길동'):
+            self.assertNotIn(leak, text)
 
 
 if __name__ == '__main__':

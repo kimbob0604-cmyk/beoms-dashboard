@@ -22,6 +22,17 @@ class DigestTest(unittest.TestCase):
         self.assertTrue(h[4]['lone'])                                 # 90일 넘게 리포트 없던 종목
         self.assertFalse(h[3]['lone'])
 
+    def test_history_merges_pool_only(self):
+        # 네이버에 없는 @DOC_POOL 리포트(extra)도 직전 목표가·의견 비교에 들어간다
+        conn = db.connect(':memory:')
+        conn.execute("INSERT INTO research (id, code, broker, date, opinion, goal) "
+                     "VALUES (1, 'A', 'X', '2026-01-02', 'Buy', 100)")
+        extra = [{'id': 900, 'code': 'A', 'name': '가', 'broker': 'X', 'date': '2026-02-01',
+                  'title': '전용 리포트', 'opinion': None, 'goal': None, 'price': None,
+                  'heads': '[]', 'body': '', 'pdf': None, 'src': 'pool', 'rd': '2026-01-31'}]
+        h = {r['id']: r for r in G.history(conn, extra)}
+        self.assertEqual((h[900]['pg'], h[900]['pop'], h[900]['opn']), (100, '매수', None))
+
 
 if __name__ == '__main__':
     unittest.main()
