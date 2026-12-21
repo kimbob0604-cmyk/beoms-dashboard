@@ -5,6 +5,9 @@
 - public/data/high/{거래일}.json   신고가 탭: build_newhigh.py 가 가격 이력으로 계산 (역사적·52주·120일·60일, 종가 기준)
 - public/data/reports/recent.json  컨센 리비전 탭: 최근 30일 리포트의 목표가와 같은 증권사 직전 목표가
 - public/data/stocks/{code}.json   종목 상세: 리포트 목록·키워드 정리·목표가 요약·최근 수급
+  리포트 목록에는 네이버 수집분에 없는 @DOC_POOL 종목 리포트(pool_only)도 출처를 밝혀 함께 싣는다.
+  네이버 목록에 없는 리포트(의견·목표가 미제시 등)가 종목 상세에서 빠지던 문제 때문이다 (2026-12-22).
+  본문이 없어 키워드 정리에는 넣지 않고, 제목·증권사·의견·목표가만 싣는다.
 
 금액은 순매수 수량 × 그날 정규장 종가로 어림한 값이다(억원). 네이버 화면의 금액과 조금 다를 수 있다.
 신고가·수급 행에는 이익 성장 JSON(같은 날 이하 가장 최근)의 영업이익 성장률·POR·리비전을 붙인다.
@@ -13,12 +16,14 @@
 """
 
 import json
+import sqlite3
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
 import db
+import docpool as D
 import keywords as K
 from build_growth import company_mcaps
 from universe import is_common
@@ -30,9 +35,9 @@ FLOW_DAYS = (1, 5, 20, 60)
 MAP_MID = 120       # 수급 지도(찬집·빈집)의 중기 누적 거래일. 단기는 FLOW_DAYS 의 5·20일을 쓴다
 
 OPINION = {
-    'buy': '매수', '매수': '매수', 'strongbuy': '매수', 'outperform': '매수', 'tradingbuy': '매수', 'overweight': '매수',
+    'buy': '매수', '매수': '매수', 'strongbuy': '매수', 'outperform': '매수', 'tradingbuy': '매수', 'overweight': '매수', '비중확대': '매수',
     '중립': '중립', 'hold': '중립', 'neutral': '중립', 'marketperform': '중립', 'marketweight': '중립',
-    '매도': '매도', 'sell': '매도', 'underperform': '매도', 'reduce': '매도', 'underweight': '매도',
+    '매도': '매도', 'sell': '매도', 'underperform': '매도', 'reduce': '매도', 'underweight': '매도', '비중축소': '매도',
 }
 
 
@@ -277,25 +282,75 @@ def build_flow(conn, d):
 # 리포트 · 종목 상세
 # ------------------------------------------------------------
 
+POOL_DB = Path(__file__).parent / 'db' / 'docpool.db'
+
+
+def pool_only(conn, info, since, until, path=POOL_DB):
+    """네이버 수집분(research)에 없는 @DOC_POOL 종목 리포트 → research 행과 같은 꼴의 목록.
+
+    - 날짜(date)는 채널에 올라온 날이다. 작성일(rdate)이 다르면 rd 에 따로 적는다
+      (일요일 작성·월요일 게시 리포트가 월요일 일별 보기에 나와야 한다).
+    - 중복은 build_docpool 과 같은 nv 매칭(docpool.match_naver)으로 뺀다.
+    - 본문·소제목·PDF 는 싣지 않는다 (공개 범위는 build_docpool 과 같은 목록 정보만).
+    - docpool.db 가 없거나 읽을 수 없으면 빈 목록 (클라우드 빌드 등).
+    info: market_info 의 종목 정보 {code: {n, ...}} — 종목 가려내기에 쓴다.
+    """
+    if not info or not Path(path).exists():
+        return []
+    try:
+        pconn = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)
+        pconn.row_factory = sqlite3.Row
+        try:
+            rows = [dict(r) for r in pconn.execute(
+                'SELECT id, ts, file, text FROM post WHERE ts >= ? AND ts < ? ORDER BY id',
+                (since, (date.fromisoformat(until) + timedelta(days=1)).isoformat()))]
+        finally:
+            pconn.close()
+    except sqlite3.Error:
+        return []
+    names = {D.norm(n): c for n, c in D.ALIASES.items() if c in info}
+    names.update({D.norm(i['n']): c for c, i in info.items()})
+    posts = D.dedupe([D.parse_post(r, names, set(info)) for r in rows])
+    nv = defaultdict(list)
+    nv_since = (date.fromisoformat(since) - timedelta(days=7)).isoformat()
+    for r in conn.execute('SELECT id, code, date, broker, title FROM research WHERE date >= ?', (nv_since,)):
+        nv[r['code']].append(dict(r))
+    out = []
+    for post in posts:
+        if not post['code'] or post['code'] not in info or not post['broker'] or not post['title']:
+            continue
+        if D.match_naver(post, nv.get(post['code'], [])):
+            continue
+        goal = post['goal']
+        out.append({'id': post['id'], 'code': post['code'], 'name': info[post['code']]['n'],
+                    'broker': post['broker'], 'date': post['date'], 'title': post['title'],
+                    'opinion': post['op'], 'goal': int(goal) if goal and float(goal).is_integer() else goal,
+                    'price': None, 'heads': '[]', 'body': '', 'pdf': None, 'src': 'pool',
+                    'rd': post['rdate'] if post['rdate'] != post['date'] else None})
+    return out
+
+
 def report_text(r):
     return '\n'.join([r['title'] or ''] + json.loads(r['heads'] or '[]') + [r['body'] or ''])
 
 
 def build_reports(conn, d):
     since = (date.fromisoformat(d) - timedelta(days=REPORT_DAYS)).isoformat()
+    info, _ = market_info(conn, d)
     rows = [dict(r) for r in conn.execute(
         'SELECT * FROM research WHERE date >= ? AND date <= ? ORDER BY date, id', (since, d))]
+    # 네이버에 없는 @DOC_POOL 종목 리포트도 종목 상세에 (출처 src='pool'). 컨센 리비전 탭(recent)은 네이버 기준으로 둔다
+    rows = sorted(rows + pool_only(conn, info, since, d), key=lambda r: (r['date'], r['id']))
     pg = prev_goals(rows)
-    texts = {r['id']: report_text(r) for r in rows}
+    texts = {r['id']: report_text(r) for r in rows if r.get('src') != 'pool'}   # 키워드는 본문 있는 네이버만
     vocab = K.build_vocab(texts.values())
     df = K.doc_freq(K.doc_terms(t, vocab) for t in texts.values())
-    n_docs = len(rows)
+    n_docs = len(texts)
 
     by_code = defaultdict(list)
     for r in reversed(rows):   # 최신순
         by_code[r['code']].append(r)
 
-    info, _ = market_info(conn, d)
     gx = growth_extract(d)
     pv = por_base(d)
     flows = flow_by_code(conn, d, limit=20)
@@ -303,19 +358,26 @@ def build_reports(conn, d):
     month_ago = (date.fromisoformat(d) - timedelta(days=RECENT_DAYS)).isoformat()
 
     def slim(r):
-        return {'id': r['id'], 'd': r['date'], 'b': r['broker'], 't': r['title'], 'op': opinion(r['opinion']),
-                'g': r['goal'], 'pg': pg[r['id']], 'p': r['price']}
+        out = {'id': r['id'], 'd': r['date'], 'b': r['broker'], 't': r['title'],
+               'op': opinion(r['opinion']) or (r['opinion'] if r.get('src') == 'pool' else None),
+               'g': r['goal'], 'pg': pg[r['id']], 'p': r['price']}
+        if r.get('src') == 'pool':
+            out['src'] = 'pool'
+            if r.get('rd'):
+                out['rd'] = r['rd']
+        return out
 
     recent = [{**slim(r), 'c': r['code'], 'n': r['name'], 'mk': (info.get(r['code']) or {}).get('mk'),
                'mc': (info.get(r['code']) or {}).get('mc'), 'w': (info.get(r['code']) or {}).get('w'),
                'cp': (info.get(r['code']) or {}).get('p')}
-              for r in reversed(rows) if r['date'] >= month_ago]
+              for r in reversed(rows) if r['date'] >= month_ago and r.get('src') != 'pool']
 
     stock_files = {}
     for code in set(by_code) | set(flows):
         reps = by_code.get(code, [])
         name = (info.get(code) or {}).get('n') or (reps[0]['name'] if reps else '')
-        docs = [{'id': r['id'], 'date': r['date'], 'broker': r['broker'], 'text': texts[r['id']]} for r in reps]
+        docs = [{'id': r['id'], 'date': r['date'], 'broker': r['broker'], 'text': texts[r['id']]}
+                for r in reps if r.get('src') != 'pool']
         latest_goal = {}
         for r in reps:   # 증권사별 최신 목표가 (최근 90일)
             if r['goal'] and r['broker'] not in latest_goal:
@@ -330,10 +392,11 @@ def build_reports(conn, d):
                     'up': sum(1 for r in reps if r['goal'] and pg[r['id']] and r['goal'] > pg[r['id']]),
                     'dn': sum(1 for r in reps if r['goal'] and pg[r['id']] and r['goal'] < pg[r['id']])}
                    if goals else None,
-            'kws': kws,
+            'kws': kws, 'kw_n': len(docs),
             'reports': [{**slim(r), 'h': json.loads(r['heads'] or '[]'),
                          'kw': K.report_keywords(texts[r['id']], df, n_docs, vocab, name=name,
-                                                 prefer=[k['kw'] for k in kws]), 'pdf': r['pdf']}
+                                                 prefer=[k['kw'] for k in kws]) if r.get('src') != 'pool' else [],
+                         'pdf': r['pdf']}
                         for r in reps],
             'flow': [[f['date'], eok(f['frgn'], f['close']), eok(f['org'], f['close']), eok(f['ind'], f['close']),
                       f['close'], f['frgn_ratio']] for f in flows.get(code, [])],

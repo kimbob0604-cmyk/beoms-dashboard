@@ -354,6 +354,10 @@ def slow_main() -> int:
                 run(['docpool_alert.py'], log, cwd=CONSUMER)
             if changed(pool0, pool()):
                 new |= run(['build_docpool.py'], log) == 0
+                # 네이버에 없는 @DOC_POOL 종목 리포트가 종목 상세·리포트 탭 일별 보기에도 들어가게 다시 빌드
+                if run(['build_naver.py'], log) == 0:
+                    run(['build_digest.py'], log)
+                    new = True
         if 'tgsearch' in due:
             vis, cc = (lambda: db_fp(ROOT / 'db' / 'visits.db', ('msg',))), (lambda: db_fp(ROOT / 'db' / 'concall.db', ('msg',)))
             v0, c0 = vis(), cc()

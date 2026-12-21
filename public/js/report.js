@@ -1,4 +1,5 @@
 // 리포트 탭: data/digest/{작성일}.json — 그날 나온 증권사 종목 리포트를 종목별 카드로
+//   네이버 수집분에 없는 @DOC_POOL 종목 리포트(src='pool')도 출처를 밝혀 함께 나온다 (제목은 텔레그램 글로)
 // + '@DOC_POOL 자료' 보기: data/docpool/{올라온 날}.json — 텔레그램 @DOC_POOL 채널에 올라온 리포트 글의 제목 목록
 //   (build_docpool.py. 이 데이터가 없으면 보기 버튼이 나오지 않는다)
 (() => {
@@ -30,6 +31,7 @@
   const open = new Set();   // '더 보기'를 연 종목
 
   const researchUrl = id => `https://m.stock.naver.com/research/company/${id}`;
+  const tgUrl = id => `https://t.me/DOC_POOL/${id}`;
   const chgPct = r => (r.g && r.pg ? r.g / r.pg - 1 : null);
   // 목표 시총 = 목표가 × (시총 ÷ 현재가). 시총·현재가가 없으면 null
   const capOf = (g, s) => (g && s.mc && s.p ? g * s.mc / s.p : null);
@@ -102,7 +104,7 @@
     const n = stocks.reduce((a, x) => a + x.r.length, 0);
     $('summary').innerHTML = `
       <div class="dt-sum-head">
-        <div><h2>${DartFmt.md(data.date)} 신규 리포트 <span class="muted small">${s.n}건 · ${s.stocks}종목 · 증권사 ${s.brokers}곳 · 보이는 것 ${n}건</span></h2>
+        <div><h2>${DartFmt.md(data.date)} 신규 리포트 <span class="muted small">${s.n}건${s.pool ? ` (@DOC_POOL 전용 ${s.pool}건 포함)` : ''} · ${s.stocks}종목 · 증권사 ${s.brokers}곳 · 보이는 것 ${n}건</span></h2>
           <p class="muted small">${U.timeLabel(data.built)} 갱신 · 장중 10분마다</p></div>
         <div class="dt-kpis">
           <div><span>목표가 상향</span><b class="up">${s.up}</b></div>
@@ -129,15 +131,17 @@
   // 제목·소제목을 먼저, 본문 요약은 접어 둔다
   function reportHtml(r, s) {
     const up = upHtml(r.g, s);
+    const pool = r.src === 'pool';   // 네이버에 없어 @DOC_POOL에서 가져온 리포트 (본문 요약 없음)
     return `<div class="rp-rep">
       <div class="rp-meta"><b>${U.esc(r.b)}</b>
         ${r.op ? `<span class="pill${r.pop ? ' rp-opchg' : ''}">${r.pop ? `${U.esc(r.pop)} → ` : ''}${U.esc(r.op)}</span>` : ''}
         ${r.init ? '<span class="dt-tag up">첫 커버</span>' : ''}
+        ${pool ? '<span class="dt-tag" title="네이버 증권 리서치 수집분에 없어 텔레그램 @DOC_POOL 채널에서 가져온 리포트입니다. 제목을 누르면 텔레그램 글이 열립니다">@DOC_POOL</span>' : ''}
         <span class="rp-goal">${goalHtml(r, s)}</span></div>
-      <a class="rp-title" href="${researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
-      ${r.h.length ? `<ul class="rp-heads">${r.h.map(h => `<li>${U.num(h)}</li>`).join('')}</ul>` : ''}
+      <a class="rp-title" href="${pool ? tgUrl(r.id) : researchUrl(r.id)}" target="_blank" rel="noopener">${U.esc(r.t)}</a>
+      ${r.h?.length ? `<ul class="rp-heads">${r.h.map(h => `<li>${U.num(h)}</li>`).join('')}</ul>` : ''}
       ${r.s ? `<details class="rp-sumd"><summary>요약</summary><p class="rp-sum">${U.num(r.s)}</p></details>` : ''}
-      ${up || r.pdf ? `<div class="rp-foot">${up}
+      ${up || r.pdf || r.rd ? `<div class="rp-foot">${r.rd ? `<span class="muted small">작성 ${U.md(r.rd)}</span>` : ''}${up}
         ${r.pdf ? `<a class="muted small" href="${U.url(r.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</div>` : ''}
     </div>`;
   }
@@ -171,7 +175,7 @@
         <p>텔레그램 @DOC_POOL 공개 채널 · 제목·증권사·의견·목표가만 (원문은 제목 → 텔레그램) · 네이버 ✓ = 같은 증권사·종목 리포트가 3일 안 네이버 수집분에도 있음 · 목표 시총 = 목표가 × (시총 ÷ 현재가)</p>`;
       return;
     }
-    $('foot').innerHTML = `<p>네이버 증권 리서치(증권사 종목분석) · 목표가 변화 = 같은 증권사 직전 대비 · 목표 시총 = 목표가 × (시총 ÷ 현재가) · 소외주 첫 리포트 = 최근 90일 리포트 없던 종목</p>`;
+    $('foot').innerHTML = `<p>네이버 증권 리서치(증권사 종목분석) + 네이버에 없는 @DOC_POOL 종목 리포트(출처 표시, 제목·증권사·의견·목표가만) · 목표가 변화 = 같은 증권사 직전 대비 · 목표 시총 = 목표가 × (시총 ÷ 현재가) · 소외주 첫 리포트 = 최근 90일 리포트 없던 종목</p>`;
   }
 
   function render() {
@@ -204,7 +208,6 @@
 
   // ---------- @DOC_POOL 자료 ----------
   const poolDay = () => (pool.includes(st.pd) ? st.pd : pool[0]);
-  const tgUrl = id => `https://t.me/DOC_POOL/${id}`;
 
   function poolFiltered() {
     const q = st.q.trim().toLowerCase();
@@ -286,7 +289,7 @@
       for (const r of x.r) {
         const c = chgPct(r);
         const goal = r.g ? (c != null ? `목표가 ${U.price(r.pg)} → ${U.price(r.g)} (${U.pct(c, 0)})` : `목표가 ${U.price(r.g)}${r.same ? ' 유지' : ''}`) : '목표가 없음';
-        out.push(`- ${r.b} | ${r.pop ? `${r.pop}→${r.op}` : r.op || '의견 없음'} | ${goal} | ${r.t}`);
+        out.push(`- ${r.b}${r.src === 'pool' ? ' (@DOC_POOL)' : ''} | ${r.pop ? `${r.pop}→${r.op}` : r.op || '의견 없음'} | ${goal} | ${r.t}`);
         for (const h of r.h.slice(0, 2)) out.push(`  · ${h}`);
       }
     }

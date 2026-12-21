@@ -27,15 +27,14 @@ OUT = DATA / 'docpool'
 KEEP_DAYS = 120          # 화면에 둘 날 수 (올라온 날 기준)
 
 
-# 리포트가 아직 옛 이름·줄임말로 부르는 종목 (거래소 이름이 바뀐 곳). stats -v 의 '목표주가 있는데 종목 모름'에 보이면 여기에 더한다
-ALIASES = {'엔씨소프트': '036570', 'LIG넥스원': '079550', 'LIG D&A': '079550', '코윈테크': '282880'}
+# 옛 이름·줄임말 종목은 docpool.ALIASES (stats -v 의 '목표주가 있는데 종목 모름'에 보이면 거기에 더한다)
 
 
 def name_maps(conn):
     """(종목 정보, {견줄 꼴 종목명: 코드}, 코드 모음) — 보통주만. 지금 거래소 이름 + ALIASES"""
     d = conn.execute('SELECT MAX(date) FROM price_daily').fetchone()[0]
     info, _ = market_info(conn, d) if d else ({}, None)
-    names = {D.norm(n): c for n, c in ALIASES.items() if c in info}
+    names = {D.norm(n): c for n, c in D.ALIASES.items() if c in info}
     names.update({D.norm(i['n']): c for c, i in info.items()})
     return info, names, set(info)
 

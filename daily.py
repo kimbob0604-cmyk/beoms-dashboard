@@ -185,6 +185,11 @@ def steps(log, problems: list):
     # 기관 세부(금융투자·연기금·투신·사모…): 한국투자증권 API. 네이버 수급의 마지막 거래일 기준, 이미 받았으면 10으로 바로 끝
     if run('기관 세부', ['collect_kis_flow.py'], log) not in (0, 4, 10):
         problems.append('KIS 기관 세부 수급 일부 실패 — 다음 실행에서 이어 받음')
+    # @DOC_POOL 수집은 네이버 빌드보다 먼저: 네이버에 없는 종목 리포트가 종목 상세·리포트 탭 일별 보기에
+    # 같은 실행에서 들어가야 한다 (build_naver.pool_only). 로그인이 없으면 4로 건너뛴다.
+    # 3 = 연결·요청 제한으로 중단 → 다음 실행에서 이어 받는다
+    if run('DOC_POOL 수집', ['collect_docpool.py'], log) not in (0, 4):
+        problems.append('텔레그램 @DOC_POOL 리포트 글 수집 실패 — 다음 실행에서 이어 받음')
     if run('네이버 빌드', ['build_naver.py'], log) != 0:
         problems.append('리포트·수급·신고가 JSON 빌드 실패')
     else:
@@ -194,10 +199,7 @@ def steps(log, problems: list):
         problems.append('신고가 보강 JSON 빌드 실패')
     if run('리포트 정리', ['build_digest.py'], log) != 0:
         problems.append('리포트 탭 JSON 빌드 실패')
-    # @DOC_POOL: 텔레그램 채널에 올라온 리포트 글 목록 (마지막으로 본 글 번호 뒤만 받는다. 로그인이 없으면 4로 건너뛴다).
-    # 네이버 리포트·시총과 견주므로 네이버 빌드 뒤에. 3 = 연결·요청 제한으로 중단 → 다음 실행에서 이어 받는다
-    if run('DOC_POOL 수집', ['collect_docpool.py'], log) not in (0, 4):
-        problems.append('텔레그램 @DOC_POOL 리포트 글 수집 실패 — 다음 실행에서 이어 받음')
+    # @DOC_POOL 보기 빌드: 네이버 리포트·시총과 견주므로 네이버 빌드 뒤에 (수집은 위에서 이미 했다)
     if run('DOC_POOL 빌드', ['build_docpool.py'], log) != 0:
         problems.append('@DOC_POOL JSON 빌드 실패')
     # 공시: 어제·오늘 (어제 늦게 올라온 장후 공시 포함). 분기 추정치는 하루 한 번 받으면 다음 실행은 건너뛴다
