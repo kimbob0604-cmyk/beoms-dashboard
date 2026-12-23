@@ -1282,5 +1282,55 @@
   "name": "헤지펀드 레버리지",
   "en": "Hedge fund gross and net leverage",
   "desc": "총레버리지 = (롱 + 숏 절대값) ÷ 순자산, 순레버리지 = (롱 − 숏 절대값) ÷ 순자산. 낮아지면 위험 자산을 이미 많이 줄였다는 뜻이라 되사는 여력이 생긴다(골드만삭스 프라임북)."
+ },
+ "c:funding-tier": {
+  "name": "자금조달 계층",
+  "en": "Funding tiers",
+  "desc": "AI 기업을 돈을 어디서 구하느냐로 나눈 세 층. 상위는 영업현금흐름과 투자등급채, 중위는 회사채와 리스, 하위는 사모신용, 브리지론, 벤더 보증(대신 문남중 2026-12)."
+ },
+ "c:vendor-financing": {
+  "name": "벤더 파이낸싱",
+  "en": "Vendor financing",
+  "desc": "파는 쪽(칩사, 장비사)이 고객에게 지분 투자, 대출, 보증으로 살 돈을 대 주는 것. 고객이 무너지면 매출과 채권을 함께 잃는다."
+ },
+ "co:nscale": {
+  "name": "Nscale",
+  "en": "Nscale",
+  "desc": "영국계 AI 인프라(네오클라우드) 기업. 2026-12-10 자금조달 지연으로 웨스트버지니아 모나크 데이터센터 공사를 멈췄다. 비상장."
+ },
+ "co:iren": {
+  "name": "IREN",
+  "en": "IREN",
+  "desc": "비트코인 채굴에서 AI 클라우드로 바꾼 미국 상장사."
+ },
+ "co:applied-digital": {
+  "name": "어플라이드 디지털",
+  "en": "Applied Digital",
+  "desc": "데이터센터를 짓고 빌려주는 미국 상장사."
+ },
+ "co:terawulf": {
+  "name": "테라울프",
+  "en": "TeraWulf",
+  "desc": "채굴에서 데이터센터 개발로 바꾼 미국 상장사."
+ },
+ "co:cipher": {
+  "name": "사이퍼 마이닝",
+  "en": "Cipher Mining",
+  "desc": "채굴에서 데이터센터 개발로 바꾼 미국 상장사."
+ },
+ "co:galaxy-digital": {
+  "name": "갤럭시 디지털",
+  "en": "Galaxy Digital",
+  "desc": "헬리오스 데이터센터를 개발해 코어위브에 빌려주는 미국 상장사."
+ },
+ "co:vertiv": {
+  "name": "버티브",
+  "en": "Vertiv",
+  "desc": "데이터센터 전력, 냉각 장비 회사."
+ },
+ "co:ge-vernova": {
+  "name": "GE 버노바",
+  "en": "GE Vernova",
+  "desc": "발전 설비와 전력망 장비 회사."
  }
 }

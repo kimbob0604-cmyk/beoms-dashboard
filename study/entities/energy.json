@@ -498,5 +498,40 @@
   "name": "중국 인조흑연·음극재 수출통제",
   "en": "China graphite anode export control",
   "desc": "중국의 인조흑연 음극재·배터리 수출통제 규제. 2026.11/10 다시 연기, 2027년 연초 변화 주목(대신). 국내 음극재 수혜는 포스코퓨처엠."
+ },
+ "co:lotte-chem": {
+  "name": "롯데케미칼",
+  "en": "Lotte Chemical",
+  "desc": "국내 대표 NCC(납사 분해) 석유화학 업체. 기초소재, LC Titan, 첨단소재, 롯데정밀화학, 롯데에너지머티리얼즈를 함께 가진다. 신한은 2027년 흑자 전환을 본다."
+ },
+ "co:kpic": {
+  "name": "대한유화",
+  "en": "Korea Petrochemical Ind.",
+  "desc": "에틸렌 90만 톤의 순수 폴리올레핀(PE, PP) 업체. 2차전지 습식 분리막용 초고분자량 PE와 커패시터용 PP를 늘린다."
+ },
+ "c:ethylene-spread": {
+  "name": "에틸렌 스프레드 (에틸렌 − 납사)",
+  "en": "Ethylene-naphtha spread",
+  "desc": "에틸렌 값에서 원료 납사 값을 뺀 톤당 마진. 신한은 손익분기를 250~300달러(정유 통합 설비 약 250, 비통합 300)로 본다."
+ },
+ "c:cny-restock": {
+  "name": "춘절 전 재고 축적",
+  "en": "Lunar New Year restocking",
+  "desc": "춘절 연휴 전에 중국 전방 업체가 원료를 미리 사는 흐름. 신한은 계절보다 납사 방향이 결과를 가른다고 본다."
+ },
+ "c:cracker-closure": {
+  "name": "에틸렌 설비 폐쇄, 유휴",
+  "en": "Cracker closures",
+  "desc": "적자 크래커를 영구 폐쇄하거나 가동을 멈추는 것. 매각은 생산이 이어져 공급 감소로 보지 않는다."
+ },
+ "c:spandex": {
+  "name": "스판덱스",
+  "en": "Spandex",
+  "desc": "신축성 섬유. 효성티앤씨가 세계 1위 업체이고 2026~27년 증설이 거의 없다."
+ },
+ "c:nb-latex": {
+  "name": "NB 라텍스 (NBL)",
+  "en": "Nitrile butadiene latex",
+  "desc": "니트릴 장갑의 원료. 금호석유화학의 주력 제품이며 2025년 톤당 728달러가 수출단가 저점이다(신한)."
  }
 }
