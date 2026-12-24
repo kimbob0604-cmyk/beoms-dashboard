@@ -645,9 +645,9 @@ python3 build_docpool.py stats -v       # 월별 건수 · 증권사/종목을 �
 
 텔레그램 **@beomjun_US_Coporate_bot** 으로 미국 실적을 사용자가 받던 '해외 실적·컨콜 요약' 양식(📬 요약 → 📊 회사별)으로 보낸다. 본체 `us_earn.py`.
 
-- 출처: 나스닥 실적 캘린더(종목·시총·장전/장후) · SA 종목 RSS(공개 피드 제목만 — 실제치 vs 컨센 한 줄, 컨센 = 실제 ∓ 차이) ·
+- 출처: 일정은 StockAnalysis + 야후를 합치고, 빠진 곳은 SEC 8-K(2.02)와 Fool 녹취록 사이트맵으로 채움(나스닥은 스크립트를 막아 2026-12-24 제외) · SA 종목 RSS(공개 피드 제목만 — 실제치 vs 컨센 한 줄, 컨센 = 실제 ∓ 차이) ·
   SEC 8-K item 2.02 / 6-K EX-99 보도자료(이번 분기 + 직전 분기 앞부분 — 증가율 가속·둔화 비교) · yfinance(시간외·장전 5분봉, 공식 종가, 다음 분기·연간 애널 추정) ·
-  Motley Fool 녹취록(3~4일 늦음 → 따로 '🎙 컨콜 보강'). 나스닥 캘린더 EPS 예상은 GAAP 기준일 때가 있어 판정에 쓰지 않는다.
+  Motley Fool 녹취록(3~4일 늦음 → 따로 '🎙 컨콜 보강'). 녹취록은 07:40, 18:00, 22:20 하루 세 번 확인하고, 일정에서 빠졌던 회사도 녹취록이 올라오면 실적 글과 컨콜 글을 늦게라도 쓴다.
 - 고르기: 관심 종목(`semi_assets.json` 해외 종목 + `us_earn_watch.json`) / 시총 $50B 이상 / 시총 $10B 이상이면서 반응 ±7% 이상. 한 번에 10곳까지.
 - 글: 맥 `claude -p`(CLAUDE_CODE_OAUTH_TOKEN — 이 폴더 .env, 없으면 ~/Beom's China/.env). 자료에 없는 숫자는 로그에 '못 찾은 숫자'로 남긴다.
 - 예약: `launchd/com.kimbob.beomdashboard.usearn.plist` → `us_earn_run.sh` → `us_earn.py auto` (07:40 화~토 전날 미국 발표분, 22:20 월~금 그날 장전 대형주) + `launchd/com.kimbob.beomdashboard.usearn-upcoming.plist` → `us_earn_run.sh upcoming` (18:00 월~금 그날 발표 예정) + `usearn-catchup.plist` → `catchup` (맥 로그인 때, 꺼져 있던 동안 건너뛴 실행 따라잡기) + `usearn-weekly.plist` → `weekly` (토 10:00 지난주 복기와 다음 주 일정 두 통, 글은 `us_earn_weekly.py`, 일 10:00 은 실패분 재시도). 로그 `logs/us_earn.log`, 미리보기 `logs/us_earn_preview/`, 보낸 기록 `db/us_earn.db`.

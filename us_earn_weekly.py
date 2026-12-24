@@ -4,7 +4,7 @@
 
 토 10:00 KST 두 통. 1통 = 지난주 복기(숫자로, 첫 정규장 반응과 금요일까지, 되풀이된 이야기, 한국으로 이으면, 개별 글 없던 급등락),
 2통 = 다음 주 발표 일정(한국시간, 컨센, 옵션 예상 변동폭, 볼 것).
-재료: db/us_earn.db 의 sent(실적 글, 컨콜 글), cal(그날 캘린더), pre(발표 전 값) + yfinance 종가 + 다음 주 나스닥 캘린더.
+재료: db/us_earn.db 의 sent(실적 글, 컨콜 글), cal(그날 캘린더), pre(발표 전 값) + yfinance 종가 + 다음 주 실적 일정(StockAnalysis, 야후).
 숫자는 코드가 계산한다. claude 는 이유, 되풀이된 이야기, 볼 것만 쓰고, 근거 글에 없는 숫자가 든 줄은 버린다.
 """
 import html
@@ -136,9 +136,39 @@ def tidy(x) -> str:
 
 # ───────────────────────── 재료 ─────────────────────────
 
-def week_rows(c, mon: date) -> list:
+def source_lines(states: dict, c=None, now=None) -> list:
+    """states = {날짜: calendar_rows 상태}. 일정의 출처, 기준 시각, 확인하지 못한 날을 글 끝에 적는다.
+    c 를 주면 저장해 둔 일정이 있는 날은 그 원래 출처를 함께 적는다"""
+    got, saved, empty, failed = {}, [], [], []
+    for d, state in sorted(states.items()):
+        md = f'{d.month}/{d.day}'
+        has_saved = c is not None and bool(U.load_cal(c, d))
+        if state is None:
+            got.setdefault('StockAnalysis와 야후', []).append(md)
+            continue
+        if state == 'partial':
+            got.setdefault('한 곳만 받음', []).append(md)
+        if has_saved:
+            saved.append(f'{md} 저장분 ({U.cal_origin(c, d)})')
+        elif state == 'empty':
+            empty.append(md)
+        elif state == 'failed':
+            failed.append(md)
+    parts = [f'{n} {", ".join(v)}' for n, v in got.items()] + saved
+    at = U.stamp(now or datetime.now(U.KST))
+    L = [f'일정 출처: {" / ".join(parts) if parts else "받은 일정 없음"} (기준 {at})']
+    if '한 곳만 받음' in got or saved:
+        L.append('두 곳을 모두 받지 못한 날은 빠진 종목이 있을 수 있음')
+    if empty:
+        L.append(f'⚠️ 확인하지 못한 날 {", ".join(empty)}: 두 일정 중 한 곳을 받지 못했고 받은 쪽은 0건')
+    if failed:
+        L.append(f'⚠️ 확인하지 못한 날 {", ".join(failed)}: StockAnalysis 와 야후를 모두 받지 못함')
+    return L
+
+
+def week_rows(c, mon: date, states: dict | None = None) -> list:
     """그 주 발표 종목(시총 $2B 이상 + 개별 글을 쓴 곳). 장전/장후는 저장한 값 → 개별 글 → 야후 예정 시각 순.
-    나스닥 캘린더는 발표가 지나면 시각이 지워져서(na) 지금 다시 받은 값은 믿지 않는다"""
+    발표 전에 저장한 장전/장후를 지금 다시 받은 값보다 먼저 쓴다"""
     full = {(s, d): (b, json.loads(m or '{}')) for s, d, b, m in
             c.execute("SELECT sym, d, body, meta FROM sent WHERE kind='full' AND d BETWEEN ? AND ?", (str(mon), str(mon + timedelta(days=4))))}
     call = {(s, d): b for s, d, b in
@@ -147,7 +177,10 @@ def week_rows(c, mon: date) -> list:
     for i in range(5):
         d = mon + timedelta(days=i)
         saved = U.load_cal(c, d)
-        now = {r['sym']: r for r in U.calendar(d)}
+        got, state = U.calendar_rows(d)
+        if states is not None:
+            states[d] = state
+        now = {r['sym']: r for r in got}
         day = {**now, **{s: {**now.get(s, {}), **r} for s, r in saved.items()}}
         for s, ds in full:
             if ds == str(d) and s not in day:
@@ -176,12 +209,15 @@ def week_rows(c, mon: date) -> list:
     return rows
 
 
-def next_rows(mon: date) -> list:
+def next_rows(mon: date, states: dict | None = None) -> list:
     """다음 주(월요일 mon) 발표 예정, 시총 $10B 이상과 관심 종목. 시각을 모르는 곳(캘린더 추정 날짜)은 뺀다"""
     watch, out = U.load_watch(), []
     for i in range(5):
         d, seen = mon + timedelta(days=i), set()
-        for r in sorted(U.calendar(d), key=lambda r: -(r['mcap'] or 0)):
+        got, state = U.calendar_rows(d)
+        if states is not None:
+            states[d] = state
+        for r in sorted(got, key=lambda r: -(r['mcap'] or 0)):
             nm = U.short_name(r['name'])
             if ((r['mcap'] or 0) < NEXT_MIN and r['sym'] not in watch) or nm in seen:
                 continue
@@ -292,7 +328,7 @@ def tally(done: list, k: str) -> str:
     return ', '.join(f'{w} {n}' for w, n in (('상회', v.count(1)), ('부합', v.count(0)), ('하회', v.count(-1))) if n)
 
 
-def review_text(mon: date, rows: list, px: dict, days: list, g: dict) -> str:
+def review_text(mon: date, rows: list, px: dict, days: list, g: dict, note: list | None = None) -> str:
     e, fri = U.esc, mon + timedelta(days=4)
     done = [r for r in rows if r['full']]
     up, dn, rest = pick_sides(done)
@@ -339,6 +375,8 @@ def review_text(mon: date, rows: list, px: dict, days: list, g: dict) -> str:
     if mv:
         mv = sorted(mv[:8], key=lambda r: -r['rx'][0])
         L += ['<b>━━ 개별 글 없던 급등락</b>', ', '.join(f'{e(r["sym"])} {r["rx"][0] * 100:+.0f}%' for r in mv)]
+    if note:
+        L += [''] + [e(x) for x in note]
     return '\n'.join(L).strip()
 
 
@@ -357,11 +395,19 @@ def next_line(r: dict, watch: str) -> str:
     return f'<b>{U.esc(r["sym"])}</b>' + (f'  {", ".join(parts)}' if parts else '') + (f'\n  볼 것: {U.esc(watch)}' if watch else '')
 
 
-def next_text(mon: date, rows: list, watch: dict, today: date | None = None) -> str:
+def next_text(mon: date, rows: list, watch: dict, today: date | None = None, states: dict | None = None) -> str:
     when = '이번 주' if today and today >= mon else '다음 주'          # 따라잡기로 월요일에 나갈 때
     L = [f'<b>🗓 {when} 미국 실적 | {mon:%-m/%-d}~{mon + timedelta(days=4):%-m/%-d} (한국시간)</b>']
+    note = [U.esc(x) for x in source_lines(states, now=datetime.now(U.KST))] if states else []
     if not rows:
-        return '\n'.join(L + ['시총 $10B 이상 발표 없음'])
+        # 두 원천으로 모든 날을 받았을 때만 "없음"이라고 쓴다
+        if not states or all(s is None for s in states.values()):
+            none = '시총 $10B 이상 발표 없음'
+        elif all(s in ('empty', 'failed') for s in states.values()):
+            none = '다음 주 일정을 확인하지 못함'
+        else:
+            none = '받은 일정에는 시총 $10B 이상 발표가 없음 (모든 날을 확인한 것은 아님)'
+        return '\n'.join(L + [none, ''] + note).strip()
     top = sorted(rows, key=lambda r: -(r['mcap'] or 0))[:3]
     L += ['요약: ' + ', '.join(U.esc(U.short_name(r['name'])) for r in top), '']
     slots = {}
@@ -377,6 +423,7 @@ def next_text(mon: date, rows: list, watch: dict, today: date | None = None) -> 
             L.append(('그 밖에 ' if big else '') + ', '.join(map(U.esc, small[:8])) + (f' 외 {len(small) - 8}곳' if len(small) > 8 else ''))
         L.append('')
     L.append('매출, EPS 는 야후 컨센. 옵션은 발표 뒤 첫 만기 기준 예상 변동폭')
+    L += note
     return '\n'.join(L).strip()
 
 
@@ -392,13 +439,14 @@ def weekly(dry: bool, d: date | None = None, force: bool = False) -> int:
     if not (todo1 or todo2):
         print(f'{k1} 이미 보냄 (--force 로 다시)')
         return 0
-    rows = week_rows(c, mon)
+    last_states, next_states = {}, {}
+    rows = week_rows(c, mon, last_states)
     px, days = closes([r['sym'] for r in rows], mon)
     for r in rows:
         r['rx'] = reaction(px[r['sym']], days, r['d'], r['time'])
     done = [r for r in rows if r['full']]
     print(f'{mon} 주: 시총 $2B 이상 {len(rows)}곳, 개별 글 {len(done)}곳, 반응 계산 {sum(1 for r in rows if r["rx"])}곳')
-    nxt = next_rows(mon + timedelta(days=7))
+    nxt = next_rows(mon + timedelta(days=7), next_states)
     prior = prior_releases(nxt)
     g = checked(write(mon, done, prior) if done or prior else {}, done, prior)
     for r in done:                                     # claude 이유가 없거나 걸러졌으면 실적 글의 한 줄로
@@ -408,13 +456,13 @@ def weekly(dry: bool, d: date | None = None, force: bool = False) -> int:
     code = 0
     if todo1 and rows:
         try:
-            U.deliver(c, k1, 'weekly', mon, '', review_text(mon, rows, px, days, g), dry, {'n': len(done)}, force=force)
+            U.deliver(c, k1, 'weekly', mon, '', review_text(mon, rows, px, days, g, source_lines(last_states, c, now_kst)), dry, {'n': len(done)}, force=force)
         except Exception as e:  # noqa: BLE001
             print(f'  주간 복기 전송 실패, 다음 글은 계속: {e}')
             code = 1
     if todo2:
         try:
-            U.deliver(c, k2, 'weekly', mon, '', next_text(mon + timedelta(days=7), nxt, g['watch'], now_kst.date()), dry, {'n': len(nxt)}, force=force)
+            U.deliver(c, k2, 'weekly', mon, '', next_text(mon + timedelta(days=7), nxt, g['watch'], now_kst.date(), next_states), dry, {'n': len(nxt)}, force=force)
         except Exception as e:  # noqa: BLE001
             print(f'  다음 주 일정 전송 실패: {e}')
             code = 1
