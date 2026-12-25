@@ -198,3 +198,11 @@
   - 새 노드 3: company/energy/chem/lotte-chem 롯데케미칼(011170), company/energy/chem/kpic 대한유화(006650), company/energy/chem/kumho-pc 금호석유화학(011780). 소분류는 기존 chem(id chem).
   - 갱신 1: company/energy/chem/hyosung-tnc (companies-energy 에 있음).
   - POR(신한 12/18 시총 ÷ 2027F 영업이익): 롯데케미칼 2.25조 ÷ 2,274억 = 9.9배, 대한유화 0.558조 ÷ 1,192억 = 4.7배, 효성티앤씨 1.125조 ÷ 4,987억 = 2.3배, 금호석유화학 2.547조 ÷ 3,334억 = 7.6배.
+
+## 2026-12-25 추가
+
+- 대신 이지니 엔진(rg-15724, 12/24, 12/23 시총), `companies-industrials`: 갱신 3. 시총 ÷ 2027F 영업이익은 한화엔진 25,200 ÷ 3,810억 = 6.6배, HD현대마린엔진 13,420 ÷ 2,230억 = 6.0배, STX엔진 6,260 ÷ 1,190억 = 5.3배.
+- 신한 BDC 인사이트 vol.4(rg-15733, 12/24, 12/23 시총), `companies-smid` 새 노드 10(모두 투자의견 없음):
+  - `company/smid/semi/`: bmt 비엠티 4.3배, kx-hitech KX하이텍 1.8배, genesem 제너셈 4.4배, pmt 피엠티 9.6배, iste 아이에스티이 5.7배.
+  - `company/smid/growth/`: rf-systems RF시스템즈 15.9배, mplus 엠플러스 6.5배, jnk-global 제이엔케이글로벌 5.6배, smcg 에스엠씨지 5.9배, geninus 지니너스(적자, 현금 ÷ 손실로 계산).
+- 확인할 것: 피엠티 2026년 자본금 54 → 100억원은 증자로 짐작했다(DART 확인 전).
