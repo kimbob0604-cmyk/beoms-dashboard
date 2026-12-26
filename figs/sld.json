@@ -1,0 +1,313 @@
+{
+ "id": "sld",
+ "title": "발전소에서 GPU까지 단선도",
+ "view": "단선도 (single-line diagram, IEC 기호)",
+ "basis": "AI 데이터센터 A/B 2N 급전 예시, 800V DC 대안 경로",
+ "stage": "전력계통",
+ "parts": [
+  {
+   "n": 1,
+   "name": "가스터빈 발전기",
+   "role": "전원. 데이터센터 PPA·자가발전 수요로 2025년 수주가 생산 능력을 크게 넘음",
+   "kr": [
+    "두산에너빌리티",
+    "비에이치아이"
+   ],
+   "os": [
+    "GE 버노바",
+    "지멘스 에너지",
+    "미쓰비시중공업"
+   ],
+   "tam": "가스터빈 2025년 말 세계 수주잔고 약 110GW vs 생산 능력 연 60~70GW",
+   "src": "Wood Mackenzie (Oilprice 2026-08-11 인용)",
+   "url": "https://oilprice.com/Latest-Energy-News/World-News/Global-Gas-Turbine-Orders-Hit-Record-High-as-Power-Demand-Surges.html",
+   "tools": [
+    "배열회수보일러(HRSG): 비에이치아이",
+    "원전 설계: 한전기술"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "승압 변압기 (GSU)",
+   "role": "발전기 전압(18~24kV)을 송전 전압으로 올린다",
+   "kr": [
+    "HD현대일렉트릭",
+    "효성중공업"
+   ],
+   "os": [
+    "히타치",
+    "지멘스 에너지"
+   ],
+   "tam": "전력 변압기 2025년 304억 → 2030년 416억 달러 (연 6.5%), 전체 시장",
+   "src": "MarketsandMarkets(시장조사 업체 추정), 2025-09-28",
+   "url": "https://rss.globenewswire.com/news-release/2025/09/29/3157392/0/en/Power-Transformer-Market-Size-Projected-to-Grow-41-62-billion-by-2030-MarketsandMarkets.html",
+   "tools": []
+  },
+  {
+   "n": 3,
+   "name": "초고압 송전선·케이블 (345·765kV)",
+   "role": "장거리 송전. 지중·해저 구간은 초고압 케이블",
+   "kr": [
+    "대한전선",
+    "LS",
+    "대원전선",
+    "LS에코에너지"
+   ],
+   "os": [
+    "프리즈미안",
+    "넥상스"
+   ],
+   "tam": "고압 케이블 2025년 464억 → 2034년 704억 달러 (연 4.6%)",
+   "src": "IMARC(시장조사 업체 추정), 2026-04",
+   "url": "https://www.imarcgroup.com/high-voltage-cable-market-statistics",
+   "tools": []
+  },
+  {
+   "n": 4,
+   "name": "HVDC 변환소 (선택)",
+   "role": "교류↔직류 변환으로 장거리·해저 대용량 송전",
+   "kr": [
+    "효성중공업",
+    "LS ELECTRIC"
+   ],
+   "os": [
+    "히타치",
+    "지멘스 에너지"
+   ],
+   "tam": "HVDC 2025년 156억 → 2030년 221억 달러 (연 7.2%)",
+   "src": "MarketsandMarkets(시장조사 업체 추정)",
+   "url": "https://www.marketsandmarkets.com/PressReleases/hvdc-grid.asp",
+   "tools": []
+  },
+  {
+   "n": 5,
+   "name": "GIS 차단기 (변전소)",
+   "role": "가스절연 개폐장치. 송전 모선을 끊고 잇는다",
+   "kr": [
+    "효성중공업",
+    "HD현대일렉트릭",
+    "LS ELECTRIC"
+   ],
+   "os": [
+    "히타치",
+    "지멘스 에너지"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "설치·시공: 퀀타 서비스(해외)"
+   ]
+  },
+  {
+   "n": 6,
+   "name": "변전소 강압 변압기 (345/154kV)",
+   "role": "송전 전압을 배전용 고압으로 낮춘다",
+   "kr": [
+    "HD현대일렉트릭",
+    "효성중공업",
+    "일진전기"
+   ],
+   "os": [
+    "히타치"
+   ],
+   "tam": "전력 변압기 TAM은 2번과 같음",
+   "src": "MarketsandMarkets(시장조사 업체 추정), 2025-09-28",
+   "url": "https://rss.globenewswire.com/news-release/2025/09/29/3157392/0/en/Power-Transformer-Market-Size-Projected-to-Grow-41-62-billion-by-2030-MarketsandMarkets.html",
+   "tools": []
+  },
+  {
+   "n": 7,
+   "name": "수전 주변압기 A/B + 22.9kV 모선·타이 차단기",
+   "role": "데이터센터 수전. 두 갈래(2N)로 받아 한쪽 고장에도 유지",
+   "kr": [
+    "HD현대일렉트릭",
+    "효성중공업",
+    "LS ELECTRIC",
+    "서전기전",
+    "광명전기",
+    "선도전기"
+   ],
+   "os": [
+    "이튼",
+    "슈나이더",
+    "ABB"
+   ],
+   "tam": "스위치기어 2026년 1,102억 → 2031년 1,530억 달러 (연 6.8%), 전체 시장",
+   "src": "MarketsandMarkets(시장조사 업체 추정)",
+   "url": "https://www.marketsandmarkets.com/PressReleases/switchgear.asp",
+   "tools": []
+  },
+  {
+   "n": 8,
+   "name": "배전 변압기 (22.9kV/480V)",
+   "role": "건물 안 저압으로 낮춘다",
+   "kr": [
+    "산일전기",
+    "제룡전기",
+    "LS ELECTRIC"
+   ],
+   "os": [
+    "이튼",
+    "히타치"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 9,
+   "name": "UPS (정류기-배터리-인버터, 정적 바이패스)",
+   "role": "전원 품질 유지와 발전기 기동까지 무정전",
+   "kr": [],
+   "os": [
+    "버티브",
+    "이튼",
+    "슈나이더"
+   ],
+   "tam": "데이터센터 UPS 2025년 88억 → 2030년 125억 달러 (연 7.3%)",
+   "src": "MarketsandMarkets(시장조사 업체 추정)",
+   "url": "https://www.marketsandmarkets.com/PressReleases/data-center-ups.asp",
+   "tools": []
+  },
+  {
+   "n": 10,
+   "name": "UPS 배터리",
+   "role": "UPS 직류단 저장",
+   "kr": [
+    "삼성SDI",
+    "LG에너지솔루션"
+   ],
+   "os": [
+    "플루언스"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "데이터센터 비중 [확인 필요]"
+   ]
+  },
+  {
+   "n": 11,
+   "name": "비상 발전기 + ATS",
+   "role": "정전 때 자동 절체(ATS)로 발전기 전원으로 넘김",
+   "kr": [
+    "지엔씨에너지"
+   ],
+   "os": [
+    "캐터필러",
+    "커민스"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 12,
+   "name": "버스웨이",
+   "role": "저압 모선을 랙 열까지 끌어온다",
+   "kr": [
+    "LS ELECTRIC"
+   ],
+   "os": [
+    "슈나이더",
+    "이튼",
+    "르그랑"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 13,
+   "name": "랙 파워 셸프 (AC→54V DC PSU)",
+   "role": "랙 안에서 교류를 54V 직류 버스바로 변환",
+   "kr": [],
+   "os": [
+    "델타",
+    "라이트온"
+   ],
+   "tam": "데이터센터 PSU 2025년 70억 달러+ → 2030년 약 140억 달러",
+   "src": "Yole Group, 2025 (원문 유료, 2차 보도로 대조)",
+   "url": "https://www.yolegroup.com/product/report/power-electronics-for-datacenters-2025/",
+   "tools": []
+  },
+  {
+   "n": 14,
+   "name": "고체 변압기(SST) → 800V DC 모선 (대안)",
+   "role": "중압 교류를 바로 800V 직류로. 엔비디아가 2027년 전환 예정이라 밝힌 구조",
+   "kr": [
+    "LS ELECTRIC"
+   ],
+   "os": [
+    "델타",
+    "이튼",
+    "슈나이더",
+    "버티브"
+   ],
+   "tam": null,
+   "src": "NVIDIA 기술 블로그(800 VDC 생태계)",
+   "url": "https://developer.nvidia.com/blog/building-the-800-vdc-ecosystem-for-efficient-scalable-ai-factories",
+   "tools": [
+    "LS ELECTRIC은 공식 파트너 명단에 없고 LG유플러스와 직류 배전 개발 MOU(보도): https://www.datacenterdynamics.com/en/news/ls-electric-lg-uplus-ink-mou-to-develop-dc-based-power-infrastructure-for-ai-data-center-sector/"
+   ]
+  },
+  {
+   "n": 15,
+   "name": "중간 버스 변환 (IBC, 54→12V)",
+   "role": "보드 입구에서 54V를 12V로",
+   "kr": [],
+   "os": [
+    "바이코",
+    "MPS",
+    "델타"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 16,
+   "name": "VRM·PMIC + 인덕터·MLCC (12V→1V 미만)",
+   "role": "GPU 코어 전압으로 낮추고 순간 전류 변화를 흡수",
+   "kr": [
+    "삼성전기"
+   ],
+   "os": [
+    "MPS",
+    "인피니언",
+    "TI"
+   ],
+   "tam": "데이터센터 IVR 2025년 44억 → 2032년 107억 달러 (정의가 업체마다 다름)",
+   "src": "MarketsandMarkets(시장조사 업체 추정)",
+   "url": "https://www.marketsandmarkets.com/Market-Reports/data-center-integrated-voltage-regulator-ivr-market-211750347.html",
+   "tools": [
+    "MLCC: 삼성전기"
+   ]
+  },
+  {
+   "n": 17,
+   "name": "GPU·HBM",
+   "role": "전력의 최종 소비처. 반도체 밸류체인 그림으로 이어짐",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "패키지·HBM 단계 그림으로 연결"
+   ]
+  }
+ ],
+ "notes": [
+  "BBU·슈퍼커패시터(랙 54V 버스바): 비나텍(블룸에너지·ACBEL 데이터센터 공급 공시) — https://www.digitaltoday.co.kr/aigongsi/amp/4125/vinatc-supercapacitor-supply-agreement",
+  "①~⑥ 구역 = docs/semi-plan.md 13절 칸(전원·송전변전·구내 배전·백업·랙 전원·보드 전원).",
+  "전압은 대표값 예시. 국내 154/22.9kV, 미국 138/34.5kV가 흔함.",
+  "TAM 숫자는 2026-12-02 원문 대조. 원문이 막힌 곳(Yole·S&P 등)은 2차 보도로 대조했다고 출처에 적음."
+ ]
+}

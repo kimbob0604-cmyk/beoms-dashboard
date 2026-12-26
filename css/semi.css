@@ -1,0 +1,10 @@
+/* 반도체 탭 (semi.html) 전용 — 공용 app.css 는 건드리지 않는다 */
+/* 참고 칸(고객별 수주·신규시설투자·시차 상관)은 닫힌 details: 제목 줄만 보이고 누르면 펼침 */
+.sm-fold { padding: 0; }
+.sm-fold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 14px 20px; }
+.sm-fold > summary::-webkit-details-marker { display: none; }
+.sm-fold > summary h4 { margin: 0; flex: 1 1 auto; }
+.sm-fold > summary h4::before { content: '▸'; display: inline-block; width: 14px; color: var(--muted); transition: transform .15s; }
+.sm-fold[open] > summary h4::before { transform: rotate(90deg); }
+.sm-fold-link { font-size: 12px; white-space: nowrap; }
+.sm-fold-body { padding: 0 20px 16px; }
