@@ -17,7 +17,7 @@ import bisect
 import json
 import sqlite3
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +31,9 @@ OUT = DATA / 'st'
 NOTES = Path(__file__).resolve().parent / 'strategy_notes.json'      # 글마다 직접 쓴 요약 (문서 id → 문장)
 COST = 0.003
 HOLDS = (20, 60, 120)
-STALE = {'hana_qmp': 50, 'daishin_top10': 50, 'daol_aq': 30}     # 거래일
+STALE = {'hanwha_mp': 50, 'yuanta_mp': 50, 'hana_qmp': 50, 'daishin_top10': 50, 'daol_aq': 30}     # 거래일
+EVAL_GAP = 2.0      # %p. 코스피에 이만큼 이상 뒤지면 폐기
+EVAL_DAYS = 20      # 폐기 판정: 지난주 마지막 거래일까지 20거래일 수익률이 코스피보다 EVAL_GAP 이상 낮으면 화면에서 내린다 (수집·계산은 계속, 회복하면 다시 올림)
 WINDOWS = (('all', None), ('3y', 750), ('1y', 250), ('6m', 125), ('3m', 63))
 CUTOFF = '15:20'
 MIN_N = 5      # 신호형: 종목당 최대 1/5. 보유 종목이 5개 미만이면 나머지는 현금 (한두 종목에 전액이 실리지 않게)
@@ -150,6 +152,29 @@ def metrics(r, inv, start, bm, months, mi, T):
     return out
 
 
+def eval_day(days, today=None):
+    """판정 기준일: 끝난 주의 마지막 거래일 (주중에는 판정이 바뀌지 않는다)"""
+    today = today or datetime.now().date()
+    monday = today - timedelta(days=today.weekday())
+    limit = str(today + timedelta(days=1) if today.weekday() >= 5 else monday)
+    return max(bisect.bisect_left(days, limit) - 1, 0)
+
+
+def verdict(r, inv, start, bm_k, b):
+    """b일까지 EVAL_DAYS 거래일: 전략 수익과, 그날 투자한 비율만큼만 센 코스피 수익 (%).
+    → {'r', 'k', 'out': 폐기 사유 또는 None}"""
+    a = b - EVAL_DAYS
+    if a + 1 < start:
+        return {'r': None, 'k': None, 'out': None}      # 기록이 한 달이 안 되면 판정하지 않는다
+    s = slice(a + 1, b + 1)
+    if not inv[s].any():
+        return {'r': None, 'k': None, 'out': '한 달 동안 보유 종목 없음'}
+    ret = round(float(np.prod(1 + r[s]) - 1) * 100, 1)
+    k = round(float(np.prod(1 + inv[s] * bm_k[s]) - 1) * 100, 1)
+    out = '지금 보유 종목 없음' if not inv[b] else f'코스피보다 {EVAL_GAP:g}%p 이상 낮음' if round(k - ret, 1) >= EVAL_GAP else None
+    return {'r': ret, 'k': k, 'out': out}
+
+
 def cumlog(r, start):
     return np.round(np.cumsum(np.log1p(np.clip(r[start:], -0.99, None))) * 1e4).astype(int).tolist()
 
@@ -177,7 +202,8 @@ def composition(key, kind, issues, mine, cut, name):
         g = {}
         for r in longs:
             g[r[4] or '기타'] = g.get(r[4] or '기타', 0) + (r[3] or 0)
-        comp['groups'] = [[k, round(v, 1)] for k, v in sorted(g.items(), key=lambda kv: -kv[1])[:5]]
+        if any(r[4] for r in longs):
+            comp['groups'] = [[k, round(v, 1)] for k, v in sorted(g.items(), key=lambda kv: -kv[1])[:5]]
         comp['top'] = [[nm(r), r[3]] for r in sorted(longs, key=lambda r: -(r[3] or 0))[:6]]
     elif any(r[4] for r in longs):      # 묶음(테마)별 종목
         b = {}
@@ -237,6 +263,7 @@ def build():
 
     notes = json.loads(NOTES.read_text(encoding='utf-8')) if NOTES.exists() else {}
     cut = days[max(0, T - 20)]
+    ev_day = eval_day(days)
     summary, n_skip = [], 0
     for key, meta in SERIES.items():
         mine = [d for d in docs if d[1] == key]
@@ -258,6 +285,7 @@ def build():
         live = [(e, d, rows) for e, d, rows in issues if e is not None]
         pend = [(d, rows) for e, d, rows in issues if e is None]
         tracks, ev = {}, {}
+        judged = {'r': None, 'k': None, 'out': None}
         for side in sides:
             tracks[side] = {}
             cost = COST if side == 'L' else 0.0      # 피할 종목 묶음은 실제로 사는 것이 아니라 비용을 매기지 않는다
@@ -290,6 +318,8 @@ def build():
             for h, (r, n, start) in runs.items():
                 if start is None or start >= T:
                     continue
+                if side == 'L' and h == ('0' if meta['kind'] == 'port' else '60'):     # 화면 기본값과 같은 선으로 판정
+                    judged = verdict(r, exposure(n, meta['kind']), start, bm['k'], ev_day)
                 tracks[side][h] = {'i0': int(start), 'nav': cumlog(r, start), 'n': n[start:].tolist(),
                                    'w': metrics(r, exposure(n, meta['kind']), start, bm, ctx, mi, T), 'now': int(n[-1]),
                                    'avgn': round(float(n[start:].mean()), 1)}
@@ -344,13 +374,16 @@ def build():
         summary.append({'k': key, **meta, 'sides': list(sides), 'docs': len(issues),
                         'note': note, 'comp': composition(key, meta['kind'], issues, mine, cut, name),
                         'first': issues[0][1][2], 'last': last[2], 'last_t': last[4], 'last_u': last[5],
-                        'pend': bool(pend), 'tracks': tracks, 'ev': ev,
+                        'pend': bool(pend), 'tracks': tracks, 'ev': ev, 'judge': judged,
                         'src': '네이버 리서치' if last[0].startswith('nv') else '텔레그램 공개 채널'})
 
     out = {'built': datetime.now().isoformat(timespec='seconds'), 'start': days[0], 'end': days[-1], 'days': days,
            'bm': {b: cumlog(bm[b], 0) for b in bm},
-           'holds': list(HOLDS), 'min_n': MIN_N, 'cost': COST * 100, 'stale': STALE, 'cutoff': CUTOFF, 'skipped': n_skip, 'series': summary}
+           'holds': list(HOLDS), 'min_n': MIN_N, 'cost': COST * 100, 'stale': STALE, 'cutoff': CUTOFF, 'skipped': n_skip, 'eval': {'days': EVAL_DAYS, 'gap': EVAL_GAP, 'as': days[ev_day]}, 'series': summary}
     write_json(OUT / 'summary.json', out)
+    for s in summary:
+        j = s['judge']
+        print(f"  [{'폐기' if j['out'] else '유지'}] {s['l']}  최근 {EVAL_DAYS}거래일 {j['r']}% / 코스피 {j['k']}% {j['out'] or ''}")
     for s in summary:
         for side, tr in s['tracks'].items():
             for h, t in tr.items():

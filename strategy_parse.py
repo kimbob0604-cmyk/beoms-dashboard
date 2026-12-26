@@ -23,6 +23,12 @@ SERIES = {
     'yuanta_qwer': {'l': '유안타 QWER 스크리닝', 'house': '유안타증권', 'kind': 'signal', 'cycle': '주',
                     'd': '유안타증권 주간 퀀트(QWER)의 주간 스크리닝 종목. 실릴 때마다 같은 금액 매수',
                  'how': '매주 주제를 정해(실적 시즌, 배당, 낙폭과대 등) 이익 추정치 변화 같은 조건으로 10~30종목을 걸러 낸다. 주제는 몇 주마다 바뀐다.'},
+    'hanwha_mp': {'l': '한화 MP전략', 'house': '한화투자증권', 'kind': 'port', 'cycle': '월',
+                  'd': '한화투자증권 "MP전략"의 모델 포트폴리오. 리포트의 제안 비중 그대로, 다음 호가 나올 때 교체',
+                  'how': '업종마다 시가총액 비중보다 더 실을지 덜 실을지 정하고 업종 안의 종목을 고른다. 매달 중순 리포트에서 바꾼다.'},
+    'yuanta_mp': {'l': '유안타 Quant Playbook MP', 'house': '유안타증권', 'kind': 'port', 'cycle': '월',
+                  'd': '유안타증권 월간 "Quant Playbook"의 모델 포트폴리오. 리포트의 제안 비중 그대로, 다음 호가 나올 때 교체',
+                  'how': '이익·밸류에이션·펀더멘털·매크로 점수를 근거로 업종 비중을 정하고 업종 대표 종목을 담는다. 매달 말이나 초에 바꾼다.'},
     'daol_bu': {'l': '다올 실적 판정', 'house': '다올투자증권', 'kind': 'signal', 'cycle': '실적 공시마다',
                 'd': '다올 퀀트(김경훈) 바텀업 채널의 실적 공시 직후 판정. LONG 은 매수, SHORT 는 피할 종목',
                  'how': '기업이 분기 실적을 공시하면 곧바로 판정한다. 실적이 예상보다 얼마나 강했는지와 주가에 기대가 얼마나 실려 있는지를 조합해, 발표 뒤 주가가 더 오를 종목은 LONG, 내릴 종목은 SHORT, 나머지는 NO POSITION 으로 가른다.'},
@@ -36,6 +42,8 @@ NAVER_RULES = [
     ('daishin_top10', '대신', r'투자 ?유망'),
     ('daishin_focus', '대신', r'이번 ?주 ?포커'),
     ('yuanta_qwer', '유안타', r'QWER'),
+    ('hanwha_mp', '한화', r'MP ?전략'),
+    ('yuanta_mp', '유안타', r'Quant Playbook'),
 ]
 
 
@@ -64,7 +72,7 @@ def tg_series(ch: str, text: str):
     head = first_line(text)
     if bu_name(text) and VERDICT.search(text):
         return 'daol_bu'
-    if ch == 'td' and re.search(r'Active Quant의 (定石|정석)', head) and re.search(r'https?://', text):      # 리포트 PDF 링크가 달린 글
+    if ch == 'td' and re.search(r'Active Quant의 (定石|정석)', head) and re.search(r'https?://|업데이트 ?\(', text):      # 리포트 PDF 링크가 있거나, 링크 없이 PDF 를 첨부한 업데이트 글
         return 'daol_aq'
     return None
 
@@ -354,7 +362,43 @@ def parse_daol_aq(text, names, date=None):
     return _uniq(out)
 
 
+MP_ROW = re.compile(r'(?<![0-9A-Z])A(\d[0-9A-Z]{5})(?![0-9A-Z])(.*)$')
+
+
+def _parse_mp(text, names, col):
+    """pdftext.pdf_rows 로 줄을 맞춘 "A코드 종목명 숫자 …" 표. 종목명 뒤에 이어지는 소수 한 자리 숫자 가운데 col 번째가 제안 비중.
+    비중 합이 100% 근처가 아니면 표를 일부만 읽은 것이라 버린다."""
+    out = []
+    for ln in text.split('\n'):
+        m = MP_ROW.search(ln)
+        if not m or not names.has(m.group(1)):
+            continue
+        nums = []
+        for t in m.group(2).split():
+            if re.fullmatch(r'\d{1,2}\.\d', t):
+                nums.append(float(t))
+            elif nums:
+                break
+        if nums and -len(nums) <= col < len(nums) and nums[col] > 0:
+            out.append(_pick(names, m.group(1), 'L', nums[col]))
+    out = _uniq(out)
+    total = sum(p['weight'] for p in out)
+    if not 90 <= total <= 110:
+        raise ValueError(f'비중 합 {total:.1f}% ({len(out)}종목)')
+    return out
+
+
+def parse_hanwha_mp(text, names, date=None):
+    return _parse_mp(text, names, 1)      # 시가총액 비중, 제안 비중
+
+
+def parse_yuanta_mp(text, names, date=None):
+    # 표 아래 "MP 선정기준" 주석 뒤에는 점수 상위 목록이 이어진다. 옛 호는 (시총 비중, 제안 비중), 요즘 호는 제안 비중만 있다
+    return _parse_mp(re.split(r'MP\s*선정\s*기준', text)[0], names, -1)
+
+
 PARSERS = {
+    'hanwha_mp': parse_hanwha_mp, 'yuanta_mp': parse_yuanta_mp,
     'hana_qmp': parse_hana_qmp, 'daishin_top10': parse_daishin_top10, 'daishin_focus': parse_daishin_focus,
     'yuanta_qwer': parse_yuanta_qwer, 'daol_bu': parse_daol_bu, 'daol_aq': parse_daol_aq,
 }

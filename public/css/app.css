@@ -885,6 +885,8 @@ table.tbl thead th.sorted[data-dir="asc"]::after { content: " ▲"; font-size: 1
 .sg-docs a:hover { background: var(--hover); }
 .sg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .sg-card { margin: 0; padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; border: 1px solid transparent; }
+.sg-retired { grid-column: 1 / -1; }
+.sg-retired ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
 .sg-card:hover { border-color: var(--line); }
 .sg-card.on { border-color: var(--accent); }
 .sg-card header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }

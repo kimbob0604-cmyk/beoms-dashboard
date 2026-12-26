@@ -27,7 +27,7 @@ from pathlib import Path
 
 import requests
 
-from pdftext import pdf_text
+from pdftext import pdf_rows, pdf_text
 import strategy_parse as sp
 
 ROOT = Path(__file__).resolve().parent
@@ -234,7 +234,7 @@ def parse_docs(conn, redo=False) -> int:
                 ch, pid = did[2:4], int(did[4:])
                 text = conn.execute('SELECT text FROM tgpost WHERE ch = ? AND id = ?', (ch, pid)).fetchone()[0]
             elif pdf:
-                text = pdf_text(pdf, f'st_{did}')
+                text = (pdf_rows if series in ('hanwha_mp', 'yuanta_mp') else pdf_text)(pdf, f'st_{did}')
             else:
                 text, err = '', 'PDF 없음'
             if text:

@@ -1,6 +1,6 @@
 // 전략 트래커 (카드 = 이름·수익률, 성적표, 상세 = 고르는 법·최근 호·지금 구성·보유 종목): data/st/summary.json (전략별 방법·최근 호 요약·지금 구성, 일별 누적·기간별 성과·신호 성적) + data/st/{전략}.json (지금 보유·최근 글)
 (() => {
-  const DEFAULTS = { per: '1y', bm: 'k', view: 'cum', hold: '60', s: '', x: '' };
+  const DEFAULTS = { per: '1y', bm: 'k', view: 'cum', hold: '60', s: '', x: '', old: '' };
   const BM = { k: '코스피', q: '코스닥' };
   const PERS = [['3m', '3개월', 63], ['6m', '6개월', 125], ['1y', '1년', 250], ['3y', '3년', 750], ['all', '전체', null]];
   const COLORS = ['#3182f6', '#f08a24', '#14a39a', '#d6457a', '#8b5cf6', '#65a30d', '#0ea5c4', '#c2410c'];
@@ -19,6 +19,7 @@
   function tracks() {
     const out = [];
     S.series.forEach((s, i) => {
+      if (s.judge && s.judge.out && !st.old) return;       // 폐기한 전략은 '같이 보기'를 눌러야 나온다
       for (const side of s.sides) {
         const h = s.kind === 'port' ? '0' : st.hold;
         const t = s.tracks[side] && s.tracks[side][h];
@@ -168,7 +169,16 @@
         <header><i class="sg-dot" style="--c:${tr.color}"></i><b>${U.esc(s.l)}</b><small class="muted">${U.esc(s.house)}</small></header>
         <div class="sg-kpi"><b class="${U.cls(w.ret)}">${pct(w.ret)}</b><small class="muted">${short ? `${dot(w.from)}부터` : per}</small></div>
       </article>`;
-    }).join('');
+    }).join('') + retiredHtml();
+  }
+
+  function retiredHtml() {
+    const out = S.series.filter(s => s.judge && s.judge.out);
+    if (!out.length) return '';
+    const why = j => (j.r == null ? j.out : `${j.out} (${pct(j.r)} · 코스피 ${pct(j.k)})`);
+    return `<div class="sg-retired muted small"><b>폐기 ${out.length}개</b> · ${dot(S.eval.as)}까지 ${S.eval.days}거래일 기준(코스피보다 ${S.eval.gap}%p 이상 낮으면), 매주 다시 판정
+      <button class="sg-leg${st.old ? ' on' : ''}" data-old>${st.old ? '숨기기' : '같이 보기'}</button>
+      <ul>${out.map(s => `<li>${U.esc(s.l)}: ${U.esc(why(s.judge))}</li>`).join('')}</ul></div>`;
   }
 
   const kpi = (lbl, v, cls = '', sub = '') => `<div><span>${lbl}</span><b class="${cls}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
@@ -263,6 +273,7 @@
   }
 
   function render() {
+    if (!tracks().some(t => t.id === st.s)) st.s = (tracks().find(t => t.side === 'L') || {}).id || '';
     renderCards();
     renderFilters();
     renderChart();
@@ -289,6 +300,7 @@
 
   $('cards').addEventListener('click', e => {
     if (e.target.closest('a')) return;      // 원문 링크는 그대로 연다
+    if (e.target.closest('[data-old]')) { pg.set({ old: st.old ? '' : '1' }); return; }
     const c = e.target.closest('[data-track]');
     if (!c) return;
     pg.set({ s: c.dataset.track });

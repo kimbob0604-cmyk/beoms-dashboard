@@ -32,8 +32,10 @@ def pending(conn, notes) -> list:
     for key, meta in SERIES.items():
         if key in SKIP:
             continue
-        row = conn.execute("""SELECT id, date, title, url FROM doc WHERE series = ? AND parsed_at IS NOT NULL AND err IS NULL
-                              AND (n_pick > 0 OR series = 'daol_aq') ORDER BY date DESC, COALESCE(ts, date) DESC, id DESC LIMIT 1""",
+        # 다올 주간 글은 PDF 가 첨부파일이라 표를 못 읽어도 본문으로 요지를 쓴다
+        row = conn.execute("""SELECT id, date, title, url FROM doc WHERE series = ? AND parsed_at IS NOT NULL
+                              AND (err IS NULL AND (n_pick > 0 OR series = 'daol_aq') OR series = 'daol_aq' AND err = 'PDF 없음')
+                              ORDER BY date DESC, COALESCE(ts, date) DESC, id DESC LIMIT 1""",
                            (key,)).fetchone()
         if not row or row[0] in notes:
             continue

@@ -17,6 +17,35 @@ function run(argv) {
 }"""
 
 
+def pdf_rows(url: str, rid, need=('제안', '코드')) -> str:
+    """표를 줄 단위로 읽는다 (PDFKit 글자는 칸이 뒤섞이는 표용). need 의 낱말이 모두 있는 쪽만, 같은 높이의 낱말을 왼→오로 한 줄."""
+    import pymupdf
+    CACHE.mkdir(parents=True, exist_ok=True)
+    txt = CACHE / f'{rid}.txt'
+    if txt.exists():
+        return txt.read_text(encoding='utf-8')
+    r = requests.get(url, timeout=60, headers={'User-Agent': 'Mozilla/5.0 (compatible; BeomDashboard)'})
+    r.raise_for_status()
+    lines = []
+    with pymupdf.open(stream=r.content, filetype='pdf') as doc:
+        for page in doc:
+            if not all(k in page.get_text() for k in need):
+                continue
+            row, y = [], None
+            for w in sorted(page.get_text('words'), key=lambda w: ((w[1] + w[3]) / 2, w[0])):
+                mid = (w[1] + w[3]) / 2
+                if y is not None and mid - y > 3:
+                    lines.append(' '.join(t for _, t in sorted(row)))
+                    row = []
+                row.append((w[0], w[4]))
+                y = mid
+            if row:
+                lines.append(' '.join(t for _, t in sorted(row)))
+    out = '\n'.join(lines)
+    txt.write_text(out, encoding='utf-8')
+    return out
+
+
 def pdf_text(url: str, rid) -> str:
     CACHE.mkdir(parents=True, exist_ok=True)
     txt = CACHE / f'{rid}.txt'

@@ -203,6 +203,31 @@ class CompositionTest(unittest.TestCase):
         self.assertEqual((c['names'], c['short']), ([], ['나']))
 
 
+class MpTest(unittest.TestCase):
+    names = P.NameIndex([(n, c, '2025-01-02', '2026-12-24') for n, c in (('가', '000001'), ('나', '000002'), ('다', '000003'))])
+
+    def test_hanwha_takes_proposed_weight_and_checks_total(self):
+        text = '업종 2.3 1.0 A000001 가 0.3 60.0 (0.6)\nA000002 나 0.4 40.0 신규편입'
+        self.assertEqual([(p['code'], p['weight']) for p in P.parse_hanwha_mp(text, self.names)], [('000001', 60.0), ('000002', 40.0)])
+        with self.assertRaises(ValueError):
+            P.parse_hanwha_mp('A000001 가 0.3 60.0', self.names)
+
+    def test_yuanta_stops_at_note_and_reads_both_layouts(self):
+        text = 'A000001 가 60.0 5.35 7.08\nA000002 나 0.4 40.0 6.15\n주: MP 선정기준: …\nA000003 다 30.0 1.00'
+        self.assertEqual([(p['code'], p['weight']) for p in P.parse_yuanta_mp(text, self.names)], [('000001', 60.0), ('000002', 40.0)])
+
+
+class VerdictTest(unittest.TestCase):
+    def test_out_when_behind_kospi_or_empty(self):
+        T = 30
+        r, k, inv = np.full(T, 0.001), np.full(T, 0.0025), np.ones(T)       # 20거래일 2.0% 대 5.1%
+        self.assertEqual(B.verdict(r, inv, 0, k, T - 1)['out'], '코스피보다 2%p 이상 낮음')
+        self.assertIsNone(B.verdict(r, inv, 0, np.full(T, 0.0015), T - 1)['out'])      # 1%p 뒤지는 것은 남긴다
+        self.assertIsNone(B.verdict(k, inv, 0, r, T - 1)['out'])
+        self.assertEqual(B.verdict(r, np.zeros(T), 0, k, T - 1)['out'], '한 달 동안 보유 종목 없음')
+        self.assertIsNone(B.verdict(r, inv, 20, k, T - 1)['out'])       # 기록이 한 달이 안 되면 판정하지 않는다
+
+
 class NotesTest(unittest.TestCase):
     def setUp(self):
         self.conn = sqlite3.connect(':memory:')
