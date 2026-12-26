@@ -204,7 +204,7 @@ async def shoot(browser, pair, out, span, sem):
             await pg.add_style_tag(content=CSS)
             r = await pg.evaluate(JS, span)
             if not r['ok']:
-                raise RuntimeError('2년 구간이 안 펼쳐짐')
+                raise RuntimeError('요청한 구간이 안 펼쳐짐')
             await pg.mouse.move(3, 3)
             await asyncio.sleep(0.6)
             await pg.locator('.chart-container').first.screenshot(path=out / f"raw_{pair['key']}.png")
@@ -217,13 +217,13 @@ async def capture(pairs, out, start, end):
     """실패한 것만 한 번 더. 끝내 안 된 키를 돌려줌"""
     from playwright.async_api import async_playwright
     ep = lambda d: int(datetime.fromisoformat(d).replace(tzinfo=timezone.utc).timestamp())
-    span = [ep(start), ep(end) + 33 * 86400, 17 * 86400]
+    span = lambda x: [ep(max(start, x.get('start', start))), ep(end) + 33 * 86400, 17 * 86400]
     async with async_playwright() as p:
         b = await p.chromium.launch(channel='chrome', headless=True)
         todo = pairs
         for _ in range(2):
             sem = asyncio.Semaphore(5)
-            res = await asyncio.gather(*[shoot(b, x, out, span, sem) for x in todo], return_exceptions=True)
+            res = await asyncio.gather(*[shoot(b, x, out, span(x), sem) for x in todo], return_exceptions=True)
             for x, r in zip(todo, res):
                 if r:
                     print('캡처 실패', x['key'], str(r).split('\n')[0][:160])
@@ -405,7 +405,7 @@ def main():
     end = W[-1]
     start = (pd.Timestamp(a.date) - pd.DateOffset(years=2)).date().isoformat()
     ser, ix = load_pairs(pairs, (pd.Timestamp(start) - pd.DateOffset(days=20)).date().isoformat(), end)
-    ser = {k: s[s.index >= start] for k, s in ser.items()}
+    ser = {p['key']: ser[p['key']][lambda s: s.index >= max(start, p.get('start', start))] for p in pairs}
 
     if a.suggest:
         s = ser[a.suggest]

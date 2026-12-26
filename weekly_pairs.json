@@ -1,10 +1,10 @@
 {
-  "설명": "weekly_pairs.py 설정. long 이 분자, short 가 분모(여러 종목은 기하평균). lines: R = 하락 추세선(고점 두 날), B = 상승 추세선(저점 두 날). lines 를 비우면 자동으로 고름",
+  "설명": "weekly_pairs.py 설정. long 이 분자, short 가 분모(여러 종목은 기하평균). lines: R = 하락 추세선(고점 두 날), B = 상승 추세선(저점 두 날). lines 를 비우면 자동으로 고름. start 를 적으면 그날부터만 그림(늦게 상장한 종목)",
   "pairs": [
     {"key": "sw_hw", "name": "미국 SW ÷ 반도체", "long": ["CBOE:IGV"], "short": ["NASDAQ:SOXX"], "lines": [["R", "2025-05-01", "2026-10-23"], ["B", "2026-06-22", "2026-12-17"]]},
     {"key": "sec_hw", "name": "미국 보안 ÷ 반도체", "long": ["NASDAQ:CIBR"], "short": ["NASDAQ:SOXX"], "lines": [["R", "2025-04-16", "2026-07-29"], ["B", "2026-06-22", "2026-11-11"]]},
     {"key": "csw_eq", "name": "소비 SW 5 ÷ 장비 3", "long": ["NASDAQ:APP", "NASDAQ:META", "NYSE:RBLX", "NASDAQ:SHOP", "NYSE:U"], "short": ["NASDAQ:AMAT", "NASDAQ:LRCX", "NASDAQ:KLAC"], "lines": [["R", "2025-09-03", "2026-07-29"], ["B", "2026-06-30", "2026-10-02"]]},
-    {"key": "big_neo", "name": "빅테크 4 ÷ 네오클라우드 3", "long": ["NASDAQ:MSFT", "NASDAQ:GOOGL", "NASDAQ:AMZN", "NASDAQ:META"], "short": ["NASDAQ:NBIS", "NASDAQ:IREN", "NASDAQ:CIFR"], "lines": [["R", "2025-12-17", "2026-09-15"], ["B", "2026-06-22", "2026-09-08"]]},
+    {"key": "big_neo", "name": "빅테크 4 ÷ 네오클라우드 3", "long": ["NASDAQ:MSFT", "NASDAQ:GOOGL", "NASDAQ:AMZN", "NASDAQ:META"], "short": ["NASDAQ:CRWV", "NASDAQ:NBIS", "NASDAQ:IREN"], "start": "2025-03-28", "lines": [["R", "2025-07-11", "2026-09-15"], ["B", "2026-09-24", "2026-12-18"]]},
     {"key": "kq_kp", "name": "코스닥 ÷ 코스피", "long": ["KRX:KOSDAQ"], "short": ["KRX:KOSPI"], "lines": [["R", "2025-04-18", "2026-03-27"], ["B", "2026-06-25", "2026-12-07"]]},
     {"key": "hmg_mem", "name": "현대차그룹 3 ÷ 메모리 2", "long": ["KRX:005380", "KRX:000270", "KRX:012330"], "short": ["KRX:005930", "KRX:000660"], "lines": [["R", "2025-09-01", "2026-10-19"], ["B", "2026-06-25", "2026-11-02"]]},
     {"key": "def_mem", "name": "방산, 우주 3 ÷ 메모리 2", "long": ["KRX:012450", "KRX:047810", "KRX:079550"], "short": ["KRX:005930", "KRX:000660"], "lines": [["R", "2025-07-29", "2026-11-27"], ["B", "2026-06-25", "2026-10-29"]]},
