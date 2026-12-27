@@ -271,7 +271,12 @@ def steps(log, problems: list):
     # → 월간 확정치·의료관광 알림 → consumer.json. 시총·POR·분기 실적·컨콜을 위 결과(이 폴더 DB)에서 읽으므로 이 자리에서 부른다
     if CONSUMER.exists() and run("범스 컨슈머", ['run_daily.py'], log, cwd=CONSUMER) != 0:
         problems.append("범스 컨슈머 갱신 일부 실패 (~/Beom's Consumer/logs 확인)")
+    # ETF 수집: KRX ETF 일별(빠진 거래일)과 운용사 구성종목(평일 8시 이후 하루 한 번)을 db/etf_shadow.db 에 쌓는다.
+    # 2026-12-26 에 KBJ 컨테이너를 내린 뒤로 아래 ETF 기계적 수급의 원천이다. 공표 전이면 0 으로 끝나고 다음 실행에서 받는다
+    if run('ETF 수집', ['collect_etf_shadow.py'], log) != 0:
+        problems.append('ETF 일별, 구성종목 수집 실패 (다음 실행에서 이어 받음)')
     # ETF 기계적 수급: KBJ 가 내보낸 종목별 ETF 순유입 몫(~/kbj-site/data/etf)을 한 파일로. 없으면 조용히 건너뛴다
+    # 2026-12-27 부터는 위 shadow 저장소에서 같은 계산을 한다(etf_shadow_source.py). 저장소가 시세보다 2거래일 넘게 뒤처지면 4
     if run('ETF 기계적 수급', ['build_etf_flow.py'], log) != 0:
         problems.append('ETF 기계적 수급 JSON 빌드 실패')
     # 지수 정기변경 패시브 수급: 편입·편출 종목 예상 유입·패시브 효과 (rebal_event.json). history.db 종가를 쓰므로 위 sync 뒤에.

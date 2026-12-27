@@ -29,6 +29,9 @@ KBJ 컨테이너(kbj-scheduler-1)에서 kbj_etf_by_stock.py 로 ETF 마다 받�
 국내 주식형 + 현물을 담는 레버리지, KBJ etf.collect)만 들어가서 합계는 하한.
 레버리지·인버스의 선물·스왑 노출은 PDF 에서 종목이 아니므로 빠진다. 어느 ETF 도 담지 않은 종목은 파일이 없다(패널 'ETF 없음').
 
+2026-12-26 에 KBJ 컨테이너를 내렸다. 컨테이너가 없으면 shadow 저장소(db/etf_shadow.db — collect_etf_shadow.py 가 쌓는다)에서
+같은 모양의 입력을 만든다(etf_shadow_source.py 의 fetch_by_stock — kbj_etf_by_stock.py 를 그대로 옮긴 것).
+
   python3 build_etf_by_stock.py
 """
 
@@ -291,11 +294,28 @@ def ok_code(code, etfs):
     return len(code) == 6 and code[0].isdigit() and code.isalnum() and code not in etfs
 
 
+def fetch_shadow():
+    """shadow 저장소(db/etf_shadow.db)에서 같은 모양의 입력을 만든다. 저장소가 없거나 비었으면 None"""
+    import etf_shadow_source
+    if not etf_shadow_source.available():
+        return None
+    src = etf_shadow_source.Source()
+    try:
+        return src.fetch_by_stock(N)
+    except etf_shadow_source.NoData:
+        return None
+    finally:
+        src.close()
+
+
 def main() -> int:
-    if not container_up():
-        print(f'KBJ 컨테이너({CONTAINER})가 꺼져 있습니다. 건너뜁니다.')
-        return 4
-    x = fetch()
+    if container_up():
+        x = fetch()
+    else:
+        x = fetch_shadow()
+        if x is None:
+            print(f'KBJ 컨테이너({CONTAINER})도 shadow 저장소(db/etf_shadow.db)도 없습니다. 건너뜁니다.')
+            return 4
     try:
         rb = json.loads(REBAL.read_text(encoding='utf-8')) if REBAL.exists() else None
     except (OSError, ValueError):

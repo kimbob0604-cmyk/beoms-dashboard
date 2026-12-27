@@ -7,7 +7,16 @@ KBJ(kbj/engines/etf/stock_flows.py)가 ETF 순설정·환매 금액에 운용사
 
 기간(1·5·20일) × 정렬(순유입·순유출·거래대금 대비)마다 상위 100종목을 받아 기간마다 합쳐 한 파일로 만든다.
 2026-11-26 부터 KBJ 사이트(com.kbj.site)를 굴리지 않으므로 KBJ 컨테이너에서 kbj_etf_periods.py 로 직접 받는다.
-컨테이너가 꺼져 있으면 예전 사이트 내보내기(~/kbj-site/data/etf/stocks*.json)가 남아 있을 때만 그걸 쓴다.
+컨테이너가 꺼져 있으면 예전 사이트 내보내기(~/kbj-site/data/etf/stocks*.json)를 보되, 이미 있는
+etf_flow.json 기준일이 그보다 최신이면 기간 표를 옛값으로 덮지 않고 보존한 채 종료 코드 4로 드러낸다.
+2026-12-22 아침 컨테이너가 꺼진 실행이 2026-11-20 옛 기간 표로 최신 파일을 덮어 배포한 사고의 재발 방지다.
+
+2026-12-26 에 KBJ 컨테이너와 Docker 를 내렸다. 그 뒤로는 shadow 저장소(db/etf_shadow.db — collect_etf_shadow.py 가
+KRX ETF 일별과 운용사 PDF 를 받아 쌓는다)에서 같은 계산을 한다(etf_shadow_source.py — KBJ 읽기 함수를 그대로 옮긴 것).
+컨테이너가 떠 있으면 예전대로 컨테이너에서 받고, 없으면 shadow 저장소를 쓴다. 둘 다 없을 때만 위의 예전 내보내기 길로 간다.
+shadow 로 받을 때는 최근 REFRESH_SHADOW 거래일을 늘 다시 계산한다. 일부 운용사(RISE, ACE)의 PDF 가 하루 늦게 오고,
+빠진 날의 ETF 일별을 나중에 채우면 그 다음 날 흐름도 달라지기 때문이다.
+shadow 저장소의 마지막 날이 범스보드 시세보다 STALE_LAG 거래일 이상 뒤처지면 파일은 쓰되 종료 코드 4로 드러낸다.
 
 하루 판정(day 블록, 2026-11-20 — newsbot 커버리지의 '기계적 수급'을 본뜸):
 - KBJ 컨테이너(kbj-scheduler-1)가 돌면 kbj_etf_days.py 로 날짜별·전 종목 1일 순유입 몫을 받아 db/etf_flow.db 에 쌓는다
@@ -45,6 +54,8 @@ HIST, RSI_HIST = 30, 60               # 화면에 싣는 일별 이력·RSI 이�
 PERIODS = (1, 5, 20)
 SORTS = ('in', 'out', 'pct')
 DEFAULT_PERIOD, DEFAULT_SORT = 5, 'in'           # KBJ 기본값 — 파일 이름에서 빠진다
+REFRESH_KBJ, REFRESH_SHADOW = 2, 7              # 늘 다시 받는 최근 거래일 수 (컨테이너 / shadow 저장소)
+STALE_LAG = 2                                   # shadow 마지막 날이 시세보다 이만큼(거래일) 뒤처지면 종료 코드 4
 
 
 def src_name(period: int, sort: str) -> str:
@@ -196,18 +207,50 @@ def store(conn, days: list):
                               for c, n, inf, et, stt, ne, top in x['rows']])
 
 
-def collect(conn, refetch=False) -> int:
-    """빈 날(그리고 최근 2거래일)을 KBJ 컨테이너에서 받아 쌓는다. 받은 날 수"""
-    if not container_up():
+def open_shadow():
+    """shadow 저장소(db/etf_shadow.db)를 읽는 원천. 저장소가 없거나 비었으면 None"""
+    import etf_shadow_source
+    if not etf_shadow_source.available():
+        return None
+    return etf_shadow_source.Source()
+
+
+def refresh_days(have, days, last_have, n):
+    """늘 다시 받는 날: 쌓인 마지막 날까지의 평일 가운데 끝 n 개 (이미 쌓인 날만)"""
+    return [d for d in [x for x in days if last_have is None or x <= last_have][-n:] if d in have]
+
+
+def collect(conn, refetch=False, shadow=None) -> int:
+    """빈 날(그리고 최근 며칠)을 KBJ 컨테이너나 shadow 저장소에서 받아 쌓는다. 받은 날 수
+
+    shadow 가 있으면 그쪽에서 받는다(최근 REFRESH_SHADOW 거래일 다시 계산). 없으면 컨테이너(최근 2거래일)."""
+    if shadow is None and not container_up():
         return 0
     have = {r[0] for r in conn.execute('SELECT date FROM etf_day')}
     days = trading_days(FIRST_DAY, date.today())
-    want = [d for d in days if refetch or d not in have] + [d for d in days[-2:] if d in have and not refetch]
+    if shadow is not None:
+        last = shadow.last_day()
+        again = refresh_days(have, days, last.isoformat() if last else None, REFRESH_SHADOW)
+    else:
+        again = [d for d in days[-REFRESH_KBJ:] if d in have]
+    want = [d for d in days if refetch or d not in have] + ([] if refetch else again)
     if not want:
         return 0
-    got = fetch_days(sorted(set(want)))
+    got = shadow.fetch_days(sorted(set(want))) if shadow is not None else fetch_days(sorted(set(want)))
     store(conn, got)
     return len(got)
+
+
+def shadow_lag(shadow) -> int | None:
+    """shadow 저장소의 마지막 ETF 일별 기준일이 범스보드 시세(price_daily)보다 몇 거래일 뒤처졌는가. 모르면 None"""
+    last = shadow.last_day()
+    if last is None or not MARKET_DB.exists():
+        return None
+    m = sqlite3.connect(str(MARKET_DB))
+    try:
+        return m.execute('SELECT count(DISTINCT date) FROM price_daily WHERE date > ?', (last.isoformat(),)).fetchone()[0]
+    finally:
+        m.close()
 
 
 def turnover_series(codes, since: str) -> dict:
@@ -294,35 +337,112 @@ def day_block(conn, keep_top=120):
             'hd': hd, 'rows': rows}
 
 
+def _basis(v) -> str:
+    """기준일 비교용 날짜 부분. 없으면 빈 문자열이라 어떤 날짜보다도 옛것으로 취급된다"""
+    return str(v)[:10] if v else ''
+
+
+def load_existing() -> dict | None:
+    if not OUT.exists():
+        return None
+    try:
+        d = json.loads(OUT.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) and d.get('periods') else None
+
+
+def merge_preserving_fresh(data: dict | None, existing: dict | None, day: dict | None):
+    """새 기간 표가 기존 파일보다 옛 기준일이면 기존 기간 표를 보존한다.
+
+    반환값은 (쓸 데이터, 보존했는지 여부). 하루 판정은 쌓인 날 기준이라
+    기존 판정보다 최신일 때만 갈아 끼우고, 아니면 기존 판정을 그대로 둔다.
+    """
+    if existing is not None and _basis(existing.get('as_of')) > _basis((data or {}).get('as_of')):
+        merged = dict(existing)
+        old_day = existing.get('day') or {}
+        if day and _basis(day.get('date')) > _basis(old_day.get('date')):
+            merged['day'] = day
+        return merged, True
+    if data is None:
+        return None, False
+    data = dict(data)
+    data['day'] = day
+    return data, False
+
+
+def exit_code(preserved: bool, live: dict | None, existing: dict | None) -> int:
+    """종료 코드 판정. live 수집이 없으면 기준일 동등 여부와 무관하게 4다.
+
+    2026-12-22 14:32 실행에서 기존 파일과 대체 파일의 기준일이 둘 다
+    2026-11-20으로 같아 preserved가 False가 됐고 종료 코드 0으로 끝났다.
+    컨테이너 꺼짐으로 live가 없는 사실 자체가 실패로 드러나야 한다.
+    existing은 메시지 구분용으로만 받으며 판정에는 쓰지 않는다.
+    """
+    if preserved:
+        return 4
+    if live is None:
+        return 4
+    return 0
+
+
 def main() -> int:
     refetch = '--refetch' in sys.argv
     conn = sqlite3.connect(str(DB))
     conn.executescript(SCHEMA)
+    kbj = container_up()
+    shadow = None
+    if not kbj:
+        try:
+            shadow = open_shadow()
+        except (sqlite3.Error, ImportError) as e:
+            print(f'shadow 저장소 열기 실패: {type(e).__name__} {e}')
+    src = 'shadow 저장소' if shadow is not None else 'KBJ'
     try:
-        n = collect(conn, refetch)
+        n = collect(conn, refetch, shadow)
         if n:
-            print(f'KBJ 1일 ETF 몫: {n}일 받음')
-    except (RuntimeError, subprocess.SubprocessError, ValueError) as e:
-        print(f'KBJ 컨테이너에서 받기 실패 — 쌓인 날로 만든다: {type(e).__name__} {e}')
+            print(f'{src} 1일 ETF 몫: {n}일 받음')
+    except (RuntimeError, subprocess.SubprocessError, ValueError, sqlite3.Error) as e:
+        print(f'{src}에서 받기 실패 — 쌓인 날로 만든다: {type(e).__name__} {e}')
     day = day_block(conn)
-    live = None
-    if container_up():
+    live, lag = None, None
+    if shadow is not None:
+        try:
+            live = shadow.fetch_periods() or None
+            lag = shadow_lag(shadow)
+        except (ValueError, sqlite3.Error) as e:
+            print(f'shadow 저장소에서 기간 합 받기 실패 — 예전 내보내기 파일을 본다: {type(e).__name__} {e}')
+    elif kbj:
         try:
             live = fetch_periods()
         except (RuntimeError, subprocess.SubprocessError, ValueError) as e:
             print(f'KBJ 컨테이너에서 기간 합 받기 실패 — 예전 내보내기 파일을 본다: {type(e).__name__} {e}')
+    else:
+        print(f'KBJ 컨테이너({CONTAINER})도 shadow 저장소도 없습니다. 기간 표는 기존 파일 기준일과 견줘 옛값이면 덮지 않습니다.')
     data = build(live=live)
+    existing = load_existing()
+    data, preserved = merge_preserving_fresh(data, existing, day)
     if data is None and day is None:
         print(f'KBJ ETF 내보내기가 없습니다 ({SRC}). 건너뜁니다.')
-        return 0
+        return 4
     if data is None:
-        data = {'as_of': None, 'generated_at': None, 'holdings_asof': None, 'notes': [], 'periods': {}}
-    data['day'] = day
-    if day:
-        print(f"하루 판정 {day['date']}: {len(day['rows'])}종목 · " + ' '.join(f'{k}={v}' for k, v in sorted(day['cnt'].items())) + f" · 쌓인 날 {day['days']}")
+        data = {'as_of': None, 'generated_at': None, 'holdings_asof': None, 'notes': [], 'periods': {}, 'day': day}
+    shown_day = data.get('day')
+    if shown_day:
+        print(f"하루 판정 {shown_day['date']}: {len(shown_day['rows'])}종목 · " + ' '.join(f'{k}={v}' for k, v in sorted(shown_day['cnt'].items())) + f" · 쌓인 날 {shown_day['days']}")
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f"etf_flow.json: {data['as_of']} · " + ' · '.join(f"{p}일 {len(v['rows'])}종목(덮은 비율 {v['coverage']:.0f}%)" for p, v in data['periods'].items()))
-    return 0
+    print(f"etf_flow.json: {data['as_of']} · " + ' · '.join(f"{p}일 {len(v['rows'])}종목(덮은 비율 {v['coverage'] or 0:.0f}%)" for p, v in data['periods'].items()))
+    if preserved:
+        print('새 기간 표가 기존 파일보다 옛 기준일이라 기간 표를 보존했습니다. 컨테이너를 켜고 다시 실행해야 갱신됩니다.')
+    elif live is None and existing is None:
+        print('기존 파일이 없어 예전 내보내기 파일로 만들었습니다. 기준일이 옛것일 수 있습니다.')
+    elif live is None:
+        print('live 수집이 없어 기간 표를 갱신하지 못했습니다. 기준일이 같아도 성공으로 보지 않습니다. 컨테이너를 켜고 다시 실행해야 갱신됩니다.')
+    if lag is not None and lag >= STALE_LAG:
+        print(f'shadow 저장소가 시세보다 {lag}거래일 뒤처졌습니다. ETF 수집(collect_etf_shadow.py)을 확인해야 합니다.')
+        return 4
+    return exit_code(preserved, live, existing)
 
 
 if __name__ == '__main__':
