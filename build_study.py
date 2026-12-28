@@ -360,6 +360,11 @@ def main():
         build_study_flow.main()
     except Exception as e:
         print(f'흐름 데이터 만들기 실패: {e}')
+    try:   # 날짜별 화면 데이터: 받은 편지함 → data/study/daily.json (build_study_daily.py)
+        import build_study_daily
+        build_study_daily.main()
+    except Exception as e:
+        print(f'날짜별 데이터 만들기 실패: {e}')
     return 0
 
 

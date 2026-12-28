@@ -111,6 +111,7 @@
       m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') lockImg(n); n.querySelectorAll?.('img').forEach(lockImg); });
     })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
   }
+  let DAILY;
 
   const getDoc = async id => DOCS[id] || (DOCS[id] = await sjson(`data/study/docs/${id}.json`));
   const route = () => Object.fromEntries(new URLSearchParams(location.search));
@@ -339,6 +340,22 @@
     return `<nav class="sd-crumb"><a href="?">Study</a>${n.trail.map(x => ` › <a href="${nodeHref(x.path)}">${esc(x.name)}</a>`).join('')}</nav>`;
   }
 
+  const homeTabs = on => `<nav class="fl-tabs"><a class="${on === 'sector' ? 'on' : ''}" href="?">섹터별</a><a class="${on === 'daily' ? 'on' : ''}" href="?v=daily">날짜별</a></nav>`;
+  // 받은 날짜별 (data/study/daily.json ← build_study_daily.py)
+  async function showDaily() {
+    DAILY = DAILY || await sjson('data/study/daily.json');
+    const item = x => {
+      const link = x.report ? `<a href="?r=${encodeURIComponent(x.report)}">리포트 정리 →</a>` : x.doc ? `<a href="?d=${encodeURIComponent(x.doc)}">섹터 문서 →</a>` : '';
+      return `<div class="dy-r"><div>${x.sector ? `<a class="sd-chip" href="?n=${encodeURIComponent(x.sector)}">${esc(x.sector_name)}</a>` : `<span class="sd-chip">${esc(x.sector_name)}</span>`}</div>
+        <div><p>${bkBadge(x.house)}<b>${esc(x.house)}</b> ${esc(x.analyst)} 「${esc(x.title)}」${x.state === 'wait' ? ' <small class="muted">정리 전</small>' : x.state === 'skip' ? ' <small class="muted">정리 제외</small>' : ''}</p>
+        ${x.brief ? `<p>${num(x.brief)}</p>` : ''}<p class="small muted">${esc(x.call)}${x.call && link ? ' · ' : ''}${link}</p></div></div>`;
+    };
+    const day = d => `<section class="card col"><h3>${+d.date.slice(5, 7)}/${+d.date.slice(8)} (${'일월화수목금토'[new Date(d.date).getUTCDay()]}) <small class="muted">${d.items.length}건</small></h3>${d.items.map(item).join('')}</section>`;
+    $('body').innerHTML = `<div class="page-head"><h1>Beom's Study</h1><p>텔레그램에서 받은 날짜 순서입니다. 최신 날짜가 위에 있습니다.</p></div>
+      ${homeTabs('daily')}${DAILY.days.map(day).join('')}`;
+    window.scrollTo(0, 0);
+  }
+
   async function showHome() {
     const docs = Object.values(IX.docs);
     const sectors = IX.tree.map(s => `<a class="sd-sector card" href="${nodeHref(s.path)}">
@@ -349,7 +366,7 @@
       return `<span class="sd-chip k-${k}">${l} ${n}</span>`;
     }).join('');
     $('body').innerHTML = `<div class="page-head"><h1>Beom's Study</h1><p>리포트·책을 그림·표 한 장씩 카드로 풀어 쌓습니다. 왼쪽은 주제 기준 분류이고, 칩(개념·약물·기업·임상·적응증)을 누르면 모든 문서에서 그 항목이 나온 카드가 모입니다.</p></div>
-      <div class="sd-sectors">${sectors}</div>
+      ${homeTabs('sector')}<div class="sd-sectors">${sectors}</div>
       <section class="card col sd-docs"><h3>문서</h3>${docs.map(d => `<a class="sd-doc" href="?d=${encodeURIComponent(d.id)}">
         <b>${esc(d.title)}</b><span class="muted small">${srcLine(d)} · ${d.source.pages}쪽</span>
         <span class="sd-prog"><i style="width:${(100 * d.nfig_done / Math.max(d.nfig_total, 1)).toFixed(1)}%"></i></span>
@@ -579,6 +596,7 @@
       else if (r.e) await showEntity(r.e);
       else if (r.d) await showDoc(r.d);
       else if (r.q) await showSearch(r.q);
+      else if (r.v === 'daily') await showDaily();
       else await showHome();
     } catch (err) {
       $('body').innerHTML = `<p class="msg">불러오지 못했습니다. (${esc(err.message)})</p>`;

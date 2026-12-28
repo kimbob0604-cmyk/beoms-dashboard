@@ -322,3 +322,9 @@ h1 .sd-chip { font-size: 12px; vertical-align: middle; }
 .sd-anf .sd-chip small { color: var(--muted); margin-left: 2px; }
 .sd-anf .sd-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sd-anf .sd-chip.on small { color: rgba(255,255,255,.8); }
+
+/* 날짜별 */
+.dy-r { display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.55; }
+.dy-r:first-of-type { border-top: 0; }
+.dy-r p { margin: 0 0 2px; }
+@media (max-width: 640px) { .dy-r { grid-template-columns: 1fr; gap: 4px; } }

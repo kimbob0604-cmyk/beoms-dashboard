@@ -65,7 +65,10 @@ def who(row, reports):
     names = []
     rest = parts[1:]
     while rest and (rest[0].endswith(',') or len(rest[0]) <= 4 and re.fullmatch(r'[가-힣]{2,4},?', rest[0])):
-        names.append(rest.pop(0).rstrip(','))
+        tok = rest.pop(0)
+        names.append(tok.rstrip(','))
+        if not tok.endswith(','):          # 쉼표 없는 이름이 마지막 — 뒤의 짧은 낱말(네이버, 두나무)은 제목
+            break
     return house, '·'.join(names), ' '.join(rest) or row.get('name', '')
 
 
