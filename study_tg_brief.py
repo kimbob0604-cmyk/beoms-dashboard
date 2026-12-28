@@ -23,7 +23,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent
 INBOX = ROOT / 'study_src' / 'inbox'
-SITE = 'https://kimbob0604-cmyk.github.io/beoms-study/study.html'
+SITE = 'https://kimbob0604-cmyk.github.io/beoms-study/'
 ENVS = [ROOT / '.env', Path.home() / "Beom's Macro" / '.env']
 WD = '월화수목금토일'
 

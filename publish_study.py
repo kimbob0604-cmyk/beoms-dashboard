@@ -66,7 +66,9 @@ def stage(out: Path, pw: str) -> int:
     page = (PUBLIC / 'study.html').read_text(encoding='utf-8')
     page = re.sub(r'\n<script src="js/(?:' + '|'.join(map(re.escape, DASH_ONLY)) + r')"></script>', '', page)
     page = re.sub(r'((?:js|css)/[\w.-]+\.(?:js|css))\?v=[\w]+', r'\1', page)   # 손으로 붙인 ?v= 를 지우고 stamp_assets 가 내용 해시로
-    (out / 'index.html').write_text(page, encoding='utf-8')
+    # study.html: 2026-12-29 이전 텔레그램 요약의 링크(…/study.html?n=)가 404 였다 → 같은 화면을 두 이름으로 올린다
+    for name in ('index.html', 'study.html'):
+        (out / name).write_text(page, encoding='utf-8')
     for rel in ASSETS + LEGACY:
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(PUBLIC / rel, out / rel)
