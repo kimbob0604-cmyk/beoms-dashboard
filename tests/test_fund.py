@@ -236,6 +236,56 @@ class ReportTest(unittest.TestCase):
 
 
 
+class XbrlTotalTest(unittest.TestCase):
+    """같은 손익 태그가 '연결만' 문맥과 '연결 + 보고금액' 문맥에 다른 값으로 있을 때 (코스맥스 2026.03: 6,820억과 5,856억)"""
+
+    def parse(self, contexts_and_values, tag='Revenue', note=False):
+        import io
+        import zipfile
+        from unittest import mock
+        import fund_xbrl as X
+        ctx, facts = [], []
+        for i, (members, won, *other) in enumerate(contexts_and_values):
+            dims = ''.join(f'<xbrldi:explicitMember dimension="a:{n}">{m}</xbrldi:explicitMember>' for n, m in enumerate(members))
+            ctx.append(f'<context id="c{i}"><entity><identifier scheme="s">1</identifier><segment>{dims}</segment></entity>'
+                       '<period><startDate>2026-01-01</startDate><endDate>2026-03-31</endDate></period></context>')
+            name = other[0] if other else f'ifrs-full:{tag}'
+            facts.append(f'<{name} contextRef="c{i}">{won}</{name}>')
+        xml = ('<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" '
+               'xmlns:ifrs-full="https://xbrl.ifrs.org/taxonomy/2023-03-23/ifrs-full" xmlns:dart="http://dart.fss.or.kr/taxonomy/dart">'
+               + ''.join(ctx + facts) + '</xbrl>')
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as z:
+            z.writestr('a.xbrl', xml)
+            if note:
+                z.writestr('a_pre.xml', '<a/>')
+        with mock.patch.object(X, 'nature_items', return_value=[f'ifrs-full_{tag}'] if note else []):
+            want = X.SGA_TOTAL if tag == 'sga' else f'ifrs-full_{tag}'
+            return [f[4] for f in X.parse(buf.getvalue())['facts'] if f[0] == want]
+
+    PLAIN = ['ifrs-full:ConsolidatedMember']
+    REPORTED = ['ifrs-full:ConsolidatedMember', 'dart:ReportedAmountMember']
+
+    def test_plain_context_wins_over_reported_amount(self):
+        self.assertEqual(self.parse([(self.PLAIN, 682000000000), (self.REPORTED, 585600000000)]), [6820.0])
+        self.assertEqual(self.parse([(self.REPORTED, 585600000000), (self.PLAIN, 682000000000)]), [6820.0])
+
+    def test_reported_amount_is_used_when_alone(self):
+        self.assertEqual(self.parse([(self.REPORTED, 585600000000)]), [5856.0])
+
+    def test_sga_takes_the_value_that_adds_up(self):
+        sga, op = 'dart:TotalSellingGeneralAdministrativeExpenses', 'dart:OperatingIncomeLoss'
+        rows = [(self.PLAIN, 238300000000, 'ifrs-full:Revenue'), (self.PLAIN, 176400000000, 'ifrs-full:CostOfSales'),
+                (self.PLAIN, 21200000000, op), (self.PLAIN, 3500000000, sga), (self.REPORTED, 40700000000, sga)]
+        self.assertEqual(self.parse(rows, 'sga'), [407.0])
+        rows[3], rows[4] = (self.PLAIN, 40700000000, sga), (self.REPORTED, 3500000000, sga)
+        self.assertEqual(self.parse(rows, 'sga'), [407.0])
+
+    def test_note_cost_tags_keep_the_later_value(self):
+        got = self.parse([(self.PLAIN, 100000000000), (self.REPORTED, 90000000000)], 'DepreciationExpense', note=True)
+        self.assertEqual(got, [900.0])
+
+
 class SegmentTest(unittest.TestCase):
     def test_axis_classification(self):
         import fund_xbrl as X

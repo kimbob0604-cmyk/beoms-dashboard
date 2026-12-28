@@ -246,12 +246,13 @@ def parse(zbytes: bytes) -> Dict:
         dims = {m for _, m in pairs}
         basis = 'C' if 'ifrs-full:ConsolidatedMember' in dims else 'S' if 'ifrs-full:SeparateMember' in dims else 'X'
         if dims <= OK_DIMS:
-            ctx[c.get('id')] = (basis, st, p.findtext(XI + 'endDate'))
+            extra = len(dims - {'ifrs-full:ConsolidatedMember', 'ifrs-full:SeparateMember'})     # 0 = 재무제표 본문 문맥
+            ctx[c.get('id')] = (basis, st, p.findtext(XI + 'endDate'), extra)
             continue
         sc = seg_class([(a, m) for a, m in pairs if m not in OK_DIMS])
         if sc:
             sctx[c.get('id')] = (basis, st, p.findtext(XI + 'endDate'), *sc)
-    facts, segs = {}, {}
+    facts, ranks, segs, marked = {}, {}, {}, {}
     for el in inst:
         if not isinstance(el.tag, str) or '}' not in el.tag:
             continue
@@ -277,8 +278,26 @@ def parse(zbytes: bytes) -> Dict:
             v = float(el.text) / 1e8
         except ValueError:
             continue
-        b, st, en = ctx[cid]
-        facts[(item, b, st, en)] = v
+        b, st, en, extra = ctx[cid]
+        k = (item, b, st, en)
+        if extra and item == SGA_TOTAL:
+            marked[k] = v
+        # 손익 태그만: '보고금액' 같은 표시가 붙은 값은 본문 값을 덮지 않는다 (코스맥스 2026.03 연결 매출에 6,820억과 5,856억).
+        # 주석 비용 태그는 거꾸로 표시 붙은 쪽이 주석 표의 값일 때가 많아 그대로 둔다
+        if item in IS_ITEMS and extra > ranks.get(k, extra):
+            continue
+        facts[k], ranks[k] = v, extra
+    # 판관비: 본문 값이 검산(매출총이익 − 판관비 = 영업이익)에 안 맞고 표시 붙은 값이 맞으면 그쪽 (025320 은 본문에 35억, 표시 쪽에 407억)
+    for (item, b, st, en), alt in marked.items():
+        rev, cogs, gp, op = (facts.get((i, b, st, en)) for i in ('ifrs-full_Revenue', 'ifrs-full_CostOfSales',
+                             'ifrs-full_GrossProfit', 'dart_OperatingIncomeLoss'))
+        if gp is None and None not in (rev, cogs):
+            gp = rev - cogs
+        if None in (gp, op):
+            continue
+        fits = lambda x: abs(gp - x - op) <= max(2, abs(gp) * 0.002)
+        if fits(alt) and not fits(facts[(item, b, st, en)]):
+            facts[(item, b, st, en)] = alt
     name = lambda mem: '조정' if mem == '__adj__' else RENAME.get(mem) or re.sub(
         r'\s*\[구성요소\]\s*$', '', labels.get(mem.replace(':', '_'), mem.split(':')[-1])).strip()
     # 분류 = 그 구성요소가 속한 주석 표 코드 (같은 축 아래 분류가 두 벌인 회사: 상품·제품·가맹점 / 재화의 판매·용역의 제공)
