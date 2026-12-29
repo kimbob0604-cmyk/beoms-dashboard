@@ -23,12 +23,15 @@ KRX 일별 데이터는 보통 다음 날 아침에 열리므로 12:10 실행이
 """
 
 import fcntl
+import os
 import socket
 import subprocess
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+
+import logmask
 
 ROOT = Path(__file__).resolve().parent
 LOG_DIR = ROOT / 'logs'
@@ -112,7 +115,9 @@ _marks = _now_marks()   # 직전 단계를 시작한 때 (그 단계 도중 잠�
 def _exec(step: str, args: list, log, cwd) -> int:
     log.write(f'\n=== {datetime.now():%H:%M:%S} {step}: {" ".join(args)}\n')
     log.flush()
+    start = os.fstat(log.fileno()).st_size
     code = subprocess.run([sys.executable, *args], cwd=cwd, stdout=log, stderr=subprocess.STDOUT).returncode
+    logmask.mask_file(log.name, start)      # 오류 글의 요청 주소에 든 키
     log.write(f'=== {datetime.now():%H:%M:%S} {step} 종료 코드 {code}\n')
     log.flush()
     return code
@@ -312,7 +317,10 @@ def steps(log, problems: list):
         else:   # 텔레그램: 보통은 live.py 가 네이버 수급 받자마자 먼저 보낸다. 놓쳤을 때만 여기서 (보낸 날·수급 미도착이면 바로 끝)
             run('데일리 텔레그램', ['daily_send.py', '--no-close'], log)
 
-    if built and run('배포', ['publish.py'], log) != 0:
+    # 코드 시험(tests/, 4초쯤)이 깨진 채로는 배포하지 않는다. 사이트는 앞 배포본이 남는다 (2026-12-29)
+    if built and run('코드 시험', ['-m', 'unittest', 'discover', '-s', 'tests'], log) != 0:
+        problems.append('코드 시험 실패로 배포를 건너뜀 (logs 의 코드 시험 부분 확인)')
+    elif built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')
 
 
