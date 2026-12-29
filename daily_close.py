@@ -688,7 +688,7 @@ def draft(D):
                  f"저점 {lo[0] + ' ' + pct(lo[1], 2) if lo else '-'} → {end}. 코스닥 {kq.get('close', 0):,.2f}"
                  f"({pct(kq.get('change_pct'), 2)})")
         L.append(f"- 코스피 외국인 {eok(ks.get('frgn'))} · 기관 {eok(ks.get('org'))} · 개인 {eok(ks.get('ind'))}, "
-                 f"프로그램 {eok(ks.get('prog'))}. K200 선물 외국인 {sg(ft.get('frgn') or 0, 0)}계약")
+                 f"프로그램 {eok(ks.get('prog'))}. K200 선물 외국인 {eok(ft.get('frgn'))}")
         tv = D['tv']
         L.append(f"- 상승 {ks.get('up')} · 하락 {ks.get('down')}(코스피), 상승 {kq.get('up')} · 하락 {kq.get('down')}"
                  f"(코스닥). 코스피 거래대금 {eok(tv['KOSPI']['today']).lstrip('+')}(20일 평균의 "

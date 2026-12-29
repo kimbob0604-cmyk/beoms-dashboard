@@ -45,9 +45,9 @@ FMT = """JSON 칸
    "next": [{"what": 볼 것(16자 이내), "up": 이러면 이어짐(숫자 기준, 28자 이내), "down": 이러면 꺾임(숫자 기준, 28자 이내)}] 정확히 3개}
 - head: 3~5줄 배열. 오늘 장을 요약하는 결론. 1줄 지수·외국인, 2줄 돈의 방향(업종), 3줄 테마·신고가, 마지막 줄 다음 일정에서 볼 것
 - recap: 0~4줄 배열. PREV 의 next(어제·그제 '내일 볼 것')를 오늘 숫자로 점검. '어제 본 것: … → 오늘: …(맞음/어긋남/아직)' 꼴. PREV 가 없으면 빈 배열
-- next: 3~5줄 배열. 내일(다음 거래일) 볼 것. 각 줄에 확인할 숫자 기준을 넣는다(예: '외국인 K200 선물 −5,000계약보다 더 팔면 하락 쪽 베팅 확인'). 내일 recap 이 이 줄로 점검한다
+- next: 3~5줄 배열. 내일(다음 거래일) 볼 것. 각 줄에 확인할 숫자 기준을 넣는다(예: '외국인 K200 선물 −5,000억보다 더 팔면 하락 쪽 베팅 확인'). 내일 recap 이 이 줄로 점검한다
 - themes: {테마 이름: 한 줄}. 이름은 STORY.themes[].name 을 글자 그대로. 원인(재료·경보·공시)과 장중 모양을 한 줄로
-- futpos: 한 줄. STORY.futpos 의 현물·선물·프로그램과 5일 흐름으로 외국인이 상방·하방·헤지(보합) 중 어디에 섰는지와 그 근거. 일정(FOMC·만기)과 잇기
+- futpos: 한 줄. 선물은 금액(fut_eok, 억원)으로만 적고 계약 수는 쓰지 않는다. STORY.futpos 의 현물·선물·프로그램과 5일 흐름으로 외국인이 상방·하방·헤지(보합) 중 어디에 섰는지와 그 근거. 일정(FOMC·만기)과 잇기
 - after: 한 줄 또는 빈 문자열. STORY.after 장후 공시 중 내일 영향이 클 것 (없으면 빈 문자열)
 - rebal: 한 줄 또는 빈 문자열. STORY.rebal 이 있으면 패시브 유입·유출이 큰 종목과 20일 대금 대비 배수로 볼 것
 - flow, drivers, persist, ledger, events, nh, nh60, news: 각 한 줄 (견본 EXAMPLE 과 같은 역할·길이)
@@ -151,6 +151,11 @@ def high_why(d):
     return [f"{x['n']}({x['ax']}) {why[x['c']]['cat']}, {why[x['c']]['grade']}: {why[x['c']]['line']}" for x in P['newhigh']['rows'] if x['c'] in why]
 
 
+def won(text):
+    """2026-12-29 까지의 글은 선물 억원을 '계약' 으로 잘못 적었다. 숫자는 맞으니 단위만 바로잡고 두 배로 부푼 금액 괄호는 뺀다"""
+    return re.sub(r'(\d[\d,]*)계약(?:\([+−-]?[\d.,]+[조억]\))?', r'\1억', text)
+
+
 def build_prompt(d):
     f = folder(d)
     draft = (f / 'draft.md').read_text(encoding='utf-8')
@@ -166,7 +171,7 @@ def build_prompt(d):
     ex = folder('2026-12-08') / 'judge.json'
     example = ex.read_text(encoding='utf-8') if ex.exists() and d != '2026-12-08' else '{}'
     return (f"날짜 {d}. 아래 자료로 판단 줄 JSON 을 쓴다.\n\n{FMT}\n\n"
-            f"<EXAMPLE>\n{example}\n</EXAMPLE>\n\n<PREV>\n{json.dumps(prev, ensure_ascii=False)}\n</PREV>\n\n"
+            f"<EXAMPLE>\n{won(example)}\n</EXAMPLE>\n\n<PREV>\n{won(json.dumps(prev, ensure_ascii=False))}\n</PREV>\n\n"
             f"<DRAFT>\n{draft}\n</DRAFT>\n\n<STORY>\n{json.dumps(slim_story(S), ensure_ascii=False)}\n</STORY>\n\n"
             f"<PAGE>\n{json.dumps(slim_page(P), ensure_ascii=False)}\n</PAGE>\n"
             f"<STREAK>\n{json.dumps(streaks(d), ensure_ascii=False)}\n</STREAK>\n며칠째인지는 STREAK 의 숫자만 쓴다.\n"
