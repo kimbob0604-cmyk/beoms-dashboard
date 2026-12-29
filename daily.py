@@ -318,7 +318,7 @@ def steps(log, problems: list):
             run('데일리 텔레그램', ['daily_send.py', '--no-close'], log)
 
     # 코드 시험(tests/, 4초쯤)이 깨진 채로는 배포하지 않는다. 사이트는 앞 배포본이 남는다 (2026-12-29)
-    if built and run('코드 시험', ['-m', 'unittest', 'discover', '-s', 'tests'], log) != 0:
+    if built and run('코드 시험', ['run_tests.py'], log) != 0:
         problems.append('코드 시험 실패로 배포를 건너뜀 (logs 의 코드 시험 부분 확인)')
     elif built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')
