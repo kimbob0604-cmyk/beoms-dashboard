@@ -23,6 +23,8 @@ body[data-mkt="us"] main.deck > :not(#cover):not(#msg), body[data-mkt="us"] #dat
 .hc-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--chip); }
 .hc-bar i { display: block; height: 100%; }
 .hc-bar .known { background: var(--accent); }
+.hc-bar .linked { background: color-mix(in srgb, var(--accent) 45%, var(--chip)); }
+.hc-bar .flow { background: color-mix(in srgb, var(--muted) 55%, var(--chip)); }
 .hc-bar .unknown { background: var(--muted); }
 .hc-bar .none { background: var(--line); }
 .hc-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 13px; color: var(--sub); }
@@ -38,6 +40,8 @@ body[data-mkt="us"] main.deck > :not(#cover):not(#msg), body[data-mkt="us"] #dat
 .hc-ch { font-weight: 700; }
 .hc-why { font-size: 12px; color: var(--muted); }
 .hc-why.known { color: var(--accent); font-weight: 600; }
+.hc-why { white-space: nowrap; }
+.hc-txt { min-width: 0; font-size: 13px; color: var(--sub); word-break: keep-all; overflow-wrap: anywhere; }
 .hc-src { font-size: 12px; text-decoration: underline; }
 .hc-order summary { cursor: pointer; padding: 12px 0 4px; color: var(--sub); font-size: 13px; }
 .hc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }

@@ -558,7 +558,8 @@ def newhigh_part(conn, d, pdv, info, offline, confirmed=True):
                      'ch': x.get('ch'), 'ax': x['ax'], 'run': x.get('run'), 'new': x.get('new'), 'tv': x.get('tv'),
                      'f1': x.get('f1'), 'o1': x.get('o1'), 'por': (x.get('gx') or {}).get('por'),
                      'vx': round(vx, 2) if vx else None, 'basis': basis,
-                     'prior_high': max(prior) if prior else None, '_bars': bars[-120:]})
+                     'prior_high': max(prior) if prior else None, '_bars': bars[-120:],
+                     'bar': list(bars[-1][1:]) if bars and bars[-1][0] == d and basis == '거래량' else None})     # 확정 전 저녁에는 DB 에 오늘 시가, 고저가 없어 따로 남긴다
         time.sleep(.05)
     return {'n_universe': j.get('universe'), 'prov': j.get('prov'), 'counts': j.get('counts', [])[-1:], 'rows': rows,
             'regular': j.get('regular'), 'dash_n': dash['n'],

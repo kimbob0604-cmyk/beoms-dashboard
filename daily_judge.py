@@ -39,6 +39,10 @@ STYLE = """너는 한국 주식시장 장 마감 정리를 쓰는 애널리스�
 6) 응답은 JSON 객체 하나만. 앞뒤 설명 없이."""
 
 FMT = """JSON 칸
+- brief: 텔레그램과 PDF 맨 앞에 나가는 요약. 다른 칸을 줄인 것이 아니라 처음 보는 사람이 10초에 읽을 글로 새로 쓴다. 가운뎃점(·)과 화살표 없이, 한 줄에 숫자는 둘까지. 다음 날 아침에도 읽히게 '어제', '오늘' 대신 날짜(12/28)로 쓴다
+  {"one": 오늘 장을 한 문장으로(45자 이내, 왜 그랬는지까지),
+   "why": [{"h": 제목(12자 이내), "t": 한 문장(60자 이내)}] 정확히 3개. 순서는 누가 샀나, 어디로 돈이 갔나, 무엇이 이끌었나. 서로 같은 재료를 되풀이하지 않는다,
+   "next": [{"what": 볼 것(16자 이내), "up": 이러면 이어짐(숫자 기준, 28자 이내), "down": 이러면 꺾임(숫자 기준, 28자 이내)}] 정확히 3개}
 - head: 3~5줄 배열. 오늘 장을 요약하는 결론. 1줄 지수·외국인, 2줄 돈의 방향(업종), 3줄 테마·신고가, 마지막 줄 다음 일정에서 볼 것
 - recap: 0~4줄 배열. PREV 의 next(어제·그제 '내일 볼 것')를 오늘 숫자로 점검. '어제 본 것: … → 오늘: …(맞음/어긋남/아직)' 꼴. PREV 가 없으면 빈 배열
 - next: 3~5줄 배열. 내일(다음 거래일) 볼 것. 각 줄에 확인할 숫자 기준을 넣는다(예: '외국인 K200 선물 −5,000계약보다 더 팔면 하락 쪽 베팅 확인'). 내일 recap 이 이 줄로 점검한다
@@ -104,6 +108,49 @@ def slim_page(P):
             'ended': P.get('ended'), 'confirmed': P.get('confirmed')}
 
 
+def streak(vals):
+    """마지막 값과 같은 부호가 며칠째인가 (오래된 것부터 넣는다)"""
+    n = 0
+    for v in reversed(vals):
+        if not v or (n and (v > 0) != (vals[-1] > 0)):
+            break
+        n += 1
+    return n
+
+
+def streaks(d):
+    """수급 주체별 연속 순매수, 순매도 거래일 수. 글에서 '며칠째' 는 이 값만 쓴다 (12/29 글이 같은 선물 매수를 4일째와 3일째로 다르게 적음)"""
+    conn, out = sqlite3.connect(DB), {}
+    for code, nm in (('KOSPI', '코스피 현물'), ('KOSDAQ', '코스닥 현물'), ('FUT', 'K200 선물')):
+        rows = conn.execute('SELECT frgn, org, ind FROM index_daily WHERE code = ? AND date <= ? ORDER BY date DESC LIMIT 30', (code, d)).fetchall()[::-1]
+        for i, who in enumerate(('외국인', '기관', '개인')):
+            v = [r[i] for r in rows]
+            if v and v[-1]:
+                out[f'{who} {nm}'] = [streak(v), '순매수' if v[-1] > 0 else '순매도']
+    conn.close()
+    return out
+
+
+def fix_streak(text, st):
+    """외국인 선물 연속일이 센 값과 다르면 고친다. 내일을 가정한 문장(순매수면 4일째)은 건드리지 않는다"""
+    n = (st.get('외국인 K200 선물') or [0])[0]
+    if not n:
+        return text
+
+    def sub(m):
+        return m[0] if re.search('면|이면|내일', m[1]) else f'{m[1]}{n}{m[3]}'
+    text = re.sub(r'(선물(?:(?!현물|기관|개인)[^.\n]){0,30}?)(\d+)(일째|거래일 연속|일 연속)', sub, text)
+    return re.sub(r'(^|[^\d])(\d+)(일째인 선물)', lambda m: f'{m[1]}{n}{m[3]}', text)
+
+
+def high_why(d):
+    """nh_reason.py 가 찾은 신고가 이유 (없으면 빈 칸)"""
+    import daily_report
+    P = json.loads((PAGE / f'{d}.json').read_text(encoding='utf-8'))
+    why = daily_report.reasons(d)
+    return [f"{x['n']}({x['ax']}) {why[x['c']]['cat']}, {why[x['c']]['grade']}: {why[x['c']]['line']}" for x in P['newhigh']['rows'] if x['c'] in why]
+
+
 def build_prompt(d):
     f = folder(d)
     draft = (f / 'draft.md').read_text(encoding='utf-8')
@@ -122,6 +169,8 @@ def build_prompt(d):
             f"<EXAMPLE>\n{example}\n</EXAMPLE>\n\n<PREV>\n{json.dumps(prev, ensure_ascii=False)}\n</PREV>\n\n"
             f"<DRAFT>\n{draft}\n</DRAFT>\n\n<STORY>\n{json.dumps(slim_story(S), ensure_ascii=False)}\n</STORY>\n\n"
             f"<PAGE>\n{json.dumps(slim_page(P), ensure_ascii=False)}\n</PAGE>\n"
+            f"<STREAK>\n{json.dumps(streaks(d), ensure_ascii=False)}\n</STREAK>\n며칠째인지는 STREAK 의 숫자만 쓴다.\n"
+            f"<HIGHWHY>\n{chr(10).join(high_why(d))}\n</HIGHWHY>\nHIGHWHY 는 신고가 종목마다 찾아 둔 이유다. nh, nh60, brief 는 이것으로 쓰고 여기 이유가 있는 종목을 '재료 못 찾음' 이라고 쓰지 않는다.\n"
             + ("\n자료가 KRX 확정 전(confirmed=false)이면 head 마지막 줄 끝에 '(KRX 확정 전)'을 붙인다.\n"
                if not P.get('confirmed') else ''))
 
@@ -138,6 +187,21 @@ def clean(j, d):
         v = j.get(k)
         if isinstance(v, str) and v.strip():
             out[k] = v.strip()
+    b = j.get('brief') if isinstance(j.get('brief'), dict) else {}
+    s = lambda v: re.sub(r'\s*[·→]\s*', ', ', str(v or '')).strip()  # noqa: E731
+    why = [{'h': s(x.get('h')), 't': s(x.get('t'))} for x in b.get('why') or [] if isinstance(x, dict) and x.get('h') and x.get('t')][:3]
+    nxt = [{k: s(x.get(k)) for k in ('what', 'up', 'down')} for x in b.get('next') or [] if isinstance(x, dict) and all(x.get(k) for k in ('what', 'up', 'down'))][:3]
+    if s(b.get('one')) and why:
+        out['brief'] = {'one': s(b['one']), 'why': why, 'next': nxt}
+    st = streaks(d)
+    out['head'] = [fix_streak(x, st) for x in out['head']]
+    for k in ('futpos', 'flow', 'nh', 'news'):
+        if out.get(k):
+            out[k] = fix_streak(out[k], st)
+    if out.get('brief'):
+        out['brief']['one'] = fix_streak(out['brief']['one'], st)
+        for x in out['brief']['why']:
+            x['t'] = fix_streak(x['t'], st)
     out['why'] = {k: str(v).strip() for k, v in (j.get('why') or {}).items() if str(v).strip()}
     out['_by'] = f"daily_judge {MODEL} {datetime.now():%Y-%m-%d %H:%M}"
     return out

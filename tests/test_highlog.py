@@ -86,7 +86,7 @@ class HighLogTest(unittest.TestCase):
         self.assertIsNone(self.out('high_status.json')['kr'])
         x = item('005930', '수주와 계약', reasonUrl='javascript:alert(1)')
         self.assertEqual(self.put(raw([x, item('000660')], market='kr'), 'kr'), '')
-        self.assertEqual(self.out('high_reason/2026-12-29.json')['r'], {'005930': ['수주와 계약', ''], '000660': [H.UNKNOWN, '']})
+        self.assertEqual(self.out('high_reason/2026-12-29.json')['r'], {'005930': ['수주와 계약', '', '', '', ''], '000660': [H.UNKNOWN, '', '', '', '']})
         p.unlink()
         self.assertEqual(H.ingest(self.conn, 'kr', p, NOW), '파일이 없음')
 

@@ -37,10 +37,13 @@ const HighCover = (() => {
   }
 
   // 사유 상태: 분류됨, 원인 미확인(찾았지만 없음), 조사 전(뮤즈 목록에 없음)
-  const state = r => (!r ? 'none' : r[0] === UNKNOWN ? 'unknown' : 'known');
-  const STATE = { none: '조사 전', unknown: UNKNOWN };
+  // r = [분류, 주소, 한 줄, 등급, 출처]. 등급이 있으면 등급이 상태다: 확인(직접 재료), 연결(테마나 업종), 수급(숫자뿐)
+  const GR = { 확인: 'known', 연결: 'linked', 수급: 'flow' };
+  const state = r => (!r ? 'none' : GR[r[3]] || (r[0] === UNKNOWN ? 'unknown' : 'known'));
+  const STATE = { known: '직접 재료 확인', linked: '테마나 업종으로 연결', flow: '수급만', unknown: UNKNOWN, none: '조사 전' };
   function whyHtml(r) {
     const s = state(r);
+    if (r?.[2]) return `<span class="hc-why ${s}">${U.esc(r[0])}, ${U.esc(r[3])}</span> <span class="hc-txt">${U.esc(r[2])}${r[1] ? ` <a class="hc-src" href="${U.esc(r[1])}" target="_blank" rel="noopener noreferrer">${U.esc(r[4] || '근거')}</a>` : r[4] ? ` <small>${U.esc(r[4])}</small>` : ''}</span>`;
     if (s !== 'known') return `<span class="hc-why ${s}">${STATE[s]}</span>`;
     return `<span class="hc-why known">${U.esc(r[0])}</span>${r[1] ? ` <a class="hc-src" href="${U.esc(r[1])}" target="_blank" rel="noopener noreferrer">근거</a>` : ' <small class="muted">근거 링크 없음</small>'}`;
   }
@@ -50,7 +53,7 @@ const HighCover = (() => {
     const rank = { hist: 0, w52: 1 };
     const key = s => rank[s.ax] ?? (sectors.has(s.w) ? 2 : 3);
     const label = s => (s.ax === 'hist' || s.ax === 'w52' ? `${AX[s.ax]} 신고가` : sectors.has(s.w) ? '같은 업종이 함께 오름' : `${AX[s.ax]} 신고가`);
-    return list.filter(s => state(why(s)) !== 'known')
+    return list.filter(s => state(why(s)) !== 'known' || why(s)[2])          // 한 줄이 있는 종목은 이유를 읽도록 모두 싣는다
       .sort((a, b) => key(a) - key(b) || (size(b) ?? -1e9) - (size(a) ?? -1e9)).map(s => ({ s, label: label(s) }));
   }
   function sectorTop(list) {
@@ -65,18 +68,17 @@ const HighCover = (() => {
   const metaRow = rows => `<dl class="hc-meta">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 
   function bar(list, why) {
-    const n = { known: 0, unknown: 0, none: 0 };
+    const K = ['known', 'linked', 'flow', 'unknown', 'none'], n = Object.fromEntries(K.map(k => [k, 0]));
     for (const s of list) n[state(why(s))]++;
     const w = k => (n[k] / (list.length || 1) * 100).toFixed(1);
-    const pc = k => Math.round(n[k] / (list.length || 1) * 100);
-    return { n, html: `<div class="hc-bar" aria-hidden="true">${['known', 'unknown', 'none'].map(k => (n[k] ? `<i class="${k}" style="width:${w(k)}%"></i>` : '')).join('')}</div>
-      <p class="hc-legend"><span class="known">사유 분류됨 <b>${n.known}</b></span><span class="unknown">${UNKNOWN} <b>${n.unknown}</b> (${list.length}종목 중 ${pc('unknown')}%)</span>${n.none ? `<span class="none">조사 전 <b>${n.none}</b></span>` : ''}</p>` };
+    return { n, html: `<div class="hc-bar" aria-hidden="true">${K.map(k => (n[k] ? `<i class="${k}" style="width:${w(k)}%"></i>` : '')).join('')}</div>
+      <p class="hc-legend">${K.filter(k => n[k] || k === 'known').map(k => `<span class="${k}">${STATE[k]} <b>${n[k]}</b></span>`).join('')}</p>` };
   }
 
   function orderHtml(rows, link, why, note) {
     const li = ({ s, label }) => `<li><div><b>${link(s)}</b> <small>${label}${s.w ? `, ${U.esc(US_W[s.w] || s.w)}` : ''}</small></div>
       <span class="hc-ch ${U.cls(s.ch)}">${pct(s.ch)}</span>${why ? `<div class="hc-state">${whyHtml(why(s))}</div>` : ''}</li>`;
-    return `<section class="hc-order card"><h2>${why ? '이유를 확인할 순서' : '살펴볼 순서'}</h2><p class="muted small">${note}</p>
+    return `<section class="hc-order card"><h2>${why ? '왜 올랐나, 종목별' : '살펴볼 순서'}</h2><p class="muted small">${note}</p>
       ${rows.length ? `<ol>${rows.slice(0, 8).map(li).join('')}</ol>${rows.length > 8 ? `<details><summary>나머지 ${rows.length - 8}종목</summary><ol start="9">${rows.slice(8).map(li).join('')}</ol></details>` : ''}`
         : '<p class="empty muted">모든 종목의 사유가 분류되었습니다</p>'}</section>`;
   }
@@ -88,6 +90,10 @@ const HighCover = (() => {
   }
   const failText = (st, what) => `${what}을 새로 받지 못했습니다(${U.esc(st.error)}). 직전 값을 보여 줍니다. 마지막 성공 ${st.last_ok ? stamp(st.last_ok) : '없음'}.`;
 
+  // 커버 한 줄. 빈칸이 있으면 그 수를 먼저 말한다
+  const said = n => (n.unknown + n.none ? `아직 이유가 없는 종목이 ${n.unknown + n.none}개 있습니다. ` : '')
+    + `직접 재료가 확인된 종목은 ${n.known}, 테마나 업종으로 이어 본 종목은 ${n.linked}, 재료 없이 수급만 보인 종목은 ${n.flow}입니다.`;
+
   function kr({ data, hx, latest, status, reason, seg }) {
     const t = data.today;
     const link = s => Stock.link(s);
@@ -95,8 +101,8 @@ const HighCover = (() => {
     const why = reason ? s => reason.r[s.c] : null;
     const sectors = new Set(hx ? hx.today.filter(r => r.kind === 'sector').map(r => r.w) : []);
     const b = why && bar(t, why), up = top1(t), sec = sectorTop(t);
-    const line = b ? `사유가 분류된 종목은 ${b.n.known}, 찾아봤지만 원인 미확인은 ${b.n.unknown}, 아직 조사 전은 ${b.n.none}입니다.`
-      : LOCAL ? '이날의 사유 조사 자료가 없습니다. 오른 이유는 아직 아무것도 확인되지 않았습니다.' : '오른 이유는 이 목록만으로 알 수 없습니다. 아래 순서로 살펴보세요.';
+    const line = b ? said(b.n)
+      : LOCAL ? '이날의 이유는 아직 찾지 않았습니다. 장 마감 뒤 저녁에 채워집니다.' : '오른 이유는 이 목록만으로 알 수 없습니다. 아래 순서로 살펴보세요.';
     const warn = [age(data.date, 'kr', latest)].filter(Boolean);
     if (LOCAL && !status) warn.push({ cls: 'fail', text: '사유와 미장 자료의 상태를 읽지 못했습니다.' });
     if (status?.kr && !status.kr.ok) warn.push({ cls: 'fail', text: failText(status.kr, '국장 사유') });
@@ -116,9 +122,8 @@ const HighCover = (() => {
   function us({ u, dates, status, seg }) {
     const t = u.items;
     const link = s => `<span title="${U.esc(s.n)}">${U.esc(s.n)} <small>${U.esc(s.c)}</small></span>`;
-    const why = s => [s.cat, s.url];
+    const why = s => [s.cat, s.url, s.why, s.gr, s.src];
     const b = bar(t, why), up = top1(t), sec = sectorTop(t), w = t.filter(s => s.ax === 'w52'), d50 = t.filter(s => s.ax === 'd50');
-    const nolink = t.filter(s => state(why(s)) === 'known' && !s.url).length;
     const warn = [age(u.date, 'us', dates[0])].filter(Boolean);
     if (status?.us && !status.us.ok) warn.push({ cls: 'fail', text: failText(status.us, '미장 신고가') });
     const sel = `<select id="us-date" aria-label="미장 기준일">${dates.map(d => `<option${d === u.date ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
@@ -126,7 +131,7 @@ const HighCover = (() => {
       <span class="hc-ch ${U.cls(s.ch)}">${pct(s.ch)}</span><div class="hc-state">${whyHtml(why(s))}</div></li>`;
     const col = (name, l) => `<section class="card hc-list"><h2>${name} <span class="muted small">${l.length}종목, 등락률 순</span></h2><ol>${[...l].sort((a, z) => (z.ch ?? -1e9) - (a.ch ?? -1e9)).map(row).join('')}</ol></section>`;
     return cover({ market: 'us', seg: seg + sel, title: `${day(u.date)} 미장 신고가 <b>${t.length}</b>종목`,
-      line: `사유가 분류된 종목은 ${b.n.known}, 찾아봤지만 원인 미확인은 ${b.n.unknown}입니다.${!nolink ? '' : nolink === b.n.known ? ' 분류된 종목에도 근거 링크는 아직 없습니다.' : ` 분류된 종목 중 ${nolink}종목은 근거 링크가 없습니다.`}`, warn,
+      line: said(b.n), warn,
       meta: [['기준일', `${u.date} 현지`], ['수집', `${stamp(u.at)} 한국 시각`], ['원천', `<span title="${U.esc(u.source)}">${/^finviz/i.test(u.source) ? 'Finviz 신고가 목록' : U.esc(u.source)}</span>`],
         ['대상', 'S&amp;P 500, 나스닥100, 러셀2000'], ['갱신 주기', '하루 한 번, 아침'], ['마지막 성공', status?.us?.last_ok ? stamp(status.us.last_ok) : '기록 없음']] })
       + `<section class="hc-facts">${cell(w.length, '52주 신고가', names(w, link, 3))}${cell(d50.length, '50일 신고가', '52주 신고가는 뺀 수입니다')}

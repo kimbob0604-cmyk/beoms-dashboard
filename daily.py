@@ -325,6 +325,11 @@ def steps(log, problems: list):
         problems.append('코드 시험 실패로 배포를 건너뜀 (logs 의 코드 시험 부분 확인)')
     elif built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')
+    # 이유가 빈 종목만 채운다: 미장은 아침에 새로 온 것, 국장은 KRX 확정으로 어제 목록에 더해진 것 (그날치는 저녁 daily_send.py 가 찾음).
+    # 웹 검색이라 몇 분 걸리고 공개 사이트에는 없는 값이라 배포가 끝난 뒤에 한다
+    for name, args in (('미장 신고가 이유', ['nh_reason.py', '--us']), ('국장 신고가 이유 보충', ['nh_reason.py'])):
+        if run(name, args, log) != 0:
+            problems.append(f'{name} 를 다 채우지 못함')
 
 
 def main() -> int:

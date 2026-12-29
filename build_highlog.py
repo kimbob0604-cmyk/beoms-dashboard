@@ -3,7 +3,7 @@
 
 국장 신고가 목록과 숫자는 build_newhigh.py 가 가격 이력으로 계산한 것이 원본이다. 여기서는
   - 미장: 뮤즈가 덮어쓰는 us-highs.json 을 거래일별로 쌓는다 (원본 파일에는 지난 날이 남지 않는다)
-  - 국장: 뮤즈가 kr-highs.json 을 내보내면 종목별 '사유'만 받아 얹는다. 종목 수는 바꾸지 않는다
+  - 국장: 종목별 이유는 nh_reason.py 가 찾아 넣는다 (뮤즈가 kr-highs.json 을 내보내면 그 분류도 받는다). 종목 수는 바꾸지 않는다
 형식은 docs/high-cover.md.
 
 규칙
@@ -30,6 +30,7 @@ SRC = Path(os.environ.get('HIGH_SRC_DIR') or Path.home() / 'agent_workspace' / '
 FILES = {'us': 'us-highs.json', 'kr': 'kr-highs.json'}
 OPTIONAL = {'kr'}                 # 아직 내보내지 않는 파일: 한 번도 받은 적이 없으면 없는 것이 정상이다
 UNKNOWN = '원인 미확인'
+EXTRA = ('line', 'grade', 'src', 'kw', 'by')   # 이유 한 줄, 등급(확인, 연결, 수급), 출처 이름, 키워드, 쓴 쪽(모델 또는 rule)
 SHRINK = 0.5                      # 같은 거래일을 다시 받았는데 종목이 절반 아래로 줄면 덜 받은 것으로 본다
 RECENT = 20
 KST = timezone(timedelta(hours=9))
@@ -120,8 +121,8 @@ def store(conn, market: str, new: dict) -> bool:
             if had and (had == (x['cat'], x['url']) or (x['cat'] == UNKNOWN and had[0] != UNKNOWN)):
                 continue
             row = (market, d, x['c'], x['cat'], x['url'], x['rat'])
-            conn.execute('INSERT OR REPLACE INTO reason VALUES (?, ?, ?, ?, ?, ?)', row)
-            conn.execute('INSERT INTO reason_log VALUES (?, ?, ?, ?, ?, ?)', row)
+            conn.execute('INSERT OR REPLACE INTO reason (market, date, code, cat, url, at) VALUES (?, ?, ?, ?, ?, ?)', row)
+            conn.execute('INSERT INTO reason_log (market, date, code, cat, url, at) VALUES (?, ?, ?, ?, ?, ?)', row)
     return True
 
 
@@ -159,15 +160,15 @@ def write_json(path: Path, obj) -> None:
 def export(conn, data: Path = DATA) -> None:
     days = {m: conn.execute('SELECT date, generated_at, source, n FROM day WHERE market = ? ORDER BY date', (m,)).fetchall() for m in FILES}
     for j, (d, at, source, n) in enumerate(days['us']):
-        why = {c: (cat, url) for c, cat, url in conn.execute("SELECT code, cat, url FROM reason WHERE market = 'us' AND date = ?", (d,))}
+        why = {r[0]: r[1:] for r in conn.execute("SELECT code, cat, url, line, grade, src FROM reason WHERE market = 'us' AND date = ?", (d,))}
         span = [x[0] for x in days['us'][max(0, j - RECENT + 1):j + 1]]
         seen = dict(conn.execute("SELECT code, COUNT(*) FROM item WHERE market = 'us' AND date BETWEEN ? AND ? GROUP BY code", (span[0], d)))
-        items = [{**json.loads(b), 'cat': why[c][0], 'url': why[c][1], 'n20': seen[c]} for c, b in
+        items = [{**json.loads(b), 'cat': why[c][0], 'url': why[c][1], 'why': why[c][2], 'gr': why[c][3], 'src': why[c][4], 'n20': seen[c]} for c, b in
                  conn.execute("SELECT code, body FROM item WHERE market = 'us' AND date = ? ORDER BY code", (d,))]
         write_json(data / 'high_us' / f'{d}.json', {'date': d, 'at': at, 'source': source, 'days': len(span), 'since': days['us'][0][0], 'items': items})
     for d, at, source, n in days['kr']:
-        rows = conn.execute("SELECT r.code, r.cat, r.url FROM reason r JOIN item i USING (market, date, code) WHERE market = 'kr' AND date = ?", (d,))
-        write_json(data / 'high_reason' / f'{d}.json', {'date': d, 'at': at, 'source': source, 'n': n, 'r': {c: [cat, url] for c, cat, url in rows}})
+        rows = conn.execute("SELECT r.code, r.cat, r.url, r.line, r.grade, r.src FROM reason r JOIN item i USING (market, date, code) WHERE market = 'kr' AND date = ?", (d,))
+        write_json(data / 'high_reason' / f'{d}.json', {'date': d, 'at': at, 'source': source, 'n': n, 'r': {r[0]: list(r[1:]) for r in rows}})
     status = {}
     for m in FILES:
         r = conn.execute('SELECT last_try, last_ok, ok, error FROM run WHERE market = ?', (m,)).fetchone()
@@ -179,7 +180,33 @@ def connect(path: Path = DB):
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=30)
     conn.executescript(SCHEMA)
+    for t in ('reason', 'reason_log'):                # 2026-12-30 이유 문장 칸 추가. 먼저 만든 장부에도 붙인다
+        have = {r[1] for r in conn.execute(f'PRAGMA table_info({t})')}
+        for col in EXTRA:
+            if col not in have:
+                conn.execute(f"ALTER TABLE {t} ADD COLUMN {col} TEXT DEFAULT ''")
     return conn
+
+
+def put_kr_day(conn, d: str, at: str, rows: list) -> None:
+    """국장 목록(build_newhigh.py 계산)을 장부의 그날 목록으로. 빠진 종목의 이유는 남겨 둔다 (확정 뒤 다시 들어올 수 있음)"""
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO day VALUES ('kr', ?, ?, '범스보드 신고가 판정', ?)", (d, at or '', len(rows)))
+        conn.execute("DELETE FROM item WHERE market = 'kr' AND date = ?", (d,))
+        conn.executemany("INSERT INTO item VALUES ('kr', ?, ?, ?)", [(d, x['c'], json.dumps({k: x.get(k) for k in ('c', 'n', 'w', 'ax', 'ch', 'mc')}, ensure_ascii=False)) for x in rows])
+
+
+def put_reasons(conn, market: str, d: str, got: dict) -> None:
+    """nh_reason.py 가 찾은 이유 {코드: {line, cat, grade, url, src, kw, by}}"""
+    now = datetime.now(KST).isoformat(timespec='seconds')
+    cols = '(market, date, code, cat, url, at, line, grade, src, kw, by)'
+    with conn:
+        for c, r in got.items():
+            row = (market, d, c, r['cat'], r['url'], now, r['line'], r['grade'], r['src'], ', '.join(r['kw']), r['by'])
+            conn.execute(f'INSERT OR REPLACE INTO reason {cols} VALUES ({", ".join("?" * 11)})', row)
+            conn.execute(f'INSERT INTO reason_log {cols} VALUES ({", ".join("?" * 11)})', row)
+        if market == 'kr':
+            conn.execute("INSERT OR REPLACE INTO run VALUES ('kr', ?, ?, 1, '')", (now, now))
 
 
 def main() -> int:

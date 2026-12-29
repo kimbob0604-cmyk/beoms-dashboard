@@ -31,6 +31,7 @@ class HighCoverTest(unittest.TestCase):
         got = self.run_js(f"HighCover.order({json.dumps(rows)}, s => ({{k:['실적',''],e:['원인 미확인','']}})[s.c], new Set(['Y']), s => s.tv).map(x => x.s.c)")
         self.assertEqual(got, ['d', 'e', 'c', 'b', 'a'])
         self.assertEqual(self.run_js("[undefined,['원인 미확인',''],['실적','']].map(HighCover.state)"), ['none', 'unknown', 'known'])
+        self.assertEqual(self.run_js("[['테마','','줄','연결'],['수급','','줄','수급'],['실적','','줄','확인']].map(HighCover.state)"), ['linked', 'flow', 'known'])
 
     def test_screen_text_rules(self):
         for f in (JS, ROOT / 'public' / 'css' / 'highcover.css', ROOT / 'build_highlog.py'):
