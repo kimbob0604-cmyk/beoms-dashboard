@@ -1,4 +1,6 @@
 """로그에서 키만 가리고 나머지는 그대로 두는지. 키는 전부 지어낸 값."""
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,7 +34,9 @@ class MaskTest(unittest.TestCase):
         self.assertEqual(self.mask('크기 1,234 crtfc_key=*** key=1')[0], 0)
 
     def test_missing_file_is_quiet(self):
-        self.assertEqual(logmask.mask_file('/없는/파일.log'), 0)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(logmask.mask_file('/없는/파일.log'), 0)
+        self.assertIn('FileNotFoundError', out.getvalue())
 
 
 if __name__ == '__main__':
