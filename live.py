@@ -36,12 +36,15 @@ daily.py 와는 따로 돈다(잠금 파일이 다르다 — 아침 정기 실�
 """
 
 import fcntl
+import os
 import sqlite3
 import subprocess
 import sys
 import time
 from datetime import datetime, time as dtime
 from pathlib import Path
+
+import logmask
 
 ROOT = Path(__file__).resolve().parent
 LOG_DIR = ROOT / 'logs'
@@ -208,6 +211,7 @@ def publish_study_if_changed(log):
 def run(args, log, cwd=ROOT, timeout=None) -> int:
     log.write(f'--- {datetime.now():%H:%M:%S} {" ".join(args)}{"" if cwd == ROOT else f" ({cwd.name})"}\n')
     log.flush()
+    start = os.fstat(log.fileno()).st_size
     try:
         return subprocess.run([sys.executable, *args], cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
                               timeout=timeout or STEP_TIMEOUT).returncode
@@ -215,6 +219,9 @@ def run(args, log, cwd=ROOT, timeout=None) -> int:
         log.write(f'!!! {datetime.now():%H:%M:%S} {timeout or STEP_TIMEOUT}초가 넘어 끊음: {" ".join(args)}\n')
         log.flush()
         return 124
+    finally:                                   # 오류 글의 요청 주소에 든 키를 가린다. 이름 있는 파일일 때만 (임시 파일과 화면 출력은 건너뜀)
+        if isinstance(log.name, str) and os.path.isfile(log.name):
+            logmask.mask_file(log.name, start)
 
 
 def main() -> int:
