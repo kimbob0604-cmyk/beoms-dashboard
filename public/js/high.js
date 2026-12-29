@@ -19,7 +19,7 @@
     g: ['이익 성장률 순', s => (s.gx ? (s.gx.k === 'turnaround' ? 99 : s.gx.g) : null)],
     flow: ['외국인+기관 순', s => { const [f, o] = fo(s); return f == null && o == null ? null : (f || 0) + (o || 0); }],
   };
-  const DEFAULTS = { date: '', sort: 'mc', market: 'all', cap: 'all', q: '', growth: '', fresh: '', hold: '' };
+  const DEFAULTS = { mkt: 'kr', date: '', sort: 'mc', market: 'all', cap: 'all', q: '', growth: '', fresh: '', hold: '' };
 
   const $ = id => document.getElementById(id);
   const pg = U.page(DEFAULTS, (patch, typing) => (typing ? renderBody() : render()));
@@ -235,7 +235,10 @@
       <p>이익 성장: FnGuide 컨센서스(네이버 종목분석). 수급: 네이버 증권 투자자별 매매동향${data.flow_date ? ` (${U.dateLabel(data.flow_date)}까지)` : ''}, 금액은 수량 × 종가 어림. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
   }
 
+  const cover = () => HighCover.render($('cover'), { data, hx, latest: pg.latest, market: st.mkt });
+
   function render() {
+    cover();
     renderFilters();
     renderHx();
     renderBody();
@@ -259,6 +262,7 @@
   }
 
   pg.bind($('filters'));
+  pg.bind($('cover'));
   U.initTheme($('theme'));
   try { $('summary-box').open = (localStorage.getItem('hiSummaryOpen') ?? '1') === '1'; } catch (e) {}
   $('summary-box').addEventListener('toggle', () => { try { localStorage.setItem('hiSummaryOpen', $('summary-box').open ? '1' : ''); } catch (e) {} });

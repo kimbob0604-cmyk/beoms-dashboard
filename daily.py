@@ -202,6 +202,9 @@ def steps(log, problems: list):
     # 신고가 보강(섹터 동반·업종 상대강도·하락일 버팀) — 신고가 JSON 뒤에. 실패해도 신고가 탭은 새 칸만 숨기고 그대로 뜬다
     if run('신고가 보강', ['build_highx.py'], log) != 0:
         problems.append('신고가 보강 JSON 빌드 실패')
+    # 신고가 사유와 미장 신고가: 뮤즈가 덮어쓰는 파일을 거래일별로 쌓는다. 실패해도 직전 값이 남고 화면에 실패로 뜬다 (공개 배포에는 없음)
+    if run('신고가 사유와 미장', ['build_highlog.py'], log) != 0:
+        problems.append('신고가 사유나 미장 신고가를 새로 받지 못함 (직전 값 유지)')
     if run('리포트 정리', ['build_digest.py'], log) != 0:
         problems.append('리포트 탭 JSON 빌드 실패')
     # @DOC_POOL 보기 빌드: 네이버 리포트·시총과 견주므로 네이버 빌드 뒤에 (수집은 위에서 이미 했다)

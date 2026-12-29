@@ -668,6 +668,7 @@ US_EARN_REUSE=1 python3 us_earn.py am --date 2026-11-30 --dry   # 양식만 고�
 | 공부 리스트 | `list.html` | `listsig.py` · `build_list.py` (+ `list_notes.py` · `list_bot.py` · `weekly_list.py` · `list_review.py`) | `list.json`(이 컴퓨터) · `list_pub.json`(공개판) · `db/list.db` |
 | 논지 추적 | `thesis.html` | `thesis.py` · `build_thesis.py` · `.private/thesis_watch.json`(종목별 키차트·밴드 설정 — 이 폴더의 `thesis_watch.json` 은 형식 예시) | `thesis.json` · `thesis_pub.json`(공개판) |
 | 신고가 보강 | `high.html` 의 섹터 동반·업종 상대강도 칸 | `highx.py` · `build_highx.py` | `highx/{날짜}.json` |
+| 신고가 커버와 미장 | `high.html` 맨 위 (`js/highcover.js`) | `build_highlog.py` (설계 `docs/high-cover.md`) | `high_status.json`, `high_us/{날짜}.json`, `high_reason/{날짜}.json`, `db/highs.db` (모두 이 컴퓨터만) |
 | 정점·빈 수급 | `turn.html` | `turn.py` · `build_turn.py` | `turn.json` |
 | 계절성 | `season.html` | `season.py` · `build_season.py` · `season_calendar.json` | `season.json` |
 
