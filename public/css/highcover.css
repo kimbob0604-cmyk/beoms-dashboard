@@ -1,0 +1,55 @@
+/* 신고가 탭 커버와 미장 화면 (js/highcover.js). high.html 에서만 부른다. 색은 app.css 변수만 써서 밝은 화면과 어두운 화면이 같이 바뀐다 */
+#cover { min-width: 0; }
+#cover:empty { min-height: 320px; }
+body[data-mkt="us"] main.deck > :not(#cover):not(#msg), body[data-mkt="us"] #date, body[data-mkt="us"] #foot { display: none !important; }
+.hc-cover { padding: 28px 2px 20px; }
+.hc-cover .seg { display: inline-flex; margin-bottom: 18px; }
+.hc-cover #us-date { margin-left: 8px; }
+.hc-cover h1 { margin: 0; font-size: clamp(30px, 5.4vw, 60px); line-height: 1.12; font-weight: 800; letter-spacing: -.035em; text-wrap: balance; word-break: keep-all; }
+.hc-cover h1 b { font-weight: 800; }
+.hc-line { margin-top: 12px; font-size: clamp(15px, 1.6vw, 18px); color: var(--sub); max-width: 44em; word-break: keep-all; }
+.hc-meta { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.hc-meta div { display: flex; gap: 6px; }
+.hc-meta dt { color: var(--muted); white-space: nowrap; }
+.hc-meta dd { margin: 0; font-weight: 600; }
+.hc-warn { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--chip); color: var(--sub); font-size: 13px; }
+.hc-warn.old, .hc-warn.fail { color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--muted); }
+.hc-cover.old h1 { opacity: .45; }
+.hc-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 18px 2px 22px; border-top: 2px solid var(--text); }
+.hc-cell h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--sub); }
+.hc-cell > b { display: block; margin: 2px 0 4px; font-size: 32px; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; }
+.hc-cell p { font-size: 13px; color: var(--sub); overflow-wrap: anywhere; }
+.hc-share { padding: 0 2px 20px; }
+.hc-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--chip); }
+.hc-bar i { display: block; height: 100%; }
+.hc-bar .known { background: var(--accent); }
+.hc-bar .linked { background: color-mix(in srgb, var(--accent) 45%, var(--chip)); }
+.hc-bar .flow { background: color-mix(in srgb, var(--muted) 55%, var(--chip)); }
+.hc-bar .unknown { background: var(--muted); }
+.hc-bar .none { background: var(--line); }
+.hc-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 13px; color: var(--sub); }
+.hc-legend b { color: var(--text); }
+.hc-order, .hc-list { padding: 18px 20px; margin-bottom: 14px; }
+.hc-order h2, .hc-list h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+#cover ol { margin: 8px 0 0; padding: 0; list-style-position: inside; }
+.hc-order ol { columns: 2; column-gap: 36px; }
+#cover li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; padding: 9px 0; border-top: 1px solid var(--line); break-inside: avoid; font-size: 14px; }
+#cover li small { color: var(--muted); font-size: 12px; font-weight: 400; }
+#cover li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.hc-state { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+.hc-ch { font-weight: 700; }
+.hc-why { font-size: 12px; color: var(--muted); }
+.hc-why.known { color: var(--accent); font-weight: 600; }
+.hc-why { white-space: nowrap; }
+.hc-txt { min-width: 0; font-size: 13px; color: var(--sub); word-break: keep-all; overflow-wrap: anywhere; }
+.hc-src { font-size: 12px; text-decoration: underline; }
+.hc-order summary { cursor: pointer; padding: 12px 0 4px; color: var(--sub); font-size: 13px; }
+.hc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .hc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hc-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .hc-cover { padding-top: 12px; }
+  .hc-order ol { columns: 1; }
+  .hc-meta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .hc-meta dt { width: 104px; flex: none; }
+  .hc-facts { gap: 18px 16px; }
+}

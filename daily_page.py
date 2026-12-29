@@ -231,6 +231,13 @@ def public_ipo(ipo):
     return ipo
 
 
+def with_why(rows, d):
+    """nh_reason.py 가 찾은 이유를 줄마다 붙인다 (없으면 그대로)"""
+    import daily_report
+    why = daily_report.reasons(d)
+    return [{**r, 'why': why[r['c']]} if r['c'] in why else r for r in rows]
+
+
 def build(d, info=None, info_prev=None, conn=None):
     out = OUT / d.replace('-', '')[2:]
     D = json.loads((out / 'data.json').read_text())
@@ -282,7 +289,7 @@ def build(d, info=None, info_prev=None, conn=None):
          'sec': sec, 'look': look, 'watch': watch, 'ended': ended[:15],
          'rules': {'win': WIN, 'rest': DD_REST, 'out': DD_OUT, 'state': STATE_NOTE},
          'events': ev_out, 'headlines': D['headlines'][:12], 'movers': D['movers'], 'ipo': public_ipo(D['ipo']),
-         'newhigh': {'rows': nh.get('rows', []), 'n_universe': nh.get('n_universe'), 'dash_n': nh.get('dash_n')},
+         'newhigh': {'rows': with_why(nh.get('rows', []), d), 'n_universe': nh.get('n_universe'), 'dash_n': nh.get('dash_n')},
          'story': story, 'hist': hist,
          'sources': D['sources'] + ', 테마 = 네이버 테마, 선물 = K200 선물 외국인 계약, 정기변경 = 수급 탭 계산(1배 ETF)'
                     + ', 신고가 장부 = 신고가 탭 날짜별 파일 최근 20거래일, 티어 = 공부 리스트'}

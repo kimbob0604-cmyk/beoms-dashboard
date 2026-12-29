@@ -254,6 +254,8 @@
   function mat(r) {
     const m = (r.mat || [])[0];
     const a = r.alert ? `<span class="tag warn">${U.esc(r.alert)}</span> ` : '';
+    const w = r.why;                               // nh_reason.py 가 찾은 이유 한 줄과 확실한 정도
+    if (w && w.line) return `${a}<span class="tag">${U.esc(w.grade)}</span> <span class="small">${U.esc(w.line)}</span> ${w.url ? `<a href="${U.url(w.url)}" target="_blank" rel="noopener" class="small">${U.esc(w.src || '근거')}</a>` : `<span class="muted small">${U.esc(w.src || '')}</span>`}`;
     if (!m) return `${a}<span class="muted small">재료 못 찾음</span>`;
     return `${a}<a href="${U.url(m.url)}" target="_blank" rel="noopener" class="small">${U.esc(m.title)}</a> <span class="muted small">${U.esc(m.src || m.kind || '')} ${U.esc(m.t || '')}</span>`;
   }

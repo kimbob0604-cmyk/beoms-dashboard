@@ -202,6 +202,9 @@ def steps(log, problems: list):
     # 신고가 보강(섹터 동반·업종 상대강도·하락일 버팀) — 신고가 JSON 뒤에. 실패해도 신고가 탭은 새 칸만 숨기고 그대로 뜬다
     if run('신고가 보강', ['build_highx.py'], log) != 0:
         problems.append('신고가 보강 JSON 빌드 실패')
+    # 신고가 사유와 미장 신고가: 뮤즈가 덮어쓰는 파일을 거래일별로 쌓는다. 실패해도 직전 값이 남고 화면에 실패로 뜬다 (공개 배포에는 없음)
+    if run('신고가 사유와 미장', ['build_highlog.py'], log) != 0:
+        problems.append('신고가 사유나 미장 신고가를 새로 받지 못함 (직전 값 유지)')
     if run('리포트 정리', ['build_digest.py'], log) != 0:
         problems.append('리포트 탭 JSON 빌드 실패')
     # @DOC_POOL 보기 빌드: 네이버 리포트·시총과 견주므로 네이버 빌드 뒤에 (수집은 위에서 이미 했다)
@@ -322,6 +325,11 @@ def steps(log, problems: list):
         problems.append('코드 시험 실패로 배포를 건너뜀 (logs 의 코드 시험 부분 확인)')
     elif built and run('배포', ['publish.py'], log) != 0:
         problems.append('GitHub Pages 배포 실패')
+    # 이유가 빈 종목만 채운다: 미장은 아침에 새로 온 것, 국장은 KRX 확정으로 어제 목록에 더해진 것 (그날치는 저녁 daily_send.py 가 찾음).
+    # 웹 검색이라 몇 분 걸리고 공개 사이트에는 없는 값이라 배포가 끝난 뒤에 한다
+    for name, args in (('미장 신고가 이유', ['nh_reason.py', '--us']), ('국장 신고가 이유 보충', ['nh_reason.py'])):
+        if run(name, args, log) != 0:
+            problems.append(f'{name} 를 다 채우지 못함')
 
 
 def main() -> int:
