@@ -14,7 +14,7 @@
   const sgn = v => v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
   const signWon = v => v == null ? '–' : (v > 0 ? '+' : '') + eok(v);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let busy = false;
+  let busy = false, shown = false;                 // shown: 잔고를 한 번이라도 그렸는가
 
   function kpi(label, main, sub, cls = '') {
     return `<div class="card pnl-k"><div class="pnl-kl">${label}</div><div class="pnl-kv ${cls}">${main}</div><div class="pnl-ks">${sub}</div></div>`;
@@ -134,11 +134,26 @@
     return `<div class="card pnl-cc"><div class="pnl-cc-h"><b>${esc(v.n)}</b> <span class="muted">${esc(v.c)}</span><span class="pnl-cc-s">${sub}</span></div>${candleSvg(v)}</div>`;
   }
 
+  // 제한 시간이 있는 요청. 키움 조회가 여러 번(한 번에 최대 20초) 이어질 수 있어 넉넉히 90초를 준다.
+  // 그 안에 본문까지 못 받으면 끊고 실패로 넘긴다 — 안 그러면 '불러오는 중'에서 멈춘 채 ↻ 도 듣지 않는다.
+  const GIVE_UP_MS = 90000, SLOW_MS = 10000;
+  async function getJson(url) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), GIVE_UP_MS);
+    try {
+      const r = await fetch(url, { cache: 'no-store', signal: c.signal });
+      if (r.status === 404) throw new Error('이 화면은 이 맥의 로컬 서버(127.0.0.1:8765)에서만 열립니다');
+      if (!r.ok) throw new Error(`서버가 오류를 돌려줬습니다(${r.status}). 오른쪽 위 ↻ 로 다시 읽어 주세요`);
+      return await r.json();
+    } catch (e) {
+      if (c.signal.aborted) throw new Error(`${GIVE_UP_MS / 1000}초 안에 응답이 없어 멈췄습니다. 오른쪽 위 ↻ 로 다시 읽어 주세요`);
+      if (e instanceof TypeError) throw new Error('서버에 닿지 못했습니다. 로컬 서버가 켜져 있는지 확인하고 오른쪽 위 ↻ 로 다시 읽어 주세요');
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+
   async function getChart(c) {
-    if (!charts[c]) {
-      const r = await fetch('/api/pnl_chart?c=' + encodeURIComponent(c), { cache: 'no-store' });
-      charts[c] = await r.json();
-    }
+    if (!charts[c]) charts[c] = await getJson('/api/pnl_chart?c=' + encodeURIComponent(c));
     return charts[c];
   }
 
@@ -167,23 +182,32 @@
     document.querySelectorAll('.pnl-chip.on').forEach(b => b !== btn && b.classList.remove('on'));
     if (btn.classList.toggle('on') === false) { $('closed-chart').innerHTML = ''; return; }
     $('closed-chart').innerHTML = '<p class="sub">불러오는 중…</p>';
-    const cv = await getChart(c);
-    $('closed-chart').innerHTML = cv.ok ? chartCard(cv) : `<p class="sub">${esc(cv.err)}</p>`;
+    try {
+      const cv = await getChart(c);
+      $('closed-chart').innerHTML = cv.ok ? chartCard(cv) : `<p class="sub">${esc(cv.err)}</p>`;
+    } catch (e) {
+      $('closed-chart').innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+    }
   }
 
   async function load(refresh) {
     if (busy) return;
     busy = true;
+    // 처음 열 때와 ↻ 를 눌렀을 때만 기다린다는 글을 쓴다. 1분마다 도는 조용한 갱신은 화면 글을 건드리지 않는다
+    const loud = refresh || !shown;
+    if (loud) { $('msg').hidden = false; $('msg').textContent = refresh ? '키움 잔고를 다시 읽는 중…' : '불러오는 중…'; }
+    const slow = loud && setTimeout(() => { $('msg').hidden = false; $('msg').textContent = '응답이 늦습니다. 키움 조회를 기다리는 중…'; }, SLOW_MS);
     try {
-      const r = await fetch('/api/pnl' + (refresh ? '?refresh=1' : ''), { cache: 'no-store' });
-      if (r.status === 404) throw new Error('이 화면은 이 맥의 로컬 서버(127.0.0.1:8765)에서만 열립니다');
-      const v = await r.json();
+      const v = await getJson('/api/pnl' + (refresh ? '?refresh=1' : ''));
+      clearTimeout(slow);
       render(v);
+      shown = shown || !!v.ok;
       if (v.ok) drawCharts(v);
     } catch (e) {
       $('msg').hidden = false;
       $('msg').textContent = e.message;
     } finally {
+      clearTimeout(slow);
       busy = false;
     }
   }
