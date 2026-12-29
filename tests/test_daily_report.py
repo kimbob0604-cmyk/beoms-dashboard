@@ -87,6 +87,21 @@ class StreakTest(unittest.TestCase):
             self.assertEqual(J.fix_streak(s, st), s)
 
 
+class FuturesUnitTest(unittest.TestCase):
+    def test_naver_value_is_money_not_contracts(self):
+        import sqlite3
+        import daily_story as D
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE index_daily(code, date, frgn, close, prog)')
+        c.executemany('INSERT INTO index_daily VALUES (?,?,?,?,0)', [('KOSPI', '2026-12-28', 5294, 5139), ('FUT', '2026-12-28', 2386, 778.7)])
+        with mock.patch.object(D, 'tdays', lambda *a: ['2026-12-28']):
+            row = D.futpos(c, '2026-12-28')['rows'][0]
+        c.close()
+        self.assertEqual(row['fut_eok'], 2386)
+        self.assertAlmostEqual(row['fut'], 1214, delta=30)                 # 거래소 통계의 계약 수
+        self.assertEqual(J.won('선물 +6,260계약(+1.26조), 공급계약 공시'), '선물 +6,260억, 공급계약 공시')
+
+
 class MessageTest(unittest.TestCase):
     P = {'date': '2026-12-29', 'index': {k: {'close': 5238.44, 'change_pct': 1.93, 'frgn': -4162, 'org': -898, 'ind': 5238} for k in ('KOSPI', 'KOSDAQ')},
          'judge': {'brief': {'one': '배터리가 이끈 상승', 'why': [{'h': f'제목{i}', 't': '문장 <b>'} for i in range(3)],

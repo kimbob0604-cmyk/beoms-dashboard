@@ -291,7 +291,7 @@ def build(d, info=None, info_prev=None, conn=None):
          'events': ev_out, 'headlines': D['headlines'][:12], 'movers': D['movers'], 'ipo': public_ipo(D['ipo']),
          'newhigh': {'rows': with_why(nh.get('rows', []), d), 'n_universe': nh.get('n_universe'), 'dash_n': nh.get('dash_n')},
          'story': story, 'hist': hist,
-         'sources': D['sources'] + ', 테마 = 네이버 테마, 선물 = K200 선물 외국인 계약, 정기변경 = 수급 탭 계산(1배 ETF)'
+         'sources': D['sources'] + ', 테마 = 네이버 테마, 선물 = K200 선물 외국인 순매수 금액, 정기변경 = 수급 탭 계산(1배 ETF)'
                     + ', 신고가 장부 = 신고가 탭 날짜별 파일 최근 20거래일, 티어 = 공부 리스트'}
     PAGE.mkdir(parents=True, exist_ok=True)
     (PAGE / f'{d}.json').write_text(json.dumps(P, ensure_ascii=False, separators=(',', ':'), default=str), encoding='utf-8')

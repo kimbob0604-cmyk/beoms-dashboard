@@ -274,8 +274,9 @@ def futpos(conn, d):
     rows = []
     for x in days:
         c, cl = fut.get(x, (None, None))
-        rows.append({'d': x, 'spot': spot.get(x), 'kq': kq.get(x), 'fut': c,
-                     'fut_eok': round(c * cl * FUT_MULT / 1e8) if c is not None and cl else None, 'prog': prog.get(x)})
+        # 네이버 선물 순매수는 억원이다 (거래소 금액 통계와 11/25~12/28 거의 매일 같은 값, 2026-12-30 확인. 전에는 계약으로 잘못 읽어 금액이 두 배였다)
+        rows.append({'d': x, 'spot': spot.get(x), 'kq': kq.get(x), 'fut': round(c * 1e8 / (cl * FUT_MULT)) if c is not None and cl else None,
+                     'fut_eok': round(c) if c is not None else None, 'prog': prog.get(x)})
     t = rows[-1]
     s, f = t['spot'] or 0, t['fut_eok'] or 0
     if abs(f) < 1500:

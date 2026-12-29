@@ -141,12 +141,12 @@
     if (!F) return '';
     const jo = v => (Math.abs(v) >= 10000 ? `${v > 0 ? '+' : ''}${(v / 10000).toFixed(1)}조` : U.eok(v, true));
     const rows = F.rows.map(r => `<tr><td>${md(r.d)}</td><td class="num ${c(r.spot)}">${U.eok(r.spot, true)}</td><td class="num ${c(r.kq)}">${U.eok(r.kq, true)}</td>
-      <td class="num ${c(r.fut)}">${r.fut == null ? '–' : `${r.fut > 0 ? '+' : ''}${r.fut.toLocaleString('ko-KR')}계약`}</td><td class="num ${c(r.fut_eok)}">${r.fut_eok == null ? '–' : jo(r.fut_eok)}</td><td class="num ${c(r.prog)}">${U.eok(r.prog, true)}</td></tr>`).join('');
+      <td class="num ${c(r.fut)}">${r.fut == null ? '–' : `${r.fut > 0 ? '+' : ''}${r.fut.toLocaleString('ko-KR')}계약쯤`}</td><td class="num ${c(r.fut_eok)}">${r.fut_eok == null ? '–' : jo(r.fut_eok)}</td><td class="num ${c(r.prog)}">${U.eok(r.prog, true)}</td></tr>`).join('');
     const s5 = F.sum5;
-    return card('외국인 포지션', '현물(코스피·코스닥) · K200 선물 외국인 순매수 계약(× 지수 × 25만 원) · 프로그램 — 같은 방향이면 방향 베팅, 반대면 헤지·차익',
+    return card('외국인 포지션', '현물(코스피·코스닥) · K200 선물 외국인 순매수 금액, 계약 수는 종가로 나눈 근삿값 · 프로그램 — 같은 방향이면 방향 베팅, 반대면 헤지·차익',
       `${judge('futpos')}<p>오늘: ${U.esc(F.tilt)}<br>${U.esc(F.tilt5)}</p>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>날짜</th><th class="num">코스피 현물</th><th class="num">코스닥 현물</th><th class="num">K200 선물</th><th class="num">선물 금액</th><th class="num">프로그램</th></tr></thead>
-      <tbody>${rows}<tr class="muted"><td>5일</td><td class="num">${jo(s5.spot)}</td><td></td><td class="num">${s5.fut > 0 ? '+' : ''}${s5.fut.toLocaleString('ko-KR')}계약</td><td class="num">${jo(s5.fut_eok)}</td><td></td></tr></tbody></table></div>`);
+      <tbody>${rows}<tr class="muted"><td>5일</td><td class="num">${jo(s5.spot)}</td><td></td><td class="num">${s5.fut > 0 ? '+' : ''}${s5.fut.toLocaleString('ko-KR')}계약쯤</td><td class="num">${jo(s5.fut_eok)}</td><td></td></tr></tbody></table></div>`);
   }
   function after() {
     const A = (P.story || {}).after || [];
