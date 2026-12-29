@@ -35,8 +35,11 @@ def tg_target():
 
 
 def send(text: str, token: str, chat: str) -> None:
-    r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
-                      data={'chat_id': chat, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'},
-                      timeout=20)
+    try:
+        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
+                          data={'chat_id': chat, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'},
+                          timeout=20)
+    except requests.RequestException as e:      # 오류 글에 토큰이 든 주소가 있어 종류만 남긴다
+        raise RuntimeError(f'텔레그램 연결 실패 ({type(e).__name__})') from None
     if r.status_code != 200 or not r.json().get('ok'):
         raise RuntimeError(f'텔레그램 전송 실패 HTTP {r.status_code}: {r.text[:200]}')

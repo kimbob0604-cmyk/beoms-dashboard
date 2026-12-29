@@ -161,8 +161,12 @@ def send_day(day, dry=False, force=False):
         print('study_tg_brief: 봇 열쇠(STUDY_TG_TOKEN) 또는 방 번호(STUDY_TG_CHAT)가 없어 보내지 않음')
         return 1
     for m in msgs:
-        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage', timeout=30,
-                          json={'chat_id': chat, 'text': m, 'parse_mode': 'HTML', 'disable_web_page_preview': True})
+        try:
+            r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage', timeout=30,
+                              json={'chat_id': chat, 'text': m, 'parse_mode': 'HTML', 'disable_web_page_preview': True})
+        except requests.RequestException as e:      # 오류 글에 토큰이 든 주소가 있어 종류만 남긴다
+            print(f'study_tg_brief: 보내기 실패 {type(e).__name__}')
+            return 1
         if r.status_code != 200:
             print(f'study_tg_brief: 보내기 실패 {r.status_code} {r.text[:150]}')
             return 1
