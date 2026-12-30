@@ -7,7 +7,7 @@
 | 자료 | 원본 | 뮤즈가 주는 것 |
 |---|---|---|
 | 국장 종목과 숫자 | `build_newhigh.py` (가격 이력, 종가 기준, 시총 1,000억 이상) | 없음 |
-| 국장 사유 | `db/highs.db` 의 `reason` | `kr-highs.json` (아직 내보내지 않음, 들어오면 저절로 붙는다) |
+| 국장 사유 | `db/highs.db` 의 `reason` | `nh_reason.py` 가 매일 찾아 넣는다. `kr-highs.json` 은 한 번도 받은 적이 없으면 없어도 실패가 아니다 |
 | 미장 종목과 사유 | `db/highs.db` | `us-highs.json` (하루 한 번 덮어쓰는 파일) |
 
 파일 위치는 `~/agent_workspace/01_working` (환경 변수 `HIGH_SRC_DIR` 로 바꿀 수 있다).
