@@ -15,6 +15,15 @@ from collectors.etf_shadow import queries
 class T(unittest.TestCase):
     def test_registry_11_with_timefolio(self):
         self.assertEqual(len(KEYS),11); self.assertIn("timefolio",KEYS)
+    def test_extra_ca_loads(self):
+        """더한 중간 인증서가 깨지면 조용히 무시돼 키움, 하나를 못 받는다"""
+        import ssl
+        from collectors.etf_shadow.issuers.ca_extra import CA_EXTRA_PEM
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.load_verify_locations(cadata=CA_EXTRA_PEM)
+        names = {dict(x[0] for x in c['subject'])['commonName'] for c in ctx.get_ca_certs()}
+        self.assertEqual(names, {'Sectigo RSA Organization Validation Secure Server CA', 'DigiCert Global G2 TLS RSA SHA256 2020 CA1'})
+
     def test_cash_filtered(self):
         self.assertFalse(is_kr_code("KRD010010001")); self.assertTrue(is_kr_code("005930"))
         html="<tr><td>005930</td><td>삼성전자</td><td>10</td><td>1000</td><td>50.0</td></tr>" \
