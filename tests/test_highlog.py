@@ -80,7 +80,7 @@ class HighLogTest(unittest.TestCase):
         (self.dir / H.FILES['us']).unlink()
         self.assertEqual(H.ingest(self.conn, 'us', self.dir / H.FILES['us'], later), '파일이 없음')
 
-    def test_kr_file_is_optional_until_first_seen(self):
+    def test_kr_file_is_optional(self):
         p = self.dir / H.FILES['kr']
         self.assertEqual(H.ingest(self.conn, 'kr', p, NOW), '')
         self.assertIsNone(self.out('high_status.json')['kr'])
@@ -88,7 +88,9 @@ class HighLogTest(unittest.TestCase):
         self.assertEqual(self.put(raw([x, item('000660')], market='kr'), 'kr'), '')
         self.assertEqual(self.out('high_reason/2026-12-29.json')['r'], {'005930': ['수주와 계약', '', '', '', ''], '000660': [H.UNKNOWN, '', '', '', '']})
         p.unlink()
-        self.assertEqual(H.ingest(self.conn, 'kr', p, NOW), '파일이 없음')
+        self.conn.execute("UPDATE run SET ok = 0, error = '파일이 없음' WHERE market = 'kr'")
+        self.assertEqual(H.ingest(self.conn, 'kr', p, NOW), '')
+        self.assertEqual(self.conn.execute("SELECT ok, error FROM run WHERE market = 'kr'").fetchone(), (1, ''))
 
     def test_not_published(self):
         import publish
