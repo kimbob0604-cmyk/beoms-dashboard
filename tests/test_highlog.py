@@ -90,6 +90,15 @@ class HighLogTest(unittest.TestCase):
         p.unlink()
         self.assertEqual(H.ingest(self.conn, 'kr', p, NOW), '파일이 없음')
 
+    def test_own_kr_reasons_do_not_count_as_a_received_file(self):
+        """nh_reason.py 가 이유를 적은 뒤에도, 내보낸 적 없는 파일은 실패가 아니다 (2026-12-30 아침 작업이 이것으로 실패 처리됨)"""
+        why = {'line': 'x', 'cat': '실적', 'grade': '확인', 'url': '', 'src': '', 'kw': [], 'by': 'rule'}
+        H.put_kr_day(self.conn, '2026-12-29', '', [{'c': '005930', 'n': '삼성전자'}])
+        H.put_reasons(self.conn, 'kr', '2026-12-29', {'005930': why})
+        self.conn.execute("UPDATE run SET ok = 0, error = '파일이 없음' WHERE market = 'kr'")
+        self.assertEqual(H.ingest(self.conn, 'kr', self.dir / H.FILES['kr'], NOW), '')
+        self.assertTrue(self.out('high_status.json')['kr']['ok'])
+
     def test_not_published(self):
         import publish
         listed = {*publish.DATED, *publish.CURRENT, *publish.FILES, *publish.RENAMED}

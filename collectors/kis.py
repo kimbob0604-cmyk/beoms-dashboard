@@ -12,6 +12,7 @@
 없으면 같은 키를 쓰는 stock-dashboard 의 캐시를 읽고, 둘 다 만료면 새로 받아 이 프로젝트 캐시에만 쓴다.
 """
 
+import base64
 import json
 import os
 import time
@@ -51,13 +52,23 @@ def keys() -> tuple:
     return os.environ.get('KIS_APP_KEY', ''), os.environ.get('KIS_APP_SECRET', '')
 
 
+def token_exp(tok: str) -> float:
+    """토큰(JWT) 안에 적힌 실제 만료 시각. 못 읽으면 무한대.
+    KIS 는 살아 있는 토큰을 다시 주면서 expires_in 은 24시간으로 답해, 파일에 적힌 시각만 믿으면 죽은 토큰을 몇 시간 쓴다 (2026-12-30)"""
+    try:
+        body = tok.split('.')[1]
+        return float(json.loads(base64.urlsafe_b64decode(body + '=' * (-len(body) % 4)))['exp'])
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return float('inf')
+
+
 def _cached() -> Optional[str]:
     for p in TOKEN_FILES:
         try:
             d = json.loads(p.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
-        if d.get('token') and time.time() < d.get('expires', 0) - 600:
+        if d.get('token') and time.time() < min(d.get('expires', 0), token_exp(d['token'])) - 600:
             return d['token']
     return None
 

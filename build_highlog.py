@@ -129,7 +129,10 @@ def store(conn, market: str, new: dict) -> bool:
 def ingest(conn, market: str, path: Path, now: datetime) -> str:
     """파일 하나를 받아 장부에 넣고 결과를 run 에 적는다. 돌려주는 값은 실패 이유 (성공이면 '')"""
     prev = conn.execute('SELECT last_ok FROM run WHERE market = ?', (market,)).fetchone()
-    if not path.exists() and market in OPTIONAL and not prev:
+    seen = f'{market}_file'            # 파일을 받은 적이 있나. run 의 시장 줄은 nh_reason.py 도 적으므로 그것으로는 모른다
+    if not path.exists() and market in OPTIONAL and not conn.execute('SELECT 1 FROM run WHERE market = ?', (seen,)).fetchone():
+        with conn:
+            conn.execute("UPDATE run SET ok = 1, error = '' WHERE market = ? AND error = '파일이 없음'", (market,))
         return ''
     ok, err = prev[0] if prev else None, ''
     stamp = now.astimezone(KST).isoformat(timespec='seconds')
@@ -146,6 +149,8 @@ def ingest(conn, market: str, path: Path, now: datetime) -> str:
         err = '파일을 읽지 못함'
     with conn:
         conn.execute('INSERT OR REPLACE INTO run VALUES (?, ?, ?, ?, ?)', (market, stamp, ok, int(not err), err))
+        if market in OPTIONAL and not err:
+            conn.execute("INSERT OR REPLACE INTO run VALUES (?, ?, ?, 1, '')", (seen, stamp, stamp))
     return err
 
 
