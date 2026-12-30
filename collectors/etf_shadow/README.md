@@ -41,7 +41,7 @@ launchd 등록, 전환, kbj 중지, 삭제는 각각 별도 승인 전 금지다
 |---|---|
 | 매일 수집 | 범스보드 루트 collect_etf_shadow.py. daily.py 가 ETF 기계적 수급 앞에서 부른다. KRX ETF 일별은 빠진 거래일, 구성종목은 평일 8시 이후 하루 한 번 |
 | 빌더 입력 | 범스보드 루트 etf_shadow_source.py. KBJ 읽기 함수(etf_stock_flows)와 보조 스크립트 세 개(kbj_etf_days, kbj_etf_periods, kbj_etf_by_stock)를 그대로 옮긴 것. build_etf_flow.py 와 build_etf_by_stock.py 가 컨테이너가 없으면 이쪽을 읽는다 |
-| 아직 KBJ 에 묶인 것 | build_rebal.py (kbj-db-1 에 psql). 컨테이너가 없으면 4 로 건너뛴다. 다음 정기변경 전에 옮겨야 한다 |
+| KBJ 에 묶인 것 | 없음. build_rebal.py 는 2026-12-30 에 옮겼다(기준일 12-08 로 대조해 계산값이 모두 같음) |
 | 이 패키지의 queries.py, export_shadow.py, final_builder.py | 병행 대조용이었다. 게시 빌드는 쓰지 않는다. queries.py 는 KBJ 정의와 네 군데 다르다(최신 PDF 를 과거 날에도 씀, holdings_asof 최대값, 종목 거르기 없음, tp 없음). 새 코드는 etf_shadow_source.py 를 쓴다 |
 
 대조 결과(2026-12-27)
@@ -54,5 +54,5 @@ launchd 등록, 전환, kbj 중지, 삭제는 각각 별도 승인 전 금지다
 - KRX 는 가장 최근 거래일의 순자산총액을 다음 영업일 아침까지 0 으로 준다. 그런 날은 저장하지 않고(krx_etf.net_assets_ready), 이미 들어간 날은 읽을 때 뺀다(etf_shadow_source.ready_dates). 12-24 치가 그 상태로 들어 있다. 다음 영업일 수집이 덮어쓴다.
 - 빈 응답 연속 세기는 하루 한 번만(run_collect count_empty).
 
-남은 것: plus(주소가 회사 소개 화면으로 넘어감)와 oneq(중간 인증서 누락) 어댑터, build_rebal.py 옮기기.
+남은 것: 없음. plus 는 다시 열렸고, oneq 는 2026-12-30 에 빠진 중간 인증서를 더했다(ca_extra.py).
 전환 전 사본: db/etf_shadow.bak-20261227.db, db/etf_flow.bak-20261227.db, shadow/backup/.

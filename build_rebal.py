@@ -19,23 +19,20 @@
   6월·12월 정기변경 심사기준일 추정) 안의 지분 공시. FnGuide 와 4%p 넘게 다르면 'DART 다름'으로 표시만 한다.
 
 자료
-- KBJ 도커 DB(kbj-db-1): prv_etf.holding(운용사 PDF — 날짜 D 의 금액은 D−1 종가), prv_etf.etf_daily(기초지수·순자산), prv_etf.meta(배수)
+- db/etf_shadow.db: holding(운용사 PDF — 날짜 D 의 금액은 D−1 종가), etf_daily(기초지수·순자산), meta(배수)
 - db/history.db hp: 종가·시총·거래대금
 - FnGuide 유동비율: navercomp c1010001 '발행주식수/유동비율' (.cache/ff_cache.json 에 7일 보관)
 - DART: hyslrSttus(최대주주 현황)·stockTotqySttus(주식 총수)·list.json (.cache/dart_hold.json, DART_API_KEY 없으면 건너뜀)
-KBJ 컨테이너가 없으면(다른 컴퓨터) 아무것도 하지 않고 4로 끝난다. 설정의 show_until 이 지나도 4.
+ETF 저장소가 없으면(다른 컴퓨터) 아무것도 하지 않고 4로 끝난다. 설정의 show_until 이 지나도 4.
 
   python3 build_rebal.py                    # hp 최신 종가 기준
   python3 build_rebal.py --date 2026-11-17  # 기준일 지정
 """
 
 import argparse
-import csv
-import io
 import json
 import sqlite3
 import statistics as st
-import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -46,7 +43,7 @@ EVENT = ROOT / 'rebal_event.json'
 OUT = ROOT / 'public' / 'data' / 'rebal.json'
 HDB = ROOT / 'db' / 'history.db'
 FF_CACHE = ROOT / '.cache' / 'ff_cache.json'
-CONTAINER = 'kbj-db-1'
+ETF_DB = ROOT / 'db' / 'etf_shadow.db'      # collect_etf_shadow.py 가 평일마다 쌓는다 (2026-12-26 까지는 KBJ 컨테이너)
 FF_TTL_DAYS = 7
 MIN_QTY = 20          # PDF 1CU 수량이 이보다 작은 기준 종목은 반올림 오차가 커서 뺀다 (KODEX 200 중간값 47주, 적은 종목 1주)
 ANCHOR_TOL = 0.03     # 기준 종목 비율이 중앙값에서 3% 넘게 벗어나면 뺀다 (상한이 걸린 종목)
@@ -191,24 +188,22 @@ def adv(tvs):
 
 # ---------- 입출력 ----------
 
-def kbj_ok() -> bool:
+def etf_ok() -> bool:
+    return ETF_DB.exists()
+
+
+def etf_rows(sql: str, args=()) -> list:
+    """ETF 저장소(db/etf_shadow.db)를 읽기 전용으로 읽는다"""
+    con = sqlite3.connect(f'{ETF_DB.resolve().as_uri()}?mode=ro', uri=True, timeout=30)
+    con.row_factory = sqlite3.Row
     try:
-        r = subprocess.run(['docker', 'inspect', '-f', '{{.State.Running}}', CONTAINER], capture_output=True, text=True, timeout=20)
-        return r.returncode == 0 and r.stdout.strip() == 'true'
-    except Exception:
-        return False
+        return [dict(r) for r in con.execute(sql, tuple(args))]
+    finally:
+        con.close()
 
 
-def kbj(sql: str) -> list:
-    p = subprocess.run(['docker', 'exec', '-i', CONTAINER, 'sh', '-c', 'psql -U ${POSTGRES_USER:-postgres} -d kbj --csv -q'],
-                       input=sql, capture_output=True, text=True, timeout=120)
-    if p.returncode != 0:
-        raise RuntimeError(p.stderr.strip()[:300])
-    return list(csv.DictReader(io.StringIO(p.stdout)))
-
-
-def lit(s: str) -> str:
-    return "'" + str(s).replace("'", "''") + "'"
+def marks(xs) -> str:
+    return ','.join('?' * len(xs))
 
 
 _pdf_cache = {}
@@ -218,9 +213,9 @@ def pdf(name: str, asof: str) -> dict:
     """운용사 PDF 의 주식 행 → {코드: {n, qty, val, w}} (w = 주식 금액 합 대비)"""
     key = (name, asof)
     if key not in _pdf_cache:
-        rows = kbj(f"""select h.code, h.name, h.qty::float qty, h.val::float val from prv_etf.holding h
-          where h.fund_id=(select fund_id from prv_etf.fund where name={lit(name)} limit 1) and h.asof={lit(asof)}""")
-        rows = [r for r in rows if r['code'] and len(r['code']) == 6 and r['val'] not in ('', None) and float(r['val']) > 0]
+        rows = etf_rows("""select stock_code code, stock_name name, quantity qty, market_value val from holding
+          where fund_id=(select fund_id from fund where name=? limit 1) and basis_date=? order by market_value desc, stock_code""", (name, asof))
+        rows = [r for r in rows if r['code'] and len(r['code']) == 6 and (r['val'] or 0) > 0]
         tot = sum(float(r['val']) for r in rows)
         _pdf_cache[key] = {r['code']: {'n': r['name'], 'qty': float(r['qty'] or 0), 'val': float(r['val']), 'w': float(r['val']) / tot}
                            for r in rows} if tot else {}
@@ -228,8 +223,9 @@ def pdf(name: str, asof: str) -> dict:
 
 
 def pdf_dates(names) -> dict:
-    rows = kbj(f"""select f.name, h.asof::text a from prv_etf.holding h join prv_etf.fund f using(fund_id)
-      where f.name in ({','.join(lit(n) for n in names)}) group by 1, 2""")
+    names = list(names)
+    rows = etf_rows(f"""select f.name name, h.basis_date a from holding h join fund f using(fund_id)
+      where f.name in ({marks(names)}) group by 1, 2""", names)
     out = {}
     for r in rows:
         out.setdefault(r['name'], []).append(r['a'])
@@ -252,16 +248,17 @@ def pdf_on_basis(name: str, basis: str, px: dict, dates: dict):
 def aum(cfg: dict, day: str) -> dict:
     """기초지수별 ETF 순자산(억). etf1·tr 은 1배·액티브 제외(신한식), act 는 같은 기초지수의 액티브, lev 는 2배"""
     bases = cfg['etf1'] + cfg['tr']
-    rows = kbj(f"""with d as (select max(trade_date) t from prv_etf.etf_daily where trade_date<={lit(day)} and base_index in ({','.join(lit(b) for b in bases)}))
-      select e.base_index b, e.name, coalesce(m.leverage, 1)::int lev, e.net_asset::float na, (select t from d)::text t
-      from prv_etf.etf_daily e left join prv_etf.meta m on m.code=e.code
-      where e.trade_date=(select t from d) and e.base_index in ({','.join(lit(b) for b in bases)}) and e.net_asset>0""")
+    # KRX 는 가장 최근 거래일의 순자산을 다음 영업일 아침까지 0 으로 준다. 그런 날은 건너뛰고 그 앞날을 쓴다
+    rows = etf_rows(f"""with d as (select max(trade_date) t from etf_daily where trade_date<=? and net_assets>0 and base_index in ({marks(bases)}))
+      select e.base_index b, e.name name, cast(coalesce(m.leverage, 1) as integer) lev, e.net_assets na, e.trade_date t
+      from etf_daily e left join meta m on m.ticker=e.ticker
+      where e.trade_date=(select t from d) and e.base_index in ({marks(bases)}) and e.net_assets>0""", (day, *bases, *bases))
     out = {'etf1': 0.0, 'tr': 0.0, 'act': 0.0, 'lev': 0.0, 'date': rows[0]['t'] if rows else None}
     for r in rows:
-        v = r['na'] and float(r['na']) / 1e8
-        if r['lev'] == '2':
+        v = r['na'] / 1e8
+        if r['lev'] == 2:
             out['lev'] += v
-        elif r['lev'] == '1':
+        elif r['lev'] == 1:
             out['act' if '액티브' in r['name'] else ('tr' if r['b'] in cfg['tr'] else 'etf1')] += v
     return {k: (round(v, 1) if isinstance(v, float) else v) for k, v in out.items()}
 
@@ -548,8 +545,8 @@ def main(argv=None) -> int:
     if date.today().isoformat() > ev.get('show_until', '9999'):
         print(f'{ev["title"]}: 보여 줄 기간({ev["show_until"]})이 지남 — 건너뜀')
         return 4
-    if not kbj_ok():
-        print(f'KBJ DB 컨테이너({CONTAINER})가 없음 — 건너뜀')
+    if not etf_ok():
+        print(f'ETF 저장소({ETF_DB.name})가 없음 — 건너뜀')
         return 4
     hist = Hist()
     names = sorted({n for cfg in ev['index'].values() for n in [cfg['target_pdf']] + cfg['same_ff_pdfs'] + cfg.get('capped_pdfs', [])})
