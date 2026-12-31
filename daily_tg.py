@@ -15,6 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import daily_close as dc
+import market_days
 
 ROOT = Path(__file__).resolve().parent
 PAGE = ROOT / 'public' / 'data' / 'daily'
@@ -56,7 +57,7 @@ def message(P, rows, has_pdf=True):
         L.append(f"\n<i>확실한 정도: 직접 재료 {g['확인']}, 테마나 업종으로 연결 {g['연결']}, 수급만 {g['수급']}</i>")
         B.append('\n'.join(L))
     if b.get('next'):
-        B.append('<b>내일 확인할 숫자</b>\n' + '\n'.join(f"{i}. <b>{t(x['what'])}</b>\n이어짐: {t(x['up'])}\n꺾임: {t(x['down'])}" for i, x in enumerate(b['next'], 1)))
+        B.append(f"<b>{market_days.next_label(d, P.get('next_day'))} 확인할 숫자</b>\n" + '\n'.join(f"{i}. <b>{t(x['what'])}</b>\n이어짐: {t(x['up'])}\n꺾임: {t(x['down'])}" for i, x in enumerate(b['next'], 1)))
     B.append(('차트와 전 종목 이유는 아래 PDF\n' if has_pdf else '') + f'<a href="{PUBLIC_URL}{d}">범스보드 데일리</a>'
              + ('' if P.get('confirmed') else '\n<i>한국거래소 확정 전 숫자. 매수나 매도 권유가 아님</i>'))
     return pack(B)

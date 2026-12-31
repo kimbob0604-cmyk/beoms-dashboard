@@ -21,6 +21,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import config
+import market_days
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / 'db' / 'dashboard.db'
@@ -156,6 +157,14 @@ def won(text):
     return re.sub(r'(\d[\d,]*)계약(?:\([+−-]?[\d.,]+[조억]\))?', r'\1억', text)
 
 
+def calendar_note(d):
+    """'내일'과 '어제'가 거래일이 아닌 날(금요일, 휴장 앞뒤)에는 날짜로 쓰게 한다"""
+    n, p = market_days.next_label(d, market_days.next_open(d)), market_days.prev_label(d, (tdays(d, 2) or [None])[0])
+    return (f"다음 거래일은 {n}, 앞 거래일은 {p}. "
+            + (f"다음 거래일을 '내일'이라고 쓰지 말고 '{n}'(으)로 쓴다. " if n != '내일' else '')
+            + (f"앞 거래일을 '어제'라고 쓰지 말고 '{p}'(으)로 쓴다. recap 도 '{p} 본 것: …' 꼴로 쓴다." if p != '어제' else ''))
+
+
 def build_prompt(d):
     f = folder(d)
     draft = (f / 'draft.md').read_text(encoding='utf-8')
@@ -170,7 +179,7 @@ def build_prompt(d):
                          'futpos': j.get('futpos')})
     ex = folder('2026-12-08') / 'judge.json'
     example = ex.read_text(encoding='utf-8') if ex.exists() and d != '2026-12-08' else '{}'
-    return (f"날짜 {d}. 아래 자료로 판단 줄 JSON 을 쓴다.\n\n{FMT}\n\n"
+    return (f"날짜 {d}. 아래 자료로 판단 줄 JSON 을 쓴다.\n{calendar_note(d)}\n\n{FMT}\n\n"
             f"<EXAMPLE>\n{won(example)}\n</EXAMPLE>\n\n<PREV>\n{won(json.dumps(prev, ensure_ascii=False))}\n</PREV>\n\n"
             f"<DRAFT>\n{draft}\n</DRAFT>\n\n<STORY>\n{json.dumps(slim_story(S), ensure_ascii=False)}\n</STORY>\n\n"
             f"<PAGE>\n{json.dumps(slim_page(P), ensure_ascii=False)}\n</PAGE>\n"
@@ -187,6 +196,8 @@ def clean(j, d):
     for k in ('head', 'recap', 'next'):
         v = j.get(k)
         out[k] = [str(x).strip() for x in v if str(x).strip()] if isinstance(v, list) else []
+    p = market_days.prev_label(d, (tdays(d, 2) or [None])[0])
+    out['recap'] = [re.sub('^어제(?= 본 것)', p, x) for x in out['recap']]
     out['themes'] = {k: str(v).strip() for k, v in (j.get('themes') or {}).items() if k in names and str(v).strip()}
     for k in ('futpos', 'after', 'rebal', 'flow', 'drivers', 'persist', 'ledger', 'events', 'nh', 'nh60', 'news'):
         v = j.get(k)

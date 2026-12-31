@@ -11,6 +11,8 @@
 import json
 import re
 import sys
+import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -18,6 +20,7 @@ import daily_report as rp
 
 ROOT = Path(__file__).resolve().parent
 KEY, NAME = 'market', '시장'
+WAITS = (1, 2, 5, 10)                                      # 연결이 끊기면 이만큼(분) 쉬고 다시. 12/30 에 1분 끊겨 그날 글이 통째로 빠졌다
 
 
 def client():
@@ -66,8 +69,20 @@ def setup(sn):
     return 0
 
 
-def post(sn, d, text, charts, pdf, out):
-    """글 → 스레드에 PDF, 차트. 글은 올라갔는데 파일에서 끊기면 다음에 남은 파일만 이어 올린다"""
+def found_ts(sn, tok, cid, text, since):
+    """답을 못 받고 끊긴 글이 실제로는 올라갔는지 채널에서 찾는다. 첫 줄(날짜와 요일)로 알아본다"""
+    got = sn.call('conversations.history', tok, {'channel': cid, 'oldest': f'{since:.6f}', 'limit': 50}, as_json=False)
+    first = text.split('\n')[0]
+    return next((m['ts'] for m in got.get('messages', []) if m.get('bot_id') and (m.get('text') or '').split('\n')[0] == first), None)
+
+
+def thread_files(sn, tok, cid, ts):
+    got = sn.call('conversations.replies', tok, {'channel': cid, 'ts': ts, 'limit': 100}, as_json=False)
+    return {unicodedata.normalize('NFC', f.get('name') or '') for m in got.get('messages', []) for f in m.get('files') or []}
+
+
+def post(sn, d, text, charts, pdf, out, force=False):
+    """글 → 스레드에 PDF, 차트. 끊긴 뒤 다시 부르면 이미 올라간 글과 파일은 두고 남은 것만 올린다"""
     conf = sn.load_conf()
     tok, cid = conf.get('bot_token'), (conf.get('channels', {}).get(KEY) or {}).get('id')
     if not tok or not cid:
@@ -75,11 +90,19 @@ def post(sn, d, text, charts, pdf, out):
         return 0
     log = out / 'slack_sent.json'
     st = json.loads(log.read_text()) if log.exists() else {}
-    if st.get('done') and '--force' not in sys.argv:
+    if st.get('done') and not force:
         print('이미 올린 날')
         return 0
-    if not st.get('ts') or '--force' in sys.argv:
-        ts = sn.call('chat.postMessage', tok, {'channel': cid, 'text': text, 'unfurl_links': False})['ts']
+    if force:
+        st = {}
+    if st.get('ts'):                                       # 앞에서 끊긴 날: 스레드에 이미 있는 파일은 다시 올리지 않는다
+        there = thread_files(sn, tok, cid, st['ts'])
+        st['files'] += [p.name for p in [pdf, *charts] if p and p.name not in st['files'] and unicodedata.normalize('NFC', p.name) in there]
+    else:
+        ts = found_ts(sn, tok, cid, text, st['try'] - 60) if st.get('try') else None
+        if not ts:
+            log.write_text(json.dumps({'try': st.get('try') or time.time()}))
+            ts = sn.call('chat.postMessage', tok, {'channel': cid, 'text': text, 'unfurl_links': False})['ts']
         st = {'ts': ts, 'files': [], 'at': datetime.now().isoformat(timespec='seconds')}
         log.write_text(json.dumps(st))
     for p in sn.guard_files([x for x in [pdf, *charts] if x]):
@@ -92,6 +115,22 @@ def post(sn, d, text, charts, pdf, out):
     log.write_text(json.dumps(st, ensure_ascii=False))
     print(f"올림: 글 1통, 파일 {len(st['files'])}개")
     return 0
+
+
+def dropped(sn, e):
+    """잠깐 뒤 다시 하면 될 오류인가 (연결 끊김, 슬랙 쪽 5xx, 잦은 호출). 권한이나 채널 오류는 다시 해도 같다"""
+    return bool(re.search(r'연결 실패|HTTP (5\d\d|429)', str(e))) if isinstance(e, sn.SlackError) else True
+
+
+def post_retry(sn, *a, force=False, sleep=time.sleep):
+    for i, w in enumerate((*WAITS, None)):
+        try:
+            return post(sn, *a, force=force and i == 0)
+        except (sn.SlackError, OSError) as e:
+            if w is None or not dropped(sn, e):
+                raise
+            print(f'{datetime.now():%H:%M:%S} 슬랙 끊김: {e}. {w}분 뒤 다시 ({i + 1}/{len(WAITS)})', flush=True)
+            sleep(w * 60)
 
 
 def main():
@@ -115,7 +154,7 @@ def main():
         if '--send' not in a:
             print(text)
             return 0
-        return post(sn, d, text, *rp.files(d), out)
+        return post_retry(sn, d, text, *rp.files(d), out, force='--force' in a)
     except (sn.SlackError, OSError) as e:
         print(f'슬랙 실패: {e}')
         return 1

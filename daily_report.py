@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 import daily_close as dc  # noqa: E402
+import market_days
 from daily_tg import short  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -321,10 +322,10 @@ def page(P, rows, imgs):
          num('거래대금', ratio or '없음', '코스피, 20일 평균 대비'), '</div>']
     H.append("<h2>오늘 무엇이 움직였나</h2><table class='why'>" + ''.join(f"<tr><td>{e(dot(x['h']))}</td><td>{e(dot(x['t']))}</td></tr>" for x in b['why']) + '</table>')
     if b.get('next'):
-        H.append('<h2>내일 확인할 것</h2><table><thead><tr><th style="width:30%">무엇을</th><th style="width:35%">이러면 이어짐</th><th>이러면 꺾임</th></tr></thead>'
+        H.append(f"<h2>{market_days.next_label(d, P.get('next_day'))} 확인할 것</h2>" + '<table><thead><tr><th style="width:30%">무엇을</th><th style="width:35%">이러면 이어짐</th><th>이러면 꺾임</th></tr></thead>'
                  + ''.join(f"<tr><td><b>{e(dot(x['what']))}</b></td><td>{e(dot(x['up']))}</td><td>{e(dot(x['down']))}</td></tr>" for x in b['next']) + '</table>')
     if j.get('recap'):
-        H.append('<h2>어제 적어 둔 것, 오늘 결과</h2><ul>' + ''.join(f'<li>{e(dot(x))}</li>' for x in j['recap']) + '</ul>')
+        H.append(f"<h2>{market_days.prev_label(d, P.get('prev'))} 적어 둔 것, 오늘 결과</h2><ul>" + ''.join(f'<li>{e(dot(x))}</li>' for x in j['recap']) + '</ul>')
     H.append('<h2 class="brk">장 흐름</h2>' + fig(imgs['c1']) + fig(imgs['c2']))
     if j.get('futpos'):
         H.append(f"<h3>외국인 선물까지 보면</h3><p>{e(dot(j['futpos']))}</p>")

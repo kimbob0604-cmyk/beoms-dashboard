@@ -132,6 +132,21 @@ def investor_daily(session: requests.Session, tok: str, code: str, end: str, mar
     raise KisError(f'{code}: 재시도 초과')
 
 
+HOLIDAY_TR = 'CTCA0903R'         # 국내휴장일조회 — 기준일부터 달력 날짜 순. 하루 한 번만 부르라는 안내가 있어 market_days.py 가 적어 둔다
+HOLIDAY_PATH = '/uapi/domestic-stock/v1/quotations/chk-holiday'
+
+
+def open_days(session: requests.Session, tok: str, base: str) -> Dict[str, bool]:
+    """base(YYYYMMDD)부터 3주쯤: {날짜: 장이 열리나}. 12/31 은 영업일(bzdy_yn)이지만 휴장이라 개장일(opnd_yn)로 본다"""
+    key, secret = keys()
+    h = {'authorization': f'Bearer {tok}', 'appkey': key, 'appsecret': secret, 'tr_id': HOLIDAY_TR, 'custtype': 'P'}
+    r = session.get(f'{BASE}{HOLIDAY_PATH}', headers=h, params={'BASS_DT': base, 'CTX_AREA_NK': '', 'CTX_AREA_FK': ''}, timeout=15)
+    j = r.json()
+    if j.get('rt_cd') != '0':
+        raise KisError(f"휴장일: {j.get('msg_cd')} {j.get('msg1') or r.status_code}")
+    return {f"{x['bass_dt'][:4]}-{x['bass_dt'][4:6]}-{x['bass_dt'][6:]}": x['opnd_yn'] == 'Y' for x in j.get('output') or []}
+
+
 # ---------------- 분봉 ----------------
 MINUTE_TR = 'FHKST03010230'      # 주식일별분봉조회 — 약 1년 전까지, 한 번에 120분 (기준 시각부터 거꾸로)
 MINUTE_PATH = '/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice'
