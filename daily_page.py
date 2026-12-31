@@ -21,6 +21,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import market_days
+
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / 'db' / 'dashboard.db'
 DATA = ROOT / 'public' / 'data'
@@ -282,7 +284,7 @@ def build(d, info=None, info_prev=None, conn=None):
             j = json.loads(f.read_text())
             if j.get('next') or j.get('recap'):
                 hist.append({'d': x, 'next': j.get('next') or [], 'recap': j.get('recap') or []})
-    P = {'date': d, 'prev': D['prev'], 'built': datetime.now().isoformat(timespec='seconds'), 'confirmed': D.get('confirmed'),
+    P = {'date': d, 'prev': D['prev'], 'next_day': market_days.next_open(d), 'built': datetime.now().isoformat(timespec='seconds'), 'confirmed': D.get('confirmed'),
          'head': judge.get('head') or auto_head(D, sec, watch), 'head_auto': not judge.get('head'),
          'judge': {k: v for k, v in judge.items() if k != 'head'},
          'index': idx, 'tv': D['tv'], 'contrib': D['contrib'], 'sectors': D['sectors'][:6] + D['sectors'][-6:],

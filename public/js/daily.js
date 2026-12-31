@@ -93,14 +93,16 @@
   }
 
   // ── 칸 ──
+  // 달력으로 바로 앞뒤 날이면 '어제'·'내일', 주말이나 휴장이 끼면 날짜로 (market_days.py 와 같은 규칙)
+  const near = (day, gap, word, unknown) => !day ? unknown : Date.parse(day) - Date.parse(P.date) === gap * 864e5 ? word : `${md(day)}(${'일월화수목금토'[new Date(day + 'T00:00Z').getUTCDay()]})`;
   function head() {
     const conf = P.confirmed ? 'KRX 정규장 종가' : 'KRX 확정 전 — 종목별 수급의 정규장 종가로 맞춤(다음 날 아침 확정)';
     return `<div class="card dl-head">
       <div class="dl-date"><b>${U.dateLabel(P.date)} 장 마감</b><span class="muted small"> · ${conf} · 만든 시각 ${U.timeLabel(P.built)}</span></div>
       <ul class="dl-concl">${P.head.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>
       ${P.head_auto ? '<p class="muted small">자동 문장(판단 줄은 저녁 정리 뒤 채워짐)</p>' : ''}
-      ${J('recap').length ? `<h3>어제 판단 점검</h3><ul class="dl-recap">${J('recap').map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
-      ${J('next').length ? `<h3>내일 볼 것 <span class="muted small">다음 날 '어제 판단 점검'이 이 줄로 맞춰 봄</span></h3><ol class="dl-next">${J('next').map(l => `<li>${U.num(l)}</li>`).join('')}</ol>` : ''}
+      ${J('recap').length ? `<h3>${near(P.prev, -1, '어제', '앞 거래일')} 판단 점검</h3><ul class="dl-recap">${J('recap').map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
+      ${J('next').length ? `<h3>${near(P.next_day, 1, '내일', '다음 거래일')} 볼 것 <span class="muted small">다음 거래일 판단 점검이 이 줄로 맞춰 봄</span></h3><ol class="dl-next">${J('next').map(l => `<li>${U.num(l)}</li>`).join('')}</ol>` : ''}
     </div>`;
   }
 
@@ -171,7 +173,7 @@
   function hist() {
     const H = P.hist || [];
     if (!H.length) return '';
-    return card('판단 기록', '앞 거래일들의 \'내일 볼 것\'과 그다음 날 점검 — 날짜를 바꿔 보면 하루씩 쌓인 것을 볼 수 있음',
+    return card('판단 기록', '앞 거래일들이 적어 둔 볼 것과 그다음 거래일 점검 — 날짜를 바꿔 보면 하루씩 쌓인 것을 볼 수 있음',
       H.map(h => `<div class="dl-grp"><div class="dl-grp-h">${md(h.d)}</div>${h.recap.length ? `<ul class="dl-recap">${h.recap.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
         ${h.next.length ? `<ol class="dl-next">${h.next.map(l => `<li>${U.num(l)}</li>`).join('')}</ol>` : ''}</div>`).join(''), false);
   }

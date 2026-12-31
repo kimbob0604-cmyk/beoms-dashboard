@@ -59,10 +59,11 @@ python3 nh_reason.py 2026-12-29 --force   # 모두 다시
 
 ## 매일 나가는 것 (daily_send.py)
 
-`daily_close` → `daily_story` → `nh_reason` → `daily_judge` → `daily_page` → `daily_report`(차트와 PDF) → `daily_tg --send` → `daily_slack --send` → `publish`
+`daily_close` → `daily_story` → `nh_reason` → `daily_judge` → `daily_page` → `daily_report`(차트와 PDF) → `daily_tg --send` → `publish` → `daily_slack --send`
 
 - 텔레그램: 짧은 글 한 통, 차트 묶음, PDF. 끊기면 `tg/step.json` 을 보고 남은 것만 보낸다.
 - PDF: `logs/daily/YYMMDD/report/장마감_YYMMDD.pdf`. 요약, 장 흐름, 돈의 방향, 테마, 신고가 이유 분포, 일봉, 전 종목 표.
-- 슬랙: `#시장` 에 하루 한 글, 스레드에 PDF 와 차트. 채널은 `python3 daily_slack.py setup` 으로 한 번 만들고, 그 전에는 조용히 건너뛴다.
+- 슬랙: `#시장` 에 하루 한 글, 스레드에 PDF 와 차트. 채널은 `python3 daily_slack.py setup` 으로 한 번 만들고, 그 전에는 조용히 건너뛴다. 연결이 끊기면 1, 2, 5, 10분 뒤 다시 하고, 이미 올라간 글과 파일은 채널에서 찾아 겹치지 않게 한다.
+- 다음 거래일: `market_days.py` 가 한국투자증권 휴장일 조회로 찾는다. 바로 다음 날이면 '내일', 주말이나 휴장이 끼면 '1/4(월)', 못 찾으면 '다음 거래일'로 적는다.
 - 연속 순매수 일수는 코드가 센 값으로 고쳐 쓴다.
 - 이유 보충: `daily.py` 가 배포를 마친 뒤 미장과, KRX 확정으로 늘어난 국장 종목을 채운다.

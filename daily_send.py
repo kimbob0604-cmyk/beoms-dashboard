@@ -6,7 +6,7 @@ daily.py 저녁 실행도 장 마감 데일리 뒤에 한 번 부른다(live 쪽
 
   1) 그날 수급이 들어왔는지(flow_daily 마지막 거래일에 500종목 이상, 전 거래일의 95% 이상)
   2) daily_close.py → daily_story.py(테마·장후 공시·외국인·정기변경) → daily_judge.py(판단 줄, 전날 '내일 볼 것' 점검)
-     → daily_page.py(데일리 탭) → daily_report.py(차트, PDF) → daily_tg.py --send → daily_slack.py --send → publish.py
+     → daily_page.py(데일리 탭) → daily_report.py(차트, PDF) → daily_tg.py --send → publish.py → daily_slack.py --send
      (2026-12-30: 판단 줄 앞에 nh_reason.py 가 신고가 종목마다 이유를 찾아 둔다)
   2026-12-10 사용자 결정: 노션 요약은 그만두고 데일리 탭을 정리본으로 매일 쌓아 다음 날 판단에 쓰고, 텔레그램은 같은 양식으로
   늦게 들어온 날(CUTOFF 넘김)은 텔레그램만 보내지 않고 탭·판단 줄은 쌓는다 — 새벽에 전날 글이 오지 않게. 2026-12-10 사용자 결정: '네이버 받자마자(~20:45)'
@@ -69,13 +69,13 @@ def main() -> int:
         ['daily_page.py', d],                 # 데일리 탭 JSON 에 판단 줄·이야기·신고가 이유 얹기
         ['daily_report.py', d],               # 차트와 PDF
         ['daily_tg.py', d] + (['--send'] if send else []),   # 짧은 글 + 차트 + PDF (늦은 날은 글만 만들어 둠)
-        ['daily_slack.py', d] + ([] if '--no-slack' in sys.argv else ['--send']),   # 슬랙 #시장 에 하루 한 글. 채널이 없으면 건너뜀
-        ['publish.py']]                       # 탭 배포 (텔레그램 링크가 몇 분 안에 열리게)
+        ['publish.py'],                       # 탭 배포 (텔레그램 링크가 몇 분 안에 열리게). 슬랙이 다시 시도하며 기다려도 늦지 않게 먼저
+        ['daily_slack.py', d] + ([] if '--no-slack' in sys.argv else ['--send'])]   # 슬랙 #시장 에 하루 한 글. 끊기면 18분까지 다시 시도
     for args in steps:
         w('--- ' + ' '.join(args))
         try:
             rc = subprocess.run([sys.executable, *args], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                timeout=1200).returncode
+                                timeout=2400 if args[0] == 'daily_slack.py' else 1200).returncode
         except subprocess.TimeoutExpired:
             rc = 124
         if args[0] == 'daily_close.py' and rc not in (0, 3):

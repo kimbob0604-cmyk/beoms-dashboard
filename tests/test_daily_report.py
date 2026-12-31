@@ -116,6 +116,9 @@ class MessageTest(unittest.TestCase):
         self.assertIn('문장 &lt;b&gt;', m[0])
         self.assertEqual(m[0].count('이유 한 줄'), 6)
         self.assertNotIn('아래 PDF', T.message(self.P, [], has_pdf=False)[0])
+        self.assertIn('다음 거래일 확인할 숫자', m[0])
+        self.assertIn('1/4(월) 확인할 숫자', T.message({**self.P, 'next_day': '2027-01-04'}, [])[0])
+        self.assertIn('내일 확인할 숫자', T.message({**self.P, 'next_day': '2026-12-30'}, [])[0])
 
 
 class SlackTest(unittest.TestCase):
@@ -141,7 +144,50 @@ class SlackTest(unittest.TestCase):
                 S.post(sn, *a)
             fail.clear()
             self.assertEqual([S.post(sn, *a), S.post(sn, *a)], [0, 0])
-            self.assertEqual(calls, ['chat.postMessage', 'r.pdf', 'a.png', 'b.png'])
+            self.assertEqual(calls, ['chat.postMessage', 'r.pdf', 'a.png', 'conversations.replies', 'b.png'])
+
+    def slack(self, down):
+        """진짜처럼 글과 파일을 쌓는 가짜 슬랙. down = 끊길 차례 [(하는 일, 끊기기 전에 올라갔나)]"""
+        class E(Exception):
+            pass
+        ch = {'msgs': [], 'files': []}
+
+        def hit(what, do):
+            if down and down[0][0] == what:
+                landed = down.pop(0)[1]
+                if landed:
+                    do()
+                raise E(f'{what}: 연결 실패 (URLError)')
+            do()
+
+        def call(m, tok, body, as_json=True):
+            if m == 'chat.postMessage':
+                hit('글', lambda: ch['msgs'].append({'ts': str(len(ch['msgs']) + 1), 'text': body['text'], 'bot_id': 'B'}))
+                return {'ts': ch['msgs'][-1]['ts']}
+            return {'messages': ch['msgs'] if m == 'conversations.history' else [{'files': [{'name': x} for x in ch['files']]}]}
+        return ch, types.SimpleNamespace(SlackError=E, load_conf=lambda: {'bot_token': 't', 'channels': {'market': {'id': 'C'}}}, guard_files=lambda x: x,
+                                         call=call, upload=lambda tok, cid, p, thread=None: hit('파일', lambda: ch['files'].append(p.name)))
+
+    def retry(self, down, **k):
+        ch, sn = self.slack(down)
+        waits = []
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t)
+            rc = S.post_retry(sn, '2026-12-30', '*12/30(수) 장 마감*\n글', [out / 'a.png'], out / 'r.pdf', out, sleep=waits.append, **k)
+        return rc, waits, len(ch['msgs']), ch['files']
+
+    def test_retries_after_drop_without_duplicates(self):
+        self.assertEqual(self.retry([('글', False)]), (0, [60], 1, ['r.pdf', 'a.png']))                       # 12/30 에 난 일
+        self.assertEqual(self.retry([('글', True), ('파일', True), ('파일', False)]), (0, [60, 120, 300], 1, ['r.pdf', 'a.png']))   # 올라갔는데 답만 끊김
+        self.assertEqual(self.retry([('글', True)], force=True), (0, [60], 1, ['r.pdf', 'a.png']))
+
+    def test_gives_up_and_does_not_retry_refusals(self):
+        with self.assertRaisesRegex(Exception, '연결 실패'):
+            self.retry([('글', False)] * 9)
+        ch, sn = self.slack([])
+        sn.call = mock.Mock(side_effect=sn.SlackError('chat.postMessage: channel_not_found'))
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(sn.SlackError):
+            S.post_retry(sn, '2026-12-30', '글', [], None, Path(t), sleep=self.fail)
 
     def test_no_channel_is_quiet(self):
         sn = types.SimpleNamespace(load_conf=lambda: {'bot_token': 't', 'channels': {}})
