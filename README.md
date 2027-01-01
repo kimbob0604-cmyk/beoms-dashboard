@@ -684,3 +684,12 @@ python3 weekly_list.py --date 2026-12-11              # 위클리용 들어옴·
 python3 build_highx.py --backfill 20 && python3 build_turn.py && python3 build_season.py && python3 build_thesis.py
 ```
 
+## 종목 터미널 (2027-01-01) — `docs/terminal-scope.md` · `docs/terminal-data.md` · `docs/terminal-baseline.md`
+
+`terminal.html?code=005930&asof=2026-12-05` — 한 종목의 일봉, 수급, 실적·추정치, 공시·리포트를 같은 기준일로 본다. 이미 공개하는 파일만 읽는다. 화면 코드는 `public/js/terminal-*.js`, `public/css/terminal.css`.
+
+```bash
+python3 -m pytest -q tests/test_terminal.py                                             # 계산과 배포 예행연습
+python3 -m http.server 8799 -d public &                                                  # 아래 검사용
+NODE_PATH=$(npm root -g) node tests/browser/terminal.cjs                                  # 브라우저 검사 (a~e 를 붙이면 그 묶음만)
+```

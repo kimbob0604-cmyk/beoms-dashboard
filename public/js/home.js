@@ -319,7 +319,7 @@
       return item(s, q ? `${mc != null ? `<b class="hm-w-mc">${U.eok(mc)}</b>` : ''} ${pill(s.ch)}` : '<span class="muted small">시세 없음</span>',
         q ? `주가 ${U.price(s.p)}` : '');
     });
-    return card('watch', { title: '관심종목', meta: `${ws.length}종목 · ${isLive() ? `장중 ${hm(data.live)}` : U.dateLabel(data.date)}`, body: list(rows) });
+    return card('watch', { title: '관심종목', href: 'terminal.html', meta: `${ws.length}종목 · ${isLive() ? `장중 ${hm(data.live)}` : U.dateLabel(data.date)}`, body: list(rows) });
   }
 
   async function loadQuotes() {

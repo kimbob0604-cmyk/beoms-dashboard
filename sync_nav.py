@@ -25,6 +25,7 @@ GROUPS = [
     ]),
     ('종목', 'list.html', [
         ('list.html', '공부 리스트'),
+        ('terminal.html', '터미널'),
         ('thesis.html', '논지 추적'),
         ('growth.html', '이익과 컨센'),
         ('dart.html', '공시'),
@@ -43,7 +44,7 @@ GROUPS = [
 TABS = [tab for _, _, subs in GROUPS for tab in subs]
 ON = {'index.html': './'}   # 그 밖은 파일 이름 = 켜진 하위 탭
 SKIP = {'study.html', 'pnl.html', 'revision.html'}
-NAV = re.compile(r'(?P<ind>[ \t]*)<nav class="tabs">.*?</nav>', re.S)
+NAV = re.compile(r'(?P<ind>[ \t]*)<nav class="tabs"[^>]*>.*?</nav>', re.S)
 
 
 def group_of(on: str):

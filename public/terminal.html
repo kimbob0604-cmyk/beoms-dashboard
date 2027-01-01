@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>터미널 · Beom's Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/terminal.css">
+<link rel="stylesheet" href="css/ui.css">
+<script>
+  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Beom's Dashboard</div>
+  <nav class="tabs" aria-label="상위 탭">
+    <div class="tabs-top"><a class="tab tab-top" href="./">오늘</a><a class="tab tab-top" href="high.html">신고가</a><a class="tab tab-top on" href="list.html">종목</a><a class="tab tab-top" href="flow.html">흐름</a></div>
+    <div class="tabs-sub"><a class="tab tab-sub" href="list.html">공부 리스트</a><a class="tab tab-sub on" href="terminal.html">터미널</a><a class="tab tab-sub" href="thesis.html">논지 추적</a><a class="tab tab-sub" href="growth.html">이익과 컨센</a><a class="tab tab-sub" href="dart.html">공시</a><a class="tab tab-sub" href="report.html">리포트</a><a class="tab tab-sub" href="fund.html">펀더</a><a class="tab tab-sub" href="visit.html">탐방</a></div>
+  </nav>
+  <div class="top-right">
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+  </div>
+</header>
+
+<main class="term" id="term" data-tab="chart">
+  <div class="t-bar card" id="t-bar"><p class="t-guide">불러오는 중…</p></div>
+  <div class="t-grid">
+    <div class="t-left" id="t-left">
+      <section class="t-panel card" data-panel="watch" aria-label="관심종목">
+        <header><h2>관심종목</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+      <section class="t-panel card" data-panel="signals" aria-label="신호">
+        <header><h2>신호</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+    </div>
+    <div class="t-mid">
+      <section class="t-panel card" data-panel="chart" aria-label="주가와 거래량">
+        <header><h2>주가와 거래량</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+    </div>
+    <div class="t-tabs" role="tablist" aria-label="분석">
+      <button type="button" role="tab" data-t="chart">차트</button><button type="button" role="tab" data-t="fund">실적</button><button type="button" role="tab" data-t="flow">수급</button><button type="button" role="tab" data-t="events">이벤트</button>
+    </div>
+    <div class="t-right">
+      <section class="t-panel card" data-panel="fund" aria-label="실적과 추정치">
+        <header><h2>실적과 추정치</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+      <section class="t-panel card" data-panel="flow" aria-label="수급">
+        <header><h2>수급</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+    </div>
+    <div class="t-foot">
+      <section class="t-panel card" data-panel="events" aria-label="공시와 리포트">
+        <header><h2>공시와 리포트</h2><button type="button" class="linkish" data-fold-panel aria-expanded="true">접기</button><button type="button" class="linkish" data-big>크게</button></header>
+        <div class="t-body"></div>
+      </section>
+    </div>
+  </div>
+  <div id="t-scrim"></div>
+</main>
+
+<footer id="foot"><p>출처 네이버 증권·KRX·DART·FnGuide · 참고용, 정확성 보장 안 함 · 매수·매도 권유가 아닙니다</p></footer>
+
+<script src="js/util.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/plot.js"></script>
+<script src="js/dartfmt.js"></script>
+<script src="js/ratios.js"></script>
+<script src="js/stock.js"></script>
+<script src="js/terminal-state.js"></script>
+<script src="js/terminal-data.js"></script>
+<script src="js/terminal-watch.js"></script>
+<script src="js/terminal-chart.js"></script>
+<script src="js/terminal-fund.js"></script>
+<script src="js/terminal-flow.js"></script>
+<script src="js/terminal-events.js"></script>
+<script src="js/terminal-main.js"></script>
+</body>
+</html>

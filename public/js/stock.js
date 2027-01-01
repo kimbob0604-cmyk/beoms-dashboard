@@ -17,6 +17,35 @@ const Stock = (() => {
   const cap = v => (v == null ? '–' : capK ? U.eok(v * capK) : num(v));   // 주가 → 시총 글자
   const capTitle = v => (capK && v != null ? ` title="주가 ${num(v)}원"` : '');
 
+  // 터미널 화면은 검색으로 고른 종목을 패널 대신 받아 간다 (Stock.onPick). 이때 주소의 해시로는 패널을 열지 않는다
+  let picker = null;
+
+  // ---------- 터미널로 가기와 돌아오기 ----------
+  // 보고 있는 화면의 기준일(date)을 넘긴다. 뒤로 오면 떠날 때의 스크롤로 (브라우저가 화면을 그대로 되살리면 그것이 우선)
+  const BACK = 'term.back';
+  function terminalUrl(c) {
+    const d = new URLSearchParams(location.search).get('date');
+    return `terminal.html?code=${c}${/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `&asof=${d}` : ''}`;
+  }
+  const pageKey = () => location.pathname + location.search;
+  function keepScroll() {
+    try { sessionStorage.setItem(BACK, JSON.stringify({ u: pageKey(), y: scrollY })); } catch (e) { /* 저장 안 되는 브라우저 */ }
+  }
+  function restoreScroll() {
+    let b = null;
+    try { b = JSON.parse(sessionStorage.getItem(BACK)); } catch (e) { /* 없음 */ }
+    if (!b || b.u !== pageKey() || performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return;
+    try { sessionStorage.removeItem(BACK); } catch (e) { /* 없음 */ }
+    let n = 0, stop = false;
+    ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => { stop = true; }, { once: true, passive: true }));
+    const go = () => {                     // 내용이 늦게 차므로 자리가 생길 때까지 (최대 5초, 사용자가 움직이면 그만)
+      if (stop) return;
+      if (document.documentElement.scrollHeight - innerHeight >= b.y || ++n > 50) scrollTo(0, b.y);
+      else setTimeout(go, 100);
+    };
+    go();
+  }
+
   // ---------- 관심종목 (이 브라우저에만 저장) ----------
   const WKEY = 'watch';
   const watchList = () => { try { return JSON.parse(localStorage.getItem(WKEY)) || []; } catch (e) { return []; } };
@@ -145,6 +174,7 @@ const Stock = (() => {
       <button class="icon-btn st-close" aria-label="닫기" title="닫기 (Esc)">✕</button>
     </header>
     <nav class="st-links small">
+      <a href="${terminalUrl(code)}" data-term>터미널에서 열기</a>
       <a href="${naverUrl(code)}" target="_blank" rel="noopener">네이버 증권 ↗</a>
       <a href="https://finance.naver.com/research/company_list.naver?searchType=itemCode&itemCode=${code}" target="_blank" rel="noopener">리포트 전체 ↗</a>
       <a href="https://navercomp.wisereport.co.kr/v2/company/c1050001.aspx?cmp_cd=${code}" target="_blank" rel="noopener">컨센서스 ↗</a>
@@ -511,6 +541,7 @@ const Stock = (() => {
 
   function onPanelClick(e) {
     if (e.target.closest('.st-close')) return close();
+    if (e.target.closest('[data-term]')) return keepScroll();
     const star = e.target.closest('.st-star');
     if (star) {
       const on = toggleWatch({ c: code, n: hint.n || panel.querySelector('.st-head h2')?.firstChild?.textContent?.trim(), mk: hint.mk });
@@ -551,11 +582,14 @@ const Stock = (() => {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   window.addEventListener('popstate', () => {
+    if (picker) return;
     const c = location.hash.slice(1);
     if (/^[0-9A-Z]{6}$/.test(c)) { if (c !== code) open(c); } else close();
   });
   // 주소에 #종목코드 가 있으면 바로 연다 (공유한 링크)
   window.addEventListener('DOMContentLoaded', () => {
+    if (picker) return;
+    restoreScroll();
     const c = location.hash.slice(1);
     if (/^[0-9A-Z]{6}$/.test(c)) open(c);
   });
@@ -599,7 +633,7 @@ const Stock = (() => {
       hits = [];
       draw();
       inp.blur();
-      open(r[0], { n: r[1], mk: r[2] });
+      (picker || open)(r[0], { n: r[1], mk: r[2] });
     };
     inp.addEventListener('focus', async () => {
       if (names) return;
@@ -642,5 +676,5 @@ const Stock = (() => {
     return `<div class="lg-wrap"><span class="rank">${rank}</span><span class="logo" data-i="${ini}"><img src="https://ssl.pstatic.net/imgstock/fn/real/logo/stock/Stock${s.c}.svg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nologo');this.remove()"></span></div>`;
   }
 
-  return { open, close, link, hintAttr, watchList, toggleWatch, rankLogo };
+  return { open, close, onPick: f => { picker = f; }, link, hintAttr, watchList, toggleWatch, rankLogo };
 })();

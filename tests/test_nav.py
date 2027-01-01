@@ -22,9 +22,9 @@ class NavTest(unittest.TestCase):
                 self.assertEqual(s.count('class="tab tab-top on"'), 1, p.name)
                 self.assertEqual(s.count('class="tab tab-sub on"'), 1, p.name)
 
-    def test_all_twenty_screens_accounted(self):
+    def test_all_screens_accounted(self):
         html = sorted(p.name for p in sync_nav.PUBLIC.glob('*.html'))
-        self.assertEqual(len(html), 20)
+        self.assertEqual(len(html), 21)
         covered = {href for href, _ in sync_nav.TABS if href != './'} | {'index.html'} | sync_nav.SKIP
         self.assertEqual(set(html), covered)
 
