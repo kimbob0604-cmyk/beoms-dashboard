@@ -1,0 +1,14 @@
+/* 공시 탭 전용 (app.css 의 .dt-* 위에 덧씀) */
+
+/* 종류 버튼 옆 건수 */
+.seg .dt-gn { font-size: 11px; font-weight: 600; opacity: .65; margin-left: 2px; }
+.seg button.on .dt-gn { opacity: .9; }
+
+/* 잠정실적 표: 판정 기준 한 줄 + 칸 첫 줄 = 추정 대비 */
+.dt-crit { padding: 0 20px 8px; font-size: 12px; }
+.dt-crit b { font-weight: 700; }
+.dt-earn .dt-vs { display: block; font-size: 15px; font-weight: 800; line-height: 1.3; }
+.dt-earn span.dt-vs { font-size: 12px; font-weight: 500; }
+.dt-earn td.num small { font-size: 12px; }
+
+.dt-sched h3[title] { cursor: help; }

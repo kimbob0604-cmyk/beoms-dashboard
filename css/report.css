@@ -1,0 +1,21 @@
+/* 리포트 탭 전용 (app.css 의 .rp-* 위에 덧씀) */
+
+/* 목표가 변경 순위는 이익·컨센 탭으로 */
+.rp-tgtrow { margin-top: 10px; }
+.rp-tgtlink { font-weight: 600; }
+
+/* 본문 요약은 접어 둔다 — 제목·소제목 먼저 */
+.rp-sumd { margin: 2px 0 0; }
+.rp-sumd > summary { cursor: pointer; font-size: 12px; color: var(--muted); list-style: none; display: inline-flex; align-items: center; gap: 3px; }
+.rp-sumd > summary::-webkit-details-marker { display: none; }
+.rp-sumd > summary::after { content: "▾"; font-size: 11px; }
+.rp-sumd[open] > summary::after { content: "▴"; }
+.rp-sumd > summary:hover { color: var(--text); }
+.rp-sumd .rp-sum { display: block; -webkit-line-clamp: unset; overflow: visible; margin-top: 4px; }
+
+/* 상승여력 = 목표 시총 ÷ 시총 (계산식 12px 이상) */
+.rp-foot { justify-content: flex-end; gap: 4px 12px; }
+.rp-foot .muted.small:first-of-type { margin-left: 0; }
+.rp-up { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.rp-up b { font-weight: 700; }
+.rp-goal b { white-space: nowrap; }

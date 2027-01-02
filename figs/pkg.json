@@ -1,0 +1,232 @@
+{
+ "id": "pkg",
+ "title": "CoWoS-L 가속기 패키지",
+ "view": "계단 단면도(A–A′) + 평면도 + 재료 범례",
+ "basis": "블랙웰급(B200·B300): GPU 다이 2 + HBM3E 8스택",
+ "stage": "패키징·기판",
+ "parts": [
+  {
+   "n": 1,
+   "name": "리드 (방열 뚜껑)",
+   "role": "칩 위를 덮어 열을 냉각판으로 넘기고 휨을 잡는다. 리드 없이 냉각판이 다이에 직접 닿는 구성도 있다.",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 2,
+   "name": "TIM (열계면 소재)",
+   "role": "다이와 리드 사이 틈을 메워 열을 전달한다(인듐·고분자 계열).",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 3,
+   "name": "GPU 다이 ×2",
+   "role": "레티클 한계 크기 다이 두 개를 NV-HBI(10TB/s)로 이어 한 칩처럼 쓴다.",
+   "kr": [],
+   "os": [
+    "엔비디아",
+    "TSMC"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "설계 엔비디아 · 제조 TSMC 4NP"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "HBM 스택 ×8",
+   "role": "GPU 양옆에 붙는 메모리. 구조는 그림 2.",
+   "kr": [
+    "SK하이닉스",
+    "삼성전자"
+   ],
+   "os": [
+    "마이크론"
+   ],
+   "tam": "HBM 시장 2025년 약 350억 → 2028년 약 1,000억 달러 (마이크론 전망)",
+   "src": "마이크론 FQ1 2026 실적 콜(2025-12-17) 전망, The Next Platform 인용",
+   "url": "https://www.nextplatform.com/store/2025/12/19/hbm-supply-curve-gets-steeper-but-still-cant-meet-demand/1688527",
+   "tools": [
+    "그림 2 참고"
+   ]
+  },
+  {
+   "n": 5,
+   "name": "마이크로범프 + 언더필 (칩 ↔ 인터포저)",
+   "role": "다이를 인터포저에 붙이는 미세 범프와 그 사이를 채우는 언더필.",
+   "kr": [],
+   "os": [
+    "TSMC"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 6,
+   "name": "RDL 인터포저 (유기)",
+   "role": "여러 층 구리 배선(RDL)으로 칩끼리 잇는 중간 기판. CoWoS-L은 실리콘 인터포저 대신 유기 RDL에 실리콘 브리지를 박아 크게 만든다.",
+   "kr": [],
+   "os": [
+    "TSMC"
+   ],
+   "tam": "TSMC CoWoS 생산 능력 2026년 말 월 약 13만 장 → 2028년 말 약 26만 장 (보도 추정, 회사 공식 아님)",
+   "src": "TrendForce 2026-09-14 (대만 경제일보 보도 전재, 회사 공식 아님)",
+   "url": "https://www.trendforce.com/news/2026-09-14/news-tsmc-reportedly-targets-22-2nm-16-3nm-capacity-boost-by-mid-2027-cowos-to-double-by-2028/",
+   "tools": [
+    "OSAT 증설분 월 5만~6만 장 더해 업계 약 20만 장 (TrendForce 2026-06)",
+    "OSAT: 앰코·ASE (해외)"
+   ]
+  },
+  {
+   "n": 7,
+   "name": "LSI 실리콘 브리지",
+   "role": "인터포저에 박힌 작은 실리콘 조각. GPU↔GPU, GPU↔HBM 사이 고밀도 배선만 맡는다.",
+   "kr": [],
+   "os": [
+    "TSMC"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 8,
+   "name": "C4 범프 + 언더필",
+   "role": "인터포저를 패키지 기판에 붙이는 큰 범프.",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 9,
+   "name": "ABF 빌드업 기판 (FC-BGA)",
+   "role": "얇은 절연 필름(ABF)과 구리 배선을 층층이 쌓은 패키지 기판. AI 가속기용은 면적·층수가 커 수율이 어렵다.",
+   "kr": [
+    "삼성전기",
+    "LG이노텍",
+    "대덕전자"
+   ],
+   "os": [
+    "이비덴",
+    "유니마이크론"
+   ],
+   "tam": "ABF 기판 시장 2025년 약 23.8억 → 2030년 약 33.4억 달러 (연 7.0%, 시장조사 업체 한 곳 — 업체마다 정의가 달라 차이가 큼)",
+   "src": "360iResearch (GII 게재 2025-08-28, 시장조사 업체 추정)",
+   "url": "https://www.giiresearch.com/report/ires1804813-abf-substrate-market-by-product-type-material-type.html",
+   "tools": [
+    "ABF 필름: 아지노모토 (해외)"
+   ]
+  },
+  {
+   "n": 10,
+   "name": "코어 (유리섬유 → 글라스 코어 대안)",
+   "role": "기판 가운데 단단한 층. 관통홀(PTH)로 위아래 빌드업을 잇는다. 휨을 줄이려 유리 코어가 차세대로 거론된다.",
+   "kr": [
+    "두산",
+    "솔루스첨단소재",
+    "SKC"
+   ],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "CCL: 두산(전자BG)",
+    "동박: 솔루스첨단소재",
+    "글라스 기판: SKC(앱솔릭스)"
+   ]
+  },
+  {
+   "n": 11,
+   "name": "랜드사이드 MLCC",
+   "role": "기판 아래(볼 사이)에 붙는 적층 세라믹 커패시터. GPU 순간 전류를 받쳐 준다.",
+   "kr": [
+    "삼성전기"
+   ],
+   "os": [
+    "무라타"
+   ],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  },
+  {
+   "n": 12,
+   "name": "BGA 볼",
+   "role": "패키지를 서버 보드에 붙이는 솔더 볼. 실장 전 소켓에 꽂아 최종 테스트한다.",
+   "kr": [
+    "덕산하이메탈",
+    "엠케이전자"
+   ],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "솔더 볼 공급사 [확인 필요]",
+    "테스트 소켓: ISC·리노공업",
+    "OSAT·테스트: 하나마이크론·두산테스나, 앰코·ASE (해외)"
+   ]
+  },
+  {
+   "n": 13,
+   "name": "서버 보드 (컴퓨트 보드 PCB)",
+   "role": "패키지가 실장되는 고다층 PCB. 다음 그림(서버 트레이)로 이어진다.",
+   "kr": [
+    "이수페타시스"
+   ],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": [
+    "서버 MLB: 이수페타시스 [확인 필요: 컴퓨트 보드 직접 공급 여부]"
+   ]
+  },
+  {
+   "n": 14,
+   "name": "리드 측벽·접착",
+   "role": "리드를 기판에 고정해 패키지 휨을 억제한다.",
+   "kr": [],
+   "os": [],
+   "tam": null,
+   "src": null,
+   "url": null,
+   "tools": []
+  }
+ ],
+ "notes": [
+  "블랙웰 GPU 다이 공정(TSMC 4NP)과 NV-HBI 10TB/s는 엔비디아 발표 기준.",
+  "루빈(차세대)은 HBM4 8스택 — 구성은 발표 자료로 다시 확인 [확인 필요].",
+  "CoWoS 수급 격차는 2026년 말 약 10%로 좁혀질 전망 (TrendForce 2026-06).",
+  "그림은 범프·볼 수를 줄이고 두께를 과장했다."
+ ],
+ "sources": [
+  {
+   "t": "TrendForce 2026-06-15 CoWoS 수급",
+   "url": "https://www.trendforce.com/news/2026/06/15/news-tsmc-cowos-supply-demand-gap-reportedly-seen-narrowing-from-20-to-10-by-end-2026-as-capacity-expands"
+  },
+  {
+   "t": "TrendForce 2026-09-14 CoWoS 2028년 두 배",
+   "url": "https://www.trendforce.com/news/2026-09-14/news-tsmc-reportedly-targets-22-2nm-16-3nm-capacity-boost-by-mid-2027-cowos-to-double-by-2028/"
+  }
+ ]
+}
